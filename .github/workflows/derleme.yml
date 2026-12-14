@@ -1,0 +1,26 @@
+name: Derleme ve test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  derleme:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Paketleri geri yükle
+        run: dotnet restore Liganta.sln
+
+      - name: Derle
+        run: dotnet build Liganta.sln --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test Liganta.sln --no-build --configuration Release
