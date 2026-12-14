@@ -1,0 +1,25 @@
+# Liganta — Eczane Otomasyon Sistemi
+
+YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. Eczanelerde reçete karşılama, stok takibi, satış, kasa, hasta ve veresiye işlerini yapan bir masaüstü programı. Reçeteleri SUT kurallarına göre kontrol ediyor ve yapay zeka ile kullanıcıya yardım ediyor.
+
+## Teknolojiler
+
+- .NET 10, C#
+- DevExpress WinForms
+- PostgreSQL, Entity Framework Core
+- xUnit
+
+## Çözüm yapısı
+
+| Proje | İçerik |
+|---|---|
+| Liganta.Core | İlaç, stok, reçete gibi sınıflar ve programın kuralları |
+| Liganta.Data | Veritabanı bağlantısı ve tablolar |
+| Liganta.UI | Programın ekranları |
+| Liganta.Tests | Testler |
+
+## Not
+
+Projede gerçek hasta bilgisi yok, bütün veriler deneme amaçlı. MEDULA, İTS ve yazarkasa gerçek sistemlere bağlanmıyor; yerlerine onları taklit eden sınıflar kullanılıyor.
+
+Kurulum ve çalıştırma adımları ilk sürümle birlikte eklenecek.
