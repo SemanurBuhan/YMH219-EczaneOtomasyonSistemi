@@ -1,0 +1,319 @@
+﻿using System;
+using Liganta.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+
+#nullable disable
+
+namespace Liganta.Data.Migrations
+{
+    [DbContext(typeof(LigantaDbContext))]
+    partial class LigantaDbContextModelSnapshot : ModelSnapshot
+    {
+        protected override void BuildModel(ModelBuilder modelBuilder)
+        {
+#pragma warning disable 612, 618
+            modelBuilder
+                .HasAnnotation("ProductVersion", "10.0.16")
+                .HasAnnotation("Relational:MaxIdentifierLength", 63);
+
+            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Liganta.Core.Stok.KarekodKutu", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("durum");
+
+                    b.Property<string>("Gtin")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("gtin");
+
+                    b.Property<string>("PartiNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("parti_no");
+
+                    b.Property<string>("SeriNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("seri_no");
+
+                    b.Property<DateTime?>("SonDurumTarihi")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("son_durum_tarihi");
+
+                    b.Property<DateOnly>("SonKullanmaTarihi")
+                        .HasColumnType("date")
+                        .HasColumnName("son_kullanma_tarihi");
+
+                    b.Property<Guid>("StokPartisiId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stok_partisi_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_karekod_kutulari");
+
+                    b.HasIndex("StokPartisiId")
+                        .HasDatabaseName("ix_karekod_kutulari_stok_partisi_id");
+
+                    b.HasIndex("Gtin", "SeriNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_karekod_kutulari_gtin_seri_no");
+
+                    b.ToTable("karekod_kutulari", "stok");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Stok.StokHareketi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Aciklama")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("aciklama");
+
+                    b.Property<int>("Miktar")
+                        .HasColumnType("integer")
+                        .HasColumnName("miktar");
+
+                    b.Property<Guid?>("StokPartisiId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("stok_partisi_id");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("tarih");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tur");
+
+                    b.Property<Guid>("UrunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("urun_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_hareketler");
+
+                    b.HasIndex("StokPartisiId")
+                        .HasDatabaseName("ix_hareketler_stok_partisi_id");
+
+                    b.HasIndex("UrunId", "Tarih")
+                        .HasDatabaseName("ix_hareketler_urun_id_tarih");
+
+                    b.ToTable("hareketler", "stok");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Stok.StokPartisi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("AlisFiyati")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("alis_fiyati");
+
+                    b.Property<DateTime>("GirisTarihi")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("giris_tarihi");
+
+                    b.Property<int>("Miktar")
+                        .HasColumnType("integer")
+                        .HasColumnName("miktar");
+
+                    b.Property<string>("PartiNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("parti_no");
+
+                    b.Property<DateOnly>("SonKullanmaTarihi")
+                        .HasColumnType("date")
+                        .HasColumnName("son_kullanma_tarihi");
+
+                    b.Property<Guid>("UrunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("urun_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_partiler");
+
+                    b.HasIndex("SonKullanmaTarihi")
+                        .HasDatabaseName("ix_partiler_son_kullanma_tarihi");
+
+                    b.HasIndex("UrunId", "PartiNo", "SonKullanmaTarihi")
+                        .IsUnique()
+                        .HasDatabaseName("ix_partiler_urun_id_parti_no_son_kullanma_tarihi");
+
+                    b.ToTable("partiler", "stok", t =>
+                        {
+                            t.HasCheckConstraint("ck_partiler_miktar_negatif_degil", "miktar >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Liganta.Core.Urunler.Urun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("ad");
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("boolean")
+                        .HasColumnName("aktif");
+
+                    b.Property<string>("Barkod")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("barkod");
+
+                    b.Property<int>("KdvOrani")
+                        .HasColumnType("integer")
+                        .HasColumnName("kdv_orani");
+
+                    b.Property<int>("KritikStokSeviyesi")
+                        .HasColumnType("integer")
+                        .HasColumnName("kritik_stok_seviyesi");
+
+                    b.Property<decimal>("SatisFiyati")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("satis_fiyati");
+
+                    b.Property<string>("tur")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tur");
+
+                    b.HasKey("Id")
+                        .HasName("pk_urunler");
+
+                    b.HasIndex("Ad")
+                        .HasDatabaseName("ix_urunler_ad");
+
+                    b.HasIndex("Barkod")
+                        .IsUnique()
+                        .HasDatabaseName("ix_urunler_barkod");
+
+                    b.ToTable("urunler", "katalog");
+
+                    b.HasDiscriminator<string>("tur").HasValue("Urun");
+
+                    b.UseTphMappingStrategy();
+                });
+
+            modelBuilder.Entity("Liganta.Core.Urunler.Ilac", b =>
+                {
+                    b.HasBaseType("Liganta.Core.Urunler.Urun");
+
+                    b.Property<string>("AtcKodu")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("atc_kodu");
+
+                    b.Property<string>("EtkenMadde")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("etken_madde");
+
+                    b.Property<string>("ReceteTuru")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("recete_turu");
+
+                    b.Property<bool>("Receteli")
+                        .HasColumnType("boolean")
+                        .HasColumnName("receteli");
+
+                    b.ToTable("urunler", "katalog");
+
+                    b.HasDiscriminator().HasValue("ilac");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Urunler.IlacDisiUrun", b =>
+                {
+                    b.HasBaseType("Liganta.Core.Urunler.Urun");
+
+                    b.Property<string>("Kategori")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kategori");
+
+                    b.Property<string>("Marka")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("marka");
+
+                    b.ToTable("urunler", "katalog");
+
+                    b.HasDiscriminator().HasValue("ilac_disi");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Stok.KarekodKutu", b =>
+                {
+                    b.HasOne("Liganta.Core.Stok.StokPartisi", null)
+                        .WithMany()
+                        .HasForeignKey("StokPartisiId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_karekod_kutulari_stok_partileri_stok_partisi_id");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Stok.StokHareketi", b =>
+                {
+                    b.HasOne("Liganta.Core.Stok.StokPartisi", null)
+                        .WithMany()
+                        .HasForeignKey("StokPartisiId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_hareketler_stok_partileri_stok_partisi_id");
+
+                    b.HasOne("Liganta.Core.Urunler.Urun", null)
+                        .WithMany()
+                        .HasForeignKey("UrunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_hareketler_urunler_urun_id");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Stok.StokPartisi", b =>
+                {
+                    b.HasOne("Liganta.Core.Urunler.Urun", null)
+                        .WithMany()
+                        .HasForeignKey("UrunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_partiler_urunler_urun_id");
+                });
+#pragma warning restore 612, 618
+        }
+    }
+}
