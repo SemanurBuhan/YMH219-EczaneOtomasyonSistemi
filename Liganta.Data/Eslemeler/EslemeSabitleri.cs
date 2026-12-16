@@ -1,0 +1,16 @@
+namespace Liganta.Data.Eslemeler;
+
+internal static class EslemeSabitleri
+{
+    public const string KatalogSemasi = "katalog";
+
+    public const string StokSemasi = "stok";
+
+    public const int BarkodUzunlugu = 14;
+
+    public const int EnumUzunlugu = 30;
+
+    public const int ParaHassasiyeti = 12;
+
+    public const int ParaOndalik = 2;
+}
