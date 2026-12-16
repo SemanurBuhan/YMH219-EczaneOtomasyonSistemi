@@ -1,3 +1,5 @@
+using Liganta.Core.Stok.Hatalar;
+
 namespace Liganta.Core.Stok;
 
 public class StokPartisi
@@ -64,7 +66,7 @@ public class StokPartisi
         AdetDogrula(adet);
         if (adet > Miktar)
         {
-            throw new InvalidOperationException($"{PartiNo} partisinde yeterli stok yok. İstenen: {adet}, mevcut: {Miktar}.");
+            throw new YetersizStokHatasi(adet, Miktar, $"{PartiNo} partisi");
         }
         Miktar -= adet;
     }

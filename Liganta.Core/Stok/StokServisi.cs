@@ -85,4 +85,49 @@ public sealed class StokServisi
             yeniParti,
             parti.Miktar);
     }
+
+    public async Task<IReadOnlyList<StokDusumu>> StokDusAsync(Guid urunId, int adet, string? aciklama = null, CancellationToken iptal = default)
+    {
+        if (adet <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(adet), adet, "Düşülecek adet sıfırdan büyük olmalıdır.");
+        }
+
+        var urun = await _urunler.GetirAsync(urunId, iptal)
+            ?? throw new UrunBulunamadiHatasi(urunId);
+
+        var simdi = Simdi;
+        var bugun = DateOnly.FromDateTime(simdi);
+        var partiler = await _stok.UrununPartileriniGetirAsync(urunId, true, iptal);
+        var siraliPartiler = partiler
+            .Where(p => !p.MiadiDolmusMu(bugun) && p.Miktar > 0)
+            .OrderBy(p => p.SonKullanmaTarihi)
+            .ThenBy(p => p.GirisTarihi)
+            .ToList();
+
+        var toplam = siraliPartiler.Sum(p => p.Miktar);
+        if (toplam < adet)
+        {
+            throw new YetersizStokHatasi(adet, toplam, urun.Ad);
+        }
+
+        var dusumler = new List<StokDusumu>();
+        var kalan = adet;
+        foreach (var parti in siraliPartiler)
+        {
+            if (kalan == 0)
+            {
+                break;
+            }
+            var dusulecek = Math.Min(kalan, parti.Miktar);
+            parti.Dus(dusulecek);
+            await _stok.PartiGuncelleAsync(parti, iptal);
+            await _stok.HareketEkleAsync(new StokHareketi(urun.Id, parti.Id, StokHareketTuru.Satis, -dusulecek, simdi, aciklama), iptal);
+            dusumler.Add(new StokDusumu(parti.Id, parti.PartiNo, parti.SonKullanmaTarihi, dusulecek));
+            kalan -= dusulecek;
+        }
+
+        await _stok.KaydetAsync(iptal);
+        return dusumler;
+    }
 }
