@@ -1,11 +1,16 @@
+using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Karekod;
 using Liganta.Core.Stok.Hatalar;
 
 namespace Liganta.Core.Stok;
 
-public sealed class StokServisi
+public sealed class StokServisi : IStokServisi
 {
+    public const string SilinmisUrunAdi = "(silinmiş ürün)";
+
+    private static readonly StringComparer AdKarsilastirici = StringComparer.Create(CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
+
     private readonly IUrunRepository _urunler;
     private readonly IStokRepository _stok;
     private readonly IKarekodCozucu _cozucu;
@@ -129,5 +134,56 @@ public sealed class StokServisi
 
         await _stok.KaydetAsync(iptal);
         return dusumler;
+    }
+
+    public async Task<IReadOnlyList<MiadiYaklasanParti>> MiadiYaklasanlarAsync(int gun, CancellationToken iptal = default)
+    {
+        if (gun < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(gun), gun, "Gün sayısı negatif olamaz.");
+        }
+
+        var bugun = DateOnly.FromDateTime(Simdi);
+        var partiler = (await _stok.MiadiYaklasanPartileriGetirAsync(bugun.AddDays(gun), iptal))
+            .Where(p => p.Miktar > 0)
+            .ToList();
+
+        var urunAdlari = new Dictionary<Guid, string>();
+        foreach (var urunId in partiler.Select(p => p.UrunId).Distinct())
+        {
+            var urun = await _urunler.GetirAsync(urunId, iptal);
+            urunAdlari[urunId] = urun?.Ad ?? SilinmisUrunAdi;
+        }
+
+        return partiler
+            .Select(p => new MiadiYaklasanParti(
+                p.Id,
+                p.UrunId,
+                urunAdlari[p.UrunId],
+                p.PartiNo,
+                p.SonKullanmaTarihi,
+                p.Miktar,
+                p.MiadinaKalanGun(bugun)))
+            .OrderBy(m => m.SonKullanmaTarihi)
+            .ThenBy(m => m.UrunAdi, AdKarsilastirici)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<KritikStokBilgisi>> KritikStoktakilerAsync(CancellationToken iptal = default)
+    {
+        var urunler = await _urunler.ListeleAsync(true, iptal);
+        var miktarlar = await _stok.UrunlerinToplamMiktarlariniGetirAsync(iptal);
+
+        return urunler
+            .Where(u => u.KritikStokSeviyesi > 0)
+            .Select(u => new KritikStokBilgisi(
+                u.Id,
+                u.Ad,
+                miktarlar.TryGetValue(u.Id, out var miktar) ? miktar : 0,
+                u.KritikStokSeviyesi))
+            .Where(k => k.MevcutMiktar < k.KritikStokSeviyesi)
+            .OrderByDescending(k => k.Eksik)
+            .ThenBy(k => k.UrunAdi, AdKarsilastirici)
+            .ToList();
     }
 }
