@@ -1,0 +1,225 @@
+using Bogus;
+using Liganta.Core.Stok;
+using Liganta.Core.Urunler;
+using Microsoft.EntityFrameworkCore;
+
+namespace Liganta.Data.Demo;
+
+public sealed class DemoVeriYukleyici
+{
+    public const int Tohum = 20261216;
+
+    private const string BarkodOneki = "869";
+
+    private const string PartiKarakterleri = "ABCDEFGHJKLMNPRSTUVYZ0123456789";
+
+    private const string SeriKarakterleri = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
+
+    private const string GirisAciklamasi = "Demo veri girişi";
+
+    private static readonly IReadOnlyList<IlacTanimi> Ilaclar =
+    [
+        new("Parasetamol 500 mg 20 tablet", "Parasetamol", "N02BE01", ReceteTuru.Normal, false),
+        new("İbuprofen 400 mg 20 film tablet", "İbuprofen", "M01AE01", ReceteTuru.Normal, false),
+        new("Naproksen sodyum 550 mg 20 film tablet", "Naproksen sodyum", "M01AE02", ReceteTuru.Normal, true),
+        new("Diklofenak sodyum 75 mg 20 tablet", "Diklofenak sodyum", "M01AB05", ReceteTuru.Normal, true),
+        new("Asetilsalisilik asit 100 mg 30 tablet", "Asetilsalisilik asit", "B01AC06", ReceteTuru.Normal, false),
+        new("Amoksisilin 1000 mg 16 film tablet", "Amoksisilin", "J01CA04", ReceteTuru.Normal, true),
+        new("Amoksisilin ve klavulanik asit 1000 mg 14 film tablet", "Amoksisilin, klavulanik asit", "J01CR02", ReceteTuru.Normal, true),
+        new("Sefuroksim aksetil 500 mg 10 film tablet", "Sefuroksim aksetil", "J01DC02", ReceteTuru.Normal, true),
+        new("Azitromisin 500 mg 3 film tablet", "Azitromisin", "J01FA10", ReceteTuru.Normal, true),
+        new("Klaritromisin 500 mg 14 film tablet", "Klaritromisin", "J01FA09", ReceteTuru.Normal, true),
+        new("Siprofloksasin 500 mg 14 film tablet", "Siprofloksasin", "J01MA02", ReceteTuru.Normal, true),
+        new("Atorvastatin 20 mg 30 film tablet", "Atorvastatin", "C10AA05", ReceteTuru.Normal, true),
+        new("Rosuvastatin 10 mg 28 film tablet", "Rosuvastatin", "C10AA07", ReceteTuru.Normal, true),
+        new("Ezetimib 10 mg 28 tablet", "Ezetimib", "C10AX09", ReceteTuru.Normal, true),
+        new("Metformin 1000 mg 100 film tablet", "Metformin hidroklorür", "A10BA02", ReceteTuru.Normal, true),
+        new("Gliklazid 60 mg 30 değiştirilmiş salımlı tablet", "Gliklazid", "A10BB09", ReceteTuru.Normal, true),
+        new("Amlodipin 10 mg 30 tablet", "Amlodipin besilat", "C08CA01", ReceteTuru.Normal, true),
+        new("Ramipril 5 mg 28 tablet", "Ramipril", "C09AA05", ReceteTuru.Normal, true),
+        new("Valsartan 160 mg 28 film tablet", "Valsartan", "C09CA03", ReceteTuru.Normal, true),
+        new("Metoprolol süksinat 50 mg 30 uzatılmış salımlı tablet", "Metoprolol süksinat", "C07AB02", ReceteTuru.Normal, true),
+        new("Levotiroksin sodyum 100 mcg 50 tablet", "Levotiroksin sodyum", "H03AA01", ReceteTuru.Normal, true),
+        new("Pantoprazol 40 mg 28 enterik tablet", "Pantoprazol", "A02BC02", ReceteTuru.Normal, true),
+        new("Omeprazol 20 mg 28 kapsül", "Omeprazol", "A02BC01", ReceteTuru.Normal, true),
+        new("Lansoprazol 30 mg 28 kapsül", "Lansoprazol", "A02BC03", ReceteTuru.Normal, true),
+        new("Montelukast 10 mg 28 film tablet", "Montelukast sodyum", "R03DC03", ReceteTuru.Normal, true),
+        new("Setirizin 10 mg 20 film tablet", "Setirizin dihidroklorür", "R06AE07", ReceteTuru.Normal, false),
+        new("Desloratadin 5 mg 20 film tablet", "Desloratadin", "R06AX27", ReceteTuru.Normal, true),
+        new("Salbutamol 100 mcg inhaler 200 doz", "Salbutamol", "R03AC02", ReceteTuru.Normal, true),
+        new("Flutikazon propiyonat 50 mcg nazal sprey 120 doz", "Flutikazon propiyonat", "R01AD08", ReceteTuru.Normal, true),
+        new("Gabapentin 300 mg 50 kapsül", "Gabapentin", "N03AX12", ReceteTuru.Normal, true),
+        new("Sertralin 50 mg 28 film tablet", "Sertralin", "N06AB06", ReceteTuru.Normal, true),
+        new("Essitalopram 10 mg 28 film tablet", "Essitalopram", "N06AB10", ReceteTuru.Normal, true),
+        new("Finasterid 5 mg 28 film tablet", "Finasterid", "G04CB01", ReceteTuru.Normal, true),
+        new("Enoksaparin sodyum 4000 IU 2 kullanıma hazır enjektör", "Enoksaparin sodyum", "B01AB05", ReceteTuru.Normal, true),
+        new("Varfarin sodyum 5 mg 25 tablet", "Varfarin sodyum", "B01AA03", ReceteTuru.Normal, true),
+        new("Klopidogrel 75 mg 28 film tablet", "Klopidogrel", "B01AC04", ReceteTuru.Normal, true),
+        new("Morfin sülfat 10 mg 30 tablet", "Morfin sülfat", "N02AA01", ReceteTuru.Kirmizi, true),
+        new("Fentanil 25 mcg/saat 5 transdermal flaster", "Fentanil", "N02AB03", ReceteTuru.Kirmizi, true),
+        new("Metilfenidat 10 mg 30 tablet", "Metilfenidat hidroklorür", "N06BA04", ReceteTuru.Kirmizi, true),
+        new("Alprazolam 0,5 mg 30 tablet", "Alprazolam", "N05BA12", ReceteTuru.Yesil, true),
+        new("Diazepam 10 mg 25 tablet", "Diazepam", "N05BA01", ReceteTuru.Yesil, true),
+        new("Klonazepam 2 mg 30 tablet", "Klonazepam", "N03AE01", ReceteTuru.Yesil, true)
+    ];
+
+    private static readonly IReadOnlyList<IlacDisiUrunTanimi> IlacDisiUrunler =
+    [
+        new("Nemlendirici yüz kremi 50 ml", UrunKategorisi.Dermokozmetik),
+        new("Güneş koruyucu krem SPF 50 50 ml", UrunKategorisi.Dermokozmetik),
+        new("Akneye eğilimli cilt için temizleme jeli 200 ml", UrunKategorisi.Dermokozmetik),
+        new("Onarıcı dudak balmı 15 ml", UrunKategorisi.Dermokozmetik),
+        new("Kuru cilt için vücut losyonu 400 ml", UrunKategorisi.Dermokozmetik),
+        new("Dijital ateş ölçer", UrunKategorisi.MedikalMalzeme),
+        new("Koldan ölçer tansiyon aleti", UrunKategorisi.MedikalMalzeme),
+        new("Steril gazlı bez 10x10 cm 20 adet", UrunKategorisi.MedikalMalzeme),
+        new("Elastik bandaj 10 cm", UrunKategorisi.MedikalMalzeme),
+        new("Kan şekeri ölçüm stribi 50 adet", UrunKategorisi.MedikalMalzeme),
+        new("Üç katlı cerrahi maske 50 adet", UrunKategorisi.MedikalMalzeme),
+        new("Kalem tipi insülin iğne ucu 4 mm 100 adet", UrunKategorisi.MedikalMalzeme),
+        new("D3 vitamini 1000 IU 60 tablet", UrunKategorisi.BesinTakviyesi),
+        new("Omega 3 balık yağı 1000 mg 60 kapsül", UrunKategorisi.BesinTakviyesi),
+        new("Magnezyum 250 mg 30 tablet", UrunKategorisi.BesinTakviyesi),
+        new("C vitamini 1000 mg 20 efervesan tablet", UrunKategorisi.BesinTakviyesi),
+        new("Bebek pişik kremi 100 ml", UrunKategorisi.BebekUrunu),
+        new("Bebek şampuanı 300 ml", UrunKategorisi.BebekUrunu),
+        new("Geniş ağızlı biberon 250 ml", UrunKategorisi.BebekUrunu),
+        new("El dezenfektanı 500 ml", UrunKategorisi.Diger)
+    ];
+
+    private readonly HashSet<string> _kullanilanBarkodlar = [];
+
+    private readonly HashSet<string> _kullanilanSeriNolar = [];
+
+    private Randomizer _rastgele = new(Tohum);
+
+    public async Task<bool> YukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(baglam);
+
+        if (await baglam.Urunler.AnyAsync(iptal))
+        {
+            return false;
+        }
+
+        _rastgele = new Randomizer(Tohum);
+        _kullanilanBarkodlar.Clear();
+        _kullanilanSeriNolar.Clear();
+
+        Doldur(baglam, simdi);
+        await baglam.SaveChangesAsync(iptal);
+        return true;
+    }
+
+    private void Doldur(LigantaDbContext baglam, DateTime simdi)
+    {
+        for (var sira = 0; sira < Ilaclar.Count; sira++)
+        {
+            var tanim = Ilaclar[sira];
+            var ilac = new Ilac(
+                tanim.Ad,
+                YeniBarkod(),
+                _rastgele.Decimal(35m, 950m).YuvarlaKurus(),
+                10,
+                _rastgele.Int(5, 20),
+                tanim.EtkenMadde,
+                tanim.ReceteTuru,
+                tanim.AtcKodu,
+                tanim.Receteli);
+            baglam.Urunler.Add(ilac);
+            PartileriEkle(baglam, ilac, simdi, KritikAltindaMi(sira));
+        }
+
+        for (var sira = 0; sira < IlacDisiUrunler.Count; sira++)
+        {
+            var tanim = IlacDisiUrunler[sira];
+            var urun = new IlacDisiUrun(
+                tanim.Ad,
+                YeniBarkod(),
+                _rastgele.Decimal(40m, 1500m).YuvarlaKurus(),
+                20,
+                _rastgele.Int(3, 12),
+                tanim.Kategori);
+            baglam.Urunler.Add(urun);
+            PartileriEkle(baglam, urun, simdi, KritikAltindaMi(sira + 3));
+        }
+    }
+
+    private static bool KritikAltindaMi(int sira) => sira % 7 == 3;
+
+    private void PartileriEkle(LigantaDbContext baglam, Urun urun, DateTime simdi, bool kritikAltinda)
+    {
+        var partiSayisi = kritikAltinda ? 1 : _rastgele.Int(1, 3);
+        var kullanilanPartiNolar = new HashSet<string>();
+
+        for (var i = 0; i < partiSayisi; i++)
+        {
+            string partiNo;
+            do
+            {
+                partiNo = _rastgele.String2(7, PartiKarakterleri);
+            }
+            while (!kullanilanPartiNolar.Add(partiNo));
+
+            var girisTarihi = simdi.Date.AddDays(-_rastgele.Int(5, 150)).AddHours(_rastgele.Int(9, 18)).AddMinutes(_rastgele.Int(0, 59));
+            var bugun = DateOnly.FromDateTime(simdi);
+            var sonKullanma = _rastgele.Bool(0.3f)
+                ? bugun.AddDays(_rastgele.Int(30, 90))
+                : bugun.AddDays(_rastgele.Int(180, 900));
+
+            var miktar = kritikAltinda
+                ? Math.Max(1, urun.KritikStokSeviyesi / 3)
+                : _rastgele.Int(Math.Max(2, urun.KritikStokSeviyesi / partiSayisi + 1), 30);
+
+            var alisFiyati = (urun.SatisFiyati * _rastgele.Decimal(0.68m, 0.85m)).YuvarlaKurus();
+
+            var parti = new StokPartisi(urun.Id, partiNo, sonKullanma, miktar, alisFiyati, girisTarihi);
+            baglam.StokPartileri.Add(parti);
+
+            if (urun.KarekodTakibiGerekir)
+            {
+                var gtin = new Barkod(urun.Barkod.Gtin14);
+                for (var adet = 0; adet < miktar; adet++)
+                {
+                    baglam.KarekodKutulari.Add(new KarekodKutu(gtin, YeniSeriNo(), partiNo, sonKullanma, parti.Id));
+                }
+            }
+
+            baglam.StokHareketleri.Add(new StokHareketi(urun.Id, parti.Id, StokHareketTuru.Giris, miktar, girisTarihi, GirisAciklamasi));
+        }
+    }
+
+    private Barkod YeniBarkod()
+    {
+        while (true)
+        {
+            var govde = BarkodOneki + _rastgele.ReplaceNumbers("#########");
+            var deger = govde + Barkod.KontrolHanesiHesapla(govde);
+            if (_kullanilanBarkodlar.Add(deger))
+            {
+                return new Barkod(deger);
+            }
+        }
+    }
+
+    private string YeniSeriNo()
+    {
+        while (true)
+        {
+            var seriNo = _rastgele.String2(12, SeriKarakterleri);
+            if (_kullanilanSeriNolar.Add(seriNo))
+            {
+                return seriNo;
+            }
+        }
+    }
+
+    private sealed record IlacTanimi(string Ad, string EtkenMadde, string AtcKodu, ReceteTuru ReceteTuru, bool Receteli);
+
+    private sealed record IlacDisiUrunTanimi(string Ad, UrunKategorisi Kategori);
+}
+
+internal static class KurusUzantisi
+{
+    public static decimal YuvarlaKurus(this decimal tutar) => Math.Round(tutar, 2, MidpointRounding.AwayFromZero);
+}
