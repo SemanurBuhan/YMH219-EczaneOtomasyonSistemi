@@ -22,6 +22,16 @@ YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. E
 
 - Ürün ve stok: ürün kartı, karekodla mal kabul, ilk biten ilk çıkar, miad ve kritik stok listeleri, depo fiyat listesi onayı, stok sayımı, Excel ve PDF'e aktarma
 
+## Demo hesapları
+
+Demo veritabanı ilk açılışta bu üç kullanıcıyı ekler. Bunlar yalnızca deneme içindir.
+
+| Kullanıcı adı | Parola | Rol |
+|---|---|---|
+| eczaci | Eczaci2026 | Eczacı: her şeyi yapar |
+| kalfa | Kalfa2026 | Kalfa: satış, reçete, mal kabul, stok |
+| muhasebeci | Muhasebe2026 | Muhasebeci: fatura, cari, kasa raporları, dışa aktarma |
+
 ## Not
 
 Projede gerçek hasta bilgisi yok, bütün veriler deneme amaçlı. MEDULA, İTS ve yazarkasa gerçek sistemlere bağlanmıyor; yerlerine onları taklit eden sınıflar kullanılıyor.
