@@ -148,6 +148,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         _etkinKapsam = kapsam;
         ekranKontrolu.Dock = DockStyle.Fill;
         icerikAlani.Controls.Add(ekranKontrolu);
+        ekranKontrolu.Focus();
     }
 
     private void EtkinEkraniKapat()
@@ -167,6 +168,10 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         if (ekran is not null)
         {
             EkraniAc(ekran);
+            return true;
+        }
+        if (icerikAlani.Controls.Count > 0 && icerikAlani.Controls[0] is IEkranKisayollari kisayollar && kisayollar.KisayolIsle(tusKombinasyonu))
+        {
             return true;
         }
         return base.ProcessCmdKey(ref mesaj, tusKombinasyonu);

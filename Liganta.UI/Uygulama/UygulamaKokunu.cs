@@ -46,6 +46,7 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddSingleton<IYetkiDenetleyici, OturumYetkiDenetleyicisi>();
         hizmetler.AddSingleton<IParolaOzetleyici>(_ => new Pbkdf2ParolaOzetleyici());
 
+        hizmetler.AddScoped<EkranVeriKilidi>();
         hizmetler.AddScoped<IKullaniciRepository, KullaniciRepository>();
         hizmetler.AddScoped<IDenetimKaydiRepository, DenetimKaydiRepository>();
         hizmetler.AddScoped<IDenetimKaydedici, DenetimKaydedici>();

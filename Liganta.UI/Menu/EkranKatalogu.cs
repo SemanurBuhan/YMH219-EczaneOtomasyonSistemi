@@ -1,6 +1,9 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Kimlik;
 using Liganta.UI.Ekranlar.StokVeUrunler;
+using Liganta.UI.Ekranlar.UrunKarti;
 using Liganta.UI.Tema;
+using Liganta.UI.Uygulama;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Liganta.UI.Menu;
@@ -14,13 +17,19 @@ public static class EkranKatalogu
 
     private static Control StokVeUrunlerOlustur(IServiceProvider hizmetler)
     {
-        var ekran = new StokVeUrunlerEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        var tema = hizmetler.GetRequiredService<TemaYoneticisi>();
+        var yetki = hizmetler.GetRequiredService<IYetkiDenetleyici>();
+        var kilit = hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit;
+        var ekran = new StokVeUrunlerEkrani(tema);
+        ekran.UrunKartiPenceresiBagla(new UrunKartiPenceresi(tema, hizmetler.GetRequiredService<IUrunKartiServisi>(), yetki, kilit));
         ekran.SunucuBagla(new StokVeUrunlerSunucusu(
             ekran,
             hizmetler.GetRequiredService<IUrunRepository>(),
             hizmetler.GetRequiredService<IStokRepository>(),
             hizmetler.GetRequiredService<IStokServisi>(),
-            hizmetler.GetRequiredService<TimeProvider>()));
+            hizmetler.GetRequiredService<TimeProvider>(),
+            yetki,
+            kilit));
         return ekran;
     }
 }

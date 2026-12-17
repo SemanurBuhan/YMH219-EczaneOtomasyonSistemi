@@ -1,14 +1,17 @@
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
+using Liganta.UI.Ekranlar.UrunKarti;
+using Liganta.UI.Menu;
 using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ekranlar.StokVeUrunler;
 
-public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu
+public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, IEkranKisayollari
 {
     private readonly TemaYoneticisi? _tema;
     private readonly CancellationTokenSource _iptal = new();
     private StokVeUrunlerSunucusu? _sunucu;
+    private IUrunKartiPenceresi? _urunKartiPenceresi;
 
     public StokVeUrunlerEkrani()
         : this(null)
@@ -22,6 +25,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;
+            AnaDugmeBicimi.Uygula(yeniUrunDugmesi, _tema.Etkin);
         }
     }
 
@@ -29,6 +33,55 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu
     {
         ArgumentNullException.ThrowIfNull(sunucu);
         _sunucu = sunucu;
+    }
+
+    public void UrunKartiPenceresiBagla(IUrunKartiPenceresi pencere)
+    {
+        ArgumentNullException.ThrowIfNull(pencere);
+        _urunKartiPenceresi = pencere;
+    }
+
+    public Guid? UrunKartiAc(Guid? urunId) => _urunKartiPenceresi?.Goster(FindForm(), urunId);
+
+    public void UrunuSec(Guid urunId)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        for (var i = 0; i < urunGorunumu.DataRowCount; i++)
+        {
+            if (urunGorunumu.GetRow(i) is UrunSatiri satir && satir.Id == urunId)
+            {
+                urunGorunumu.FocusedRowHandle = i;
+                urunGorunumu.MakeRowVisible(i);
+                urunTablosu.Focus();
+                return;
+            }
+        }
+    }
+
+    public void UrunKartiDugmeleriniAyarla(bool yetkiVar, string yetkiYokMesaji)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        yeniUrunDugmesi.Enabled = yetkiVar;
+        urunKartiDugmesi.Enabled = yetkiVar;
+        var ipucu = yetkiVar ? string.Empty : yetkiYokMesaji;
+        yeniUrunDugmesi.ToolTip = ipucu;
+        urunKartiDugmesi.ToolTip = ipucu;
+    }
+
+    public void BilgiGoster(string mesaj)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        ozetEtiketi.Text = mesaj;
+        ozetEtiketi.Appearance.ForeColor = _tema?.DurumRenginiGetir(DurumRengi.Uygun).Yazi ?? Color.Empty;
     }
 
     public void YukleniyorGoster(bool yukleniyor)
@@ -117,21 +170,69 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu
         base.Dispose(disposing);
     }
 
-    protected override bool ProcessCmdKey(ref Message mesaj, Keys tus)
+    public bool KisayolIsle(Keys tus)
     {
+        if (tus == Keys.F3 && yeniUrunDugmesi.Enabled)
+        {
+            YeniUrunDugmesiTiklandi(this, EventArgs.Empty);
+            return true;
+        }
         if (tus == Keys.F2)
         {
             aramaKutusu.Focus();
             aramaKutusu.SelectAll();
             return true;
         }
-        return base.ProcessCmdKey(ref mesaj, tus);
+        return false;
     }
+
+    protected override bool ProcessCmdKey(ref Message mesaj, Keys tus) =>
+        KisayolIsle(tus) || base.ProcessCmdKey(ref mesaj, tus);
 
     private void TemaDegisti(object? gonderen, EventArgs e)
     {
         urunGorunumu.RefreshData();
         partiGorunumu.RefreshData();
+        if (_tema is not null)
+        {
+            AnaDugmeBicimi.Uygula(yeniUrunDugmesi, _tema.Etkin);
+        }
+    }
+
+    private async void YeniUrunDugmesiTiklandi(object? gonderen, EventArgs e)
+    {
+        if (_sunucu is not null)
+        {
+            await _sunucu.YeniUrunIstendiAsync(_iptal.Token);
+        }
+    }
+
+    private async void UrunKartiDugmesiTiklandi(object? gonderen, EventArgs e) => await UrunKartiniAcAsync();
+
+    private async Task UrunKartiniAcAsync()
+    {
+        if (_sunucu is not null)
+        {
+            await _sunucu.UrunKartiIstendiAsync(urunGorunumu.GetRow(urunGorunumu.FocusedRowHandle) as UrunSatiri, _iptal.Token);
+        }
+    }
+
+    private async void SatirCiftTiklandi(object? gonderen, EventArgs e)
+    {
+        var vurus = urunGorunumu.CalcHitInfo(urunTablosu.PointToClient(MousePosition));
+        if (vurus.InRow)
+        {
+            await UrunKartiniAcAsync();
+        }
+    }
+
+    private async void SatirTusuBasildi(object? gonderen, KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Enter)
+        {
+            e.Handled = true;
+            await UrunKartiniAcAsync();
+        }
     }
 
     private void AramaDegisti(object? gonderen, EventArgs e) => _sunucu?.AramaDegistir(aramaKutusu.Text);

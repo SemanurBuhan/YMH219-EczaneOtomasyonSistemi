@@ -1,5 +1,6 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Kimlik;
 using Liganta.Core.Urunler;
 
 namespace Liganta.UI.Ekranlar.StokVeUrunler;
@@ -13,7 +14,8 @@ public sealed class StokVeUrunlerSunucusu
     private readonly IStokRepository _stok;
     private readonly IStokServisi _stokServisi;
     private readonly TimeProvider _saat;
-    private readonly SemaphoreSlim _veriKilidi = new(1, 1);
+    private readonly IYetkiDenetleyici _yetki;
+    private readonly SemaphoreSlim _veriKilidi;
 
     private IReadOnlyList<UrunSatiri> _tumSatirlar = [];
     private HashSet<Guid> _kritikUrunler = [];
@@ -30,22 +32,31 @@ public sealed class StokVeUrunlerSunucusu
         IUrunRepository urunler,
         IStokRepository stok,
         IStokServisi stokServisi,
-        TimeProvider saat)
+        TimeProvider saat,
+        IYetkiDenetleyici yetki,
+        SemaphoreSlim veriKilidi)
     {
         ArgumentNullException.ThrowIfNull(gorunum);
         ArgumentNullException.ThrowIfNull(urunler);
         ArgumentNullException.ThrowIfNull(stok);
         ArgumentNullException.ThrowIfNull(stokServisi);
         ArgumentNullException.ThrowIfNull(saat);
+        ArgumentNullException.ThrowIfNull(yetki);
+        ArgumentNullException.ThrowIfNull(veriKilidi);
         _gorunum = gorunum;
         _urunler = urunler;
         _stok = stok;
         _stokServisi = stokServisi;
         _saat = saat;
+        _yetki = yetki;
+        _veriKilidi = veriKilidi;
     }
+
+    public const string UrunKartiYetkiYokMesaji = "Ürün kartı için yetkiniz yok. Yeni ürün eklemek ya da kartı düzenlemek için eczacıya danışın.";
 
     public async Task YukleAsync(CancellationToken iptal = default)
     {
+        _gorunum.UrunKartiDugmeleriniAyarla(_yetki.YetkisiVarMi(Yetki.UrunKarti), UrunKartiYetkiYokMesaji);
         _gorunum.YukleniyorGoster(true);
         try
         {
@@ -83,6 +94,37 @@ public sealed class StokVeUrunlerSunucusu
                 _gorunum.YukleniyorGoster(false);
             }
         }
+    }
+
+    public async Task YeniUrunIstendiAsync(CancellationToken iptal = default) => await UrunKartiIsleAsync(null, iptal);
+
+    public async Task UrunKartiIstendiAsync(UrunSatiri? satir, CancellationToken iptal = default)
+    {
+        if (satir is null)
+        {
+            _gorunum.BilgiGoster("Ürün kartını açmak için önce listeden bir ürün seçin.");
+            return;
+        }
+        await UrunKartiIsleAsync(satir.Id, iptal);
+    }
+
+    private async Task UrunKartiIsleAsync(Guid? urunId, CancellationToken iptal)
+    {
+        if (!_yetki.YetkisiVarMi(Yetki.UrunKarti))
+        {
+            _gorunum.HataGoster(UrunKartiYetkiYokMesaji);
+            return;
+        }
+        var kaydedilen = _gorunum.UrunKartiAc(urunId);
+        if (kaydedilen is not { } id)
+        {
+            return;
+        }
+        _seciliUrunId = null;
+        await YukleAsync(iptal);
+        _gorunum.UrunuSec(id);
+        var ad = _tumSatirlar.FirstOrDefault(u => u.Id == id)?.Ad ?? "Ürün";
+        _gorunum.BilgiGoster($"{ad} kaydedildi.");
     }
 
     public void AramaDegistir(string? metin)

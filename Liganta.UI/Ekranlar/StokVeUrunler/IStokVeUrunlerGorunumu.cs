@@ -11,4 +11,12 @@ public interface IStokVeUrunlerGorunumu
     void PartileriGoster(string urunAdi, IReadOnlyList<PartiSatiri> partiler);
 
     void PartiPaneliniTemizle();
+
+    Guid? UrunKartiAc(Guid? urunId);
+
+    void UrunuSec(Guid urunId);
+
+    void UrunKartiDugmeleriniAyarla(bool yetkiVar, string yetkiYokMesaji);
+
+    void BilgiGoster(string mesaj);
 }
