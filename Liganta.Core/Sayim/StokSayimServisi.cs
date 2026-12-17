@@ -20,24 +20,32 @@ public sealed class StokSayimServisi : IStokSayimServisi
     private readonly IStokRepository _stok;
     private readonly TimeProvider _saat;
     private readonly IOturum _oturum;
+    private readonly IYetkiDenetleyici _yetki;
     private readonly IDenetimKaydedici _denetim;
 
     public StokSayimServisi(IUrunRepository urunler, IStokRepository stok, TimeProvider saat)
-        : this(urunler, stok, saat, new OturumYoneticisi(), KaydetmeyenDenetimKaydedici.Ornek)
+        : this(urunler, stok, saat, new OturumYoneticisi(), HerkeseIzinVerenYetkiDenetleyici.Ornek, KaydetmeyenDenetimKaydedici.Ornek)
     {
     }
 
     public StokSayimServisi(IUrunRepository urunler, IStokRepository stok, TimeProvider saat, IOturum oturum, IDenetimKaydedici denetim)
+        : this(urunler, stok, saat, oturum, HerkeseIzinVerenYetkiDenetleyici.Ornek, denetim)
+    {
+    }
+
+    public StokSayimServisi(IUrunRepository urunler, IStokRepository stok, TimeProvider saat, IOturum oturum, IYetkiDenetleyici yetki, IDenetimKaydedici denetim)
     {
         ArgumentNullException.ThrowIfNull(urunler);
         ArgumentNullException.ThrowIfNull(stok);
         ArgumentNullException.ThrowIfNull(saat);
         ArgumentNullException.ThrowIfNull(oturum);
+        ArgumentNullException.ThrowIfNull(yetki);
         ArgumentNullException.ThrowIfNull(denetim);
         _urunler = urunler;
         _stok = stok;
         _saat = saat;
         _oturum = oturum;
+        _yetki = yetki;
         _denetim = denetim;
     }
 
@@ -45,6 +53,7 @@ public sealed class StokSayimServisi : IStokSayimServisi
 
     public async Task<StokSayimi> SayimBaslatAsync(IEnumerable<Guid>? urunIdler = null, CancellationToken iptal = default)
     {
+        _yetki.Gerektir(Yetki.StokSayimi);
         var urunler = await SayilacakUrunleriGetirAsync(urunIdler, iptal);
         var sayim = new StokSayimi(Simdi, SayanKullaniciAdi());
 
@@ -63,6 +72,7 @@ public sealed class StokSayimServisi : IStokSayimServisi
     public async Task<SayimUygulamaSonucu> SayimiUygulaAsync(StokSayimi sayim, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(sayim);
+        _yetki.Gerektir(Yetki.StokSayimi);
         if (sayim.Uygulandi)
         {
             throw new InvalidOperationException("Bu sayım zaten uygulandı; aynı sayım ikinci kez uygulanamaz. Yeni bir sayım başlatın.");

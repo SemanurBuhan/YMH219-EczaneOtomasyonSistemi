@@ -2,29 +2,40 @@ using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Dogrulama;
+using Liganta.Core.Kimlik;
 using Liganta.Core.Urunler;
 
 namespace Liganta.Core.UrunKarti;
 
 public sealed class UrunKartiServisi : IUrunKartiServisi
 {
+    public const string FiyatYetkisiMesaji = "Satış fiyatını yalnızca eczacı değiştirebilir. Fiyat değişikliği için eczacıya danışın.";
+
     public const string UrunBulunamadiMesaji = "Ürün bulunamadı. Liste değişmiş olabilir; ürünü yeniden arayıp kartını açın.";
 
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
     private readonly IUrunRepository _urunler;
+    private readonly IYetkiDenetleyici _yetki;
     private readonly IDenetimKaydedici _denetim;
 
     public UrunKartiServisi(IUrunRepository urunler)
-        : this(urunler, KaydetmeyenDenetimKaydedici.Ornek)
+        : this(urunler, HerkeseIzinVerenYetkiDenetleyici.Ornek, KaydetmeyenDenetimKaydedici.Ornek)
     {
     }
 
     public UrunKartiServisi(IUrunRepository urunler, IDenetimKaydedici denetim)
+        : this(urunler, HerkeseIzinVerenYetkiDenetleyici.Ornek, denetim)
+    {
+    }
+
+    public UrunKartiServisi(IUrunRepository urunler, IYetkiDenetleyici yetki, IDenetimKaydedici denetim)
     {
         ArgumentNullException.ThrowIfNull(urunler);
+        ArgumentNullException.ThrowIfNull(yetki);
         ArgumentNullException.ThrowIfNull(denetim);
         _urunler = urunler;
+        _yetki = yetki;
         _denetim = denetim;
     }
 
@@ -42,6 +53,7 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
 
     public async Task<UrunKartiKayitSonucu> YeniUrunEkleAsync(UrunKartiBilgisi bilgi, CancellationToken iptal = default)
     {
+        _yetki.Gerektir(Yetki.UrunKarti);
         var (sonuc, _) = await DogrulaVeGetirAsync(bilgi, null, iptal);
         if (!sonuc.GecerliMi)
         {
@@ -66,6 +78,7 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
 
     public async Task<UrunKartiKayitSonucu> GuncelleAsync(Guid urunId, UrunKartiBilgisi bilgi, CancellationToken iptal = default)
     {
+        _yetki.Gerektir(Yetki.UrunKarti);
         var (sonuc, urun) = await DogrulaVeGetirAsync(bilgi, urunId, iptal);
         if (!sonuc.GecerliMi || urun is null)
         {
@@ -108,6 +121,10 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
             if (Enum.IsDefined(bilgi.Tur) && UrunKartiBilgisi.TurBul(mevcut) != bilgi.Tur)
             {
                 sonuc.HataEkle(nameof(UrunKartiBilgisi.Tur), "Kayıtlı ürünün türü değiştirilemez. Farklı türde bir ürün için yeni ürün kartı açın.");
+            }
+            if (bilgi.SatisFiyati != mevcut.SatisFiyati && !_yetki.YetkisiVarMi(Yetki.FiyatOnayi))
+            {
+                sonuc.HataEkle(nameof(UrunKartiBilgisi.SatisFiyati), FiyatYetkisiMesaji);
             }
         }
 

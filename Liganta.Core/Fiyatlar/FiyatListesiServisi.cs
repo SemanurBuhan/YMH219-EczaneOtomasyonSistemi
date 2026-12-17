@@ -1,6 +1,7 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
+using Liganta.Core.Kimlik;
 
 namespace Liganta.Core.Fiyatlar;
 
@@ -11,18 +12,26 @@ public sealed class FiyatListesiServisi : IFiyatListesiServisi
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
     private readonly IUrunRepository _urunler;
+    private readonly IYetkiDenetleyici _yetki;
     private readonly IDenetimKaydedici _denetim;
 
     public FiyatListesiServisi(IUrunRepository urunler)
-        : this(urunler, KaydetmeyenDenetimKaydedici.Ornek)
+        : this(urunler, HerkeseIzinVerenYetkiDenetleyici.Ornek, KaydetmeyenDenetimKaydedici.Ornek)
     {
     }
 
     public FiyatListesiServisi(IUrunRepository urunler, IDenetimKaydedici denetim)
+        : this(urunler, HerkeseIzinVerenYetkiDenetleyici.Ornek, denetim)
+    {
+    }
+
+    public FiyatListesiServisi(IUrunRepository urunler, IYetkiDenetleyici yetki, IDenetimKaydedici denetim)
     {
         ArgumentNullException.ThrowIfNull(urunler);
+        ArgumentNullException.ThrowIfNull(yetki);
         ArgumentNullException.ThrowIfNull(denetim);
         _urunler = urunler;
+        _yetki = yetki;
         _denetim = denetim;
     }
 
@@ -63,6 +72,7 @@ public sealed class FiyatListesiServisi : IFiyatListesiServisi
     public async Task<FiyatUygulamaSonucu> UygulaAsync(IReadOnlyCollection<FiyatDegisikligi> onaylananlar, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(onaylananlar);
+        _yetki.Gerektir(Yetki.FiyatOnayi);
 
         var atlananlar = new List<FiyatDegisikligi>();
         var uygulananlar = new List<FiyatDegisikligi>();

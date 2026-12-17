@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Karekod;
+using Liganta.Core.Kimlik;
 using Liganta.Core.Stok.Hatalar;
 
 namespace Liganta.Core.MalKabul;
@@ -26,10 +27,17 @@ public sealed class MalKabulOturumu : IMalKabulOturumu
     public event EventHandler<MalKabulSatiriOlayBilgisi>? SatirArkaPlandaGuncellendi;
 
     public MalKabulOturumu(IStokServisi stokServisi, IKarekodCozucu cozucu, TimeProvider saat)
+        : this(stokServisi, cozucu, saat, HerkeseIzinVerenYetkiDenetleyici.Ornek)
+    {
+    }
+
+    public MalKabulOturumu(IStokServisi stokServisi, IKarekodCozucu cozucu, TimeProvider saat, IYetkiDenetleyici yetki)
     {
         ArgumentNullException.ThrowIfNull(stokServisi);
         ArgumentNullException.ThrowIfNull(cozucu);
         ArgumentNullException.ThrowIfNull(saat);
+        ArgumentNullException.ThrowIfNull(yetki);
+        yetki.Gerektir(Yetki.MalKabul);
         _stokServisi = stokServisi;
         _cozucu = cozucu;
         _saat = saat;
