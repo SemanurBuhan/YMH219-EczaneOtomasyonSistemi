@@ -51,14 +51,7 @@ public static class ListeDisaAktarici
 
         try
         {
-            if (bicim == DisaAktarmaBicimi.Excel)
-            {
-                ExcelYaz(tablo, diyalog.FileName);
-            }
-            else
-            {
-                PdfYaz(tablo, diyalog.FileName);
-            }
+            DosyayaYaz(tablo, diyalog.FileName, bicim);
         }
         catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
         {
@@ -73,6 +66,20 @@ public static class ListeDisaAktarici
 
         DosyayiAcmayiSor(sahip, diyalog.FileName);
         return diyalog.FileName;
+    }
+
+    public static void DosyayaYaz(GridControl tablo, string yol, DisaAktarmaBicimi bicim)
+    {
+        ArgumentNullException.ThrowIfNull(tablo);
+        ArgumentException.ThrowIfNullOrWhiteSpace(yol);
+        if (bicim == DisaAktarmaBicimi.Excel)
+        {
+            ExcelYaz(tablo, yol);
+        }
+        else
+        {
+            PdfYaz(tablo, yol);
+        }
     }
 
     private static void ExcelYaz(GridControl tablo, string yol)

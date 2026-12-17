@@ -38,6 +38,7 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddSingleton(tema);
         hizmetler.AddSingleton<IDurumKaynagi, SimulatorDurumKaynagi>();
         hizmetler.AddSingleton<IKarekodCozucu, KarekodCozucu>();
+        hizmetler.AddSingleton<FiyatListesiOkuyucu>();
 
         var baglantiCumlesi = ayarlar.BaglantiCumlesi;
         hizmetler.AddDbContext<LigantaDbContext>(secenek => secenek.UseNpgsql(baglantiCumlesi));

@@ -1,5 +1,7 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Fiyatlar;
 using Liganta.Core.Kimlik;
+using Liganta.UI.Ekranlar.FiyatOnayi;
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Ekranlar.UrunKarti;
@@ -14,8 +16,20 @@ public static class EkranKatalogu
     public static IReadOnlyList<EkranKaydi> Ekranlar { get; } =
     [
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
-        new EkranKaydi(EkranGrubu.Urunler, "Mal kabul", Keys.F7, MenuSimgeleri.MalKabul, MalKabulOlustur, Yetki.MalKabul)
+        new EkranKaydi(EkranGrubu.Urunler, "Mal kabul", Keys.F7, MenuSimgeleri.MalKabul, MalKabulOlustur, Yetki.MalKabul),
+        new EkranKaydi(EkranGrubu.Urunler, "Fiyat listesi onayı", Keys.None, MenuSimgeleri.FiyatEtiketi, FiyatOnayiOlustur, Yetki.FiyatOnayi)
     ];
+
+    private static Control FiyatOnayiOlustur(IServiceProvider hizmetler)
+    {
+        var ekran = new FiyatOnayiEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        ekran.SunucuBagla(new FiyatOnayiSunucusu(
+            ekran,
+            hizmetler.GetRequiredService<IFiyatListesiServisi>(),
+            hizmetler.GetRequiredService<FiyatListesiOkuyucu>(),
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
+        return ekran;
+    }
 
     private static Control MalKabulOlustur(IServiceProvider hizmetler)
     {
