@@ -1,4 +1,6 @@
 using Bogus;
+using Liganta.Core.Arayuzler;
+using Liganta.Core.Kimlik;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +18,13 @@ public sealed class DemoVeriYukleyici
     private const string SeriKarakterleri = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
 
     private const string GirisAciklamasi = "Demo veri girişi";
+
+    public static readonly IReadOnlyList<DemoHesabi> DemoHesaplari =
+    [
+        new("eczaci", "Nurten Kayalıoğlu", Rol.Eczaci, "Eczaci2026"),
+        new("kalfa", "Oğuzhan Dereköylü", Rol.Kalfa, "Kalfa2026"),
+        new("muhasebeci", "Sevgül Ilgaztepe", Rol.Muhasebeci, "Muhasebe2026")
+    ];
 
     private static readonly IReadOnlyList<IlacTanimi> Ilaclar =
     [
@@ -91,9 +100,31 @@ public sealed class DemoVeriYukleyici
 
     private readonly HashSet<string> _kullanilanSeriNolar = [];
 
+    private readonly IParolaOzetleyici _parolaOzetleyici;
+
     private Randomizer _rastgele = new(Tohum);
 
+    public DemoVeriYukleyici()
+        : this(new Pbkdf2ParolaOzetleyici())
+    {
+    }
+
+    public DemoVeriYukleyici(IParolaOzetleyici parolaOzetleyici)
+    {
+        ArgumentNullException.ThrowIfNull(parolaOzetleyici);
+        _parolaOzetleyici = parolaOzetleyici;
+    }
+
     public async Task<bool> YukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(baglam);
+
+        var urunlerEklendi = await UrunleriYukleAsync(baglam, simdi, iptal);
+        var kullanicilarEklendi = await KullanicilariYukleAsync(baglam, simdi, iptal);
+        return urunlerEklendi || kullanicilarEklendi;
+    }
+
+    public async Task<bool> UrunleriYukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(baglam);
 
@@ -107,6 +138,29 @@ public sealed class DemoVeriYukleyici
         _kullanilanSeriNolar.Clear();
 
         Doldur(baglam, simdi);
+        await baglam.SaveChangesAsync(iptal);
+        return true;
+    }
+
+    public async Task<bool> KullanicilariYukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(baglam);
+
+        if (await baglam.Kullanicilar.AnyAsync(iptal))
+        {
+            return false;
+        }
+
+        foreach (var hesap in DemoHesaplari)
+        {
+            if (!ParolaKurali.UygunMu(hesap.Parola))
+            {
+                throw new InvalidOperationException($"{hesap.KullaniciAdi} demo hesabının parolası parola kuralına uymuyor.");
+            }
+            var parolaOzeti = _parolaOzetleyici.Ozetle(hesap.Parola);
+            baglam.Kullanicilar.Add(new Kullanici(hesap.KullaniciAdi, hesap.AdSoyad, hesap.Rol, parolaOzeti, simdi));
+        }
+
         await baglam.SaveChangesAsync(iptal);
         return true;
     }
@@ -213,6 +267,8 @@ public sealed class DemoVeriYukleyici
             }
         }
     }
+
+    public sealed record DemoHesabi(string KullaniciAdi, string AdSoyad, Rol Rol, string Parola);
 
     private sealed record IlacTanimi(string Ad, string EtkenMadde, string AtcKodu, ReceteTuru ReceteTuru, bool Receteli);
 
