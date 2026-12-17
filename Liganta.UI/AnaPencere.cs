@@ -1,4 +1,5 @@
 using DevExpress.XtraBars.Navigation;
+using Liganta.Core.Arayuzler;
 using Liganta.UI.Kaynaklar;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
@@ -40,9 +41,12 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
             _tema.TemaDegisti += (_, _) => MenuRenkleriniUygula();
             MenuRenkleriniUygula();
             _ustCubuk = new UstCubukSunucusu(this, hizmetler!.GetRequiredService<IDurumKaynagi>(), _tema);
-            _ustCubuk.Yenile();
+            _ustCubuk.KullaniciAdi = KullaniciMetni(hizmetler!.GetService<IOturum>());
         }
     }
+
+    private static string? KullaniciMetni(IOturum? oturum) =>
+        oturum?.Bilgi is { } bilgi ? $"{bilgi.AdSoyad} ({bilgi.RolAdi})" : null;
 
     public void SablonuUygula(string html, string css)
     {

@@ -1,7 +1,11 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Denetim;
 using Liganta.Core.Fiyatlar;
 using Liganta.Core.Karekod;
+using Liganta.Core.Kimlik;
+using Liganta.Core.Sayim;
 using Liganta.Core.Stok;
+using Liganta.Core.UrunKarti;
 using Liganta.Data;
 using Liganta.Data.Demo;
 using Liganta.Data.Repolar;
@@ -37,6 +41,17 @@ public sealed class UygulamaKokunu : IDisposable
         var baglantiCumlesi = ayarlar.BaglantiCumlesi;
         hizmetler.AddDbContext<LigantaDbContext>(secenek => secenek.UseNpgsql(baglantiCumlesi));
 
+        hizmetler.AddSingleton<OturumYoneticisi>();
+        hizmetler.AddSingleton<IOturum>(sp => sp.GetRequiredService<OturumYoneticisi>());
+        hizmetler.AddSingleton<IYetkiDenetleyici, OturumYetkiDenetleyicisi>();
+        hizmetler.AddSingleton<IParolaOzetleyici>(_ => new Pbkdf2ParolaOzetleyici());
+
+        hizmetler.AddScoped<IKullaniciRepository, KullaniciRepository>();
+        hizmetler.AddScoped<IDenetimKaydiRepository, DenetimKaydiRepository>();
+        hizmetler.AddScoped<IDenetimKaydedici, DenetimKaydedici>();
+        hizmetler.AddScoped<IGirisServisi, GirisServisi>();
+        hizmetler.AddScoped<IUrunKartiServisi, UrunKartiServisi>();
+        hizmetler.AddScoped<IStokSayimServisi, StokSayimServisi>();
         hizmetler.AddScoped<IUrunRepository, UrunRepository>();
         hizmetler.AddScoped<IStokRepository, StokRepository>();
         hizmetler.AddScoped<IStokServisi, StokServisi>();

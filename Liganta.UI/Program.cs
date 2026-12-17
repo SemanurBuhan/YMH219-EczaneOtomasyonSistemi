@@ -1,5 +1,6 @@
 using DevExpress.XtraEditors;
 using System.Globalization;
+using Liganta.UI.Ekranlar.Giris;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
 
@@ -43,6 +44,10 @@ static class Program
 
         using (kok)
         {
+            if (!GirisAkisi.Calistir(kok.Hizmetler))
+            {
+                return;
+            }
             Application.Run(new AnaPencere(kok.Hizmetler));
         }
     }
