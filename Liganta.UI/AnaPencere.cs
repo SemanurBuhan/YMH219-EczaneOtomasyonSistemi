@@ -45,6 +45,16 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         }
     }
 
+    private bool YetkisiVarMi(EkranKaydi ekran)
+    {
+        if (ekran.GerekliYetki is not { } yetki)
+        {
+            return true;
+        }
+        var oturum = _hizmetler?.GetService<IOturum>();
+        return oturum is null || oturum.YetkisiVarMi(yetki);
+    }
+
     private static string? KullaniciMetni(IOturum? oturum) =>
         oturum?.Bilgi is { } bilgi ? $"{bilgi.AdSoyad} ({bilgi.RolAdi})" : null;
 
@@ -87,7 +97,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
 
         foreach (var grup in Enum.GetValues<EkranGrubu>())
         {
-            var grubunEkranlari = _ekranlar.Where(e => e.Grup == grup).ToList();
+            var grubunEkranlari = _ekranlar.Where(e => e.Grup == grup && YetkisiVarMi(e)).ToList();
             if (grubunEkranlari.Count == 0)
             {
                 continue;
@@ -164,7 +174,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
 
     protected override bool ProcessCmdKey(ref Message mesaj, Keys tusKombinasyonu)
     {
-        var ekran = _ekranlar.FirstOrDefault(e => e.Kisayol != Keys.None && e.Kisayol == tusKombinasyonu);
+        var ekran = _ekranlar.FirstOrDefault(e => e.Kisayol != Keys.None && e.Kisayol == tusKombinasyonu && YetkisiVarMi(e));
         if (ekran is not null)
         {
             EkraniAc(ekran);

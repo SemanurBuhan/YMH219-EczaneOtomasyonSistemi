@@ -1,3 +1,5 @@
+using Liganta.Core.Kimlik;
+
 namespace Liganta.UI.Menu;
 
 public sealed record EkranKaydi(
@@ -5,4 +7,5 @@ public sealed record EkranKaydi(
     string Baslik,
     Keys Kisayol,
     string SvgSimge,
-    Func<IServiceProvider, Control> Fabrika);
+    Func<IServiceProvider, Control> Fabrika,
+    Yetki? GerekliYetki = null);

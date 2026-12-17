@@ -1,0 +1,320 @@
+using System.ComponentModel;
+using DevExpress.XtraGrid.Views.Grid;
+using Liganta.Core.MalKabul;
+using Liganta.UI.Menu;
+using Liganta.UI.Tema;
+
+namespace Liganta.UI.Ekranlar.MalKabul;
+
+public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisayollari
+{
+    private const char GrupAyiriciTusu = '\u001D';
+
+    private readonly TemaYoneticisi? _tema;
+    private readonly BindingList<MalKabulSatirKaydi> _satirlar = [];
+    private MalKabulSunucusu? _sunucu;
+    private MalKabulOzeti _sonOzet = MalKabulOzeti.Bos;
+    private bool _girisKapali;
+
+    public MalKabulEkrani()
+        : this(null)
+    {
+    }
+
+    public MalKabulEkrani(TemaYoneticisi? tema)
+    {
+        _tema = tema;
+        InitializeComponent();
+        kayitTablosu.DataSource = _satirlar;
+        if (_tema is not null)
+        {
+            _tema.TemaDegisti += TemaDegisti;
+            RenkleriUygula();
+        }
+    }
+
+    public void SunucuBagla(MalKabulSunucusu sunucu)
+    {
+        ArgumentNullException.ThrowIfNull(sunucu);
+        _sunucu = sunucu;
+    }
+
+    public void SatirEkle(MalKabulSatirKaydi satir)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        _satirlar.Add(satir);
+        kayitGorunumu.MoveFirst();
+    }
+
+    public void SatirGuncelle(MalKabulSatirKaydi satir)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        var sira = _satirlar.ToList().FindIndex(s => s.SiraNo == satir.SiraNo);
+        if (sira < 0)
+        {
+            _satirlar.Add(satir);
+            return;
+        }
+        _satirlar[sira] = satir;
+    }
+
+    public void SatirlariGoster(IReadOnlyList<MalKabulSatirKaydi> satirlar)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        _satirlar.RaiseListChangedEvents = false;
+        try
+        {
+            _satirlar.Clear();
+            foreach (var satir in satirlar)
+            {
+                _satirlar.Add(satir);
+            }
+        }
+        finally
+        {
+            _satirlar.RaiseListChangedEvents = true;
+            _satirlar.ResetBindings();
+        }
+        kayitGorunumu.MoveFirst();
+    }
+
+    public void OzetGoster(MalKabulOzeti ozet)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        _sonOzet = ozet;
+        okutulanEtiketi.Text = $"Okutulan  {ozet.OkutulanSayisi}";
+        kabulEtiketi.Text = $"Kabul edildi  {ozet.KabulSayisi}";
+        hataEtiketi.Text = $"Hata  {ozet.HataSayisi}";
+        bekleyenEtiketi.Text = $"Bekleyen  {ozet.BekleyenSayisi}";
+    }
+
+    public void HataGoster(string mesaj) => MesajGoster(mesaj, DurumRengi.Risk);
+
+    public void BilgiGoster(string mesaj) => MesajGoster(mesaj, DurumRengi.Bilgi);
+
+    public void MesajiTemizle()
+    {
+        if (!IsDisposed)
+        {
+            mesajEtiketi.Text = string.Empty;
+            mesajEtiketi.Appearance.BackColor = Color.Transparent;
+        }
+    }
+
+    public void BitirMesgulGoster(bool mesgul)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        bitirDugmesi.Enabled = !mesgul && !_girisKapali;
+        bitirDugmesi.Text = mesgul ? "Bekleyenler işleniyor..." : "Mal kabulü bitir";
+    }
+
+    public void OkutmayiTemizle()
+    {
+        if (!IsDisposed)
+        {
+            okutmaKutusu.Text = string.Empty;
+        }
+    }
+
+    public void OkutmayaOdaklan()
+    {
+        if (!IsDisposed && !_girisKapali)
+        {
+            okutmaKutusu.Focus();
+        }
+    }
+
+    public void AlisFiyatinaOdaklan()
+    {
+        if (!IsDisposed)
+        {
+            alisFiyatiKutusu.Focus();
+            alisFiyatiKutusu.SelectAll();
+        }
+    }
+
+    public void GirisiKapat(string mesaj)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        _girisKapali = true;
+        okutmaKutusu.Enabled = false;
+        alisFiyatiKutusu.Enabled = false;
+        bitirDugmesi.Enabled = false;
+        MesajGoster(mesaj, DurumRengi.Risk);
+    }
+
+    public bool KisayolIsle(Keys tus)
+    {
+        if (tus == Keys.F6 && bitirDugmesi.Enabled)
+        {
+            BitirDugmesiTiklandi(this, EventArgs.Empty);
+            return true;
+        }
+        return false;
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        if (_sunucu is null || DesignMode)
+        {
+            return;
+        }
+        alisFiyatiKutusu.Value = MalKabulSunucusu.SonAlisFiyati;
+        if (_sunucu.Baslat())
+        {
+            okutmaKutusu.Focus();
+        }
+    }
+
+    protected override bool ProcessCmdKey(ref Message mesaj, Keys tus) =>
+        KisayolIsle(tus) || base.ProcessCmdKey(ref mesaj, tus);
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            if (_tema is not null)
+            {
+                _tema.TemaDegisti -= TemaDegisti;
+            }
+            OturumuKapat();
+            components?.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+
+    private void OturumuKapat()
+    {
+        var sunucu = _sunucu;
+        _sunucu = null;
+        if (sunucu is null)
+        {
+            return;
+        }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await sunucu.DisposeAsync();
+            }
+            catch (Exception)
+            {
+            }
+        });
+    }
+
+    private void MesajGoster(string mesaj, DurumRengi renk)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        mesajEtiketi.Text = mesaj;
+        if (_tema is not null)
+        {
+            var cift = _tema.DurumRenginiGetir(renk);
+            mesajEtiketi.Appearance.BackColor = cift.Zemin;
+            mesajEtiketi.Appearance.ForeColor = cift.Yazi;
+        }
+    }
+
+    private void RenkleriUygula()
+    {
+        if (_tema is null)
+        {
+            return;
+        }
+        AnaDugmeBicimi.Uygula(bitirDugmesi, _tema.Etkin);
+        KartRenkle(okutulanEtiketi, DurumRengi.Bilgi);
+        KartRenkle(kabulEtiketi, DurumRengi.Uygun);
+        KartRenkle(hataEtiketi, DurumRengi.Risk);
+        KartRenkle(bekleyenEtiketi, DurumRengi.Uyari);
+        mesajEtiketi.Appearance.Options.UseBackColor = true;
+        mesajEtiketi.Appearance.Options.UseForeColor = true;
+    }
+
+    private void KartRenkle(DevExpress.XtraEditors.LabelControl kart, DurumRengi renk)
+    {
+        var cift = _tema!.DurumRenginiGetir(renk);
+        kart.Appearance.BackColor = cift.Zemin;
+        kart.Appearance.ForeColor = cift.Yazi;
+        kart.Appearance.Options.UseBackColor = true;
+        kart.Appearance.Options.UseForeColor = true;
+    }
+
+    private void TemaDegisti(object? gonderen, EventArgs e)
+    {
+        RenkleriUygula();
+        kayitGorunumu.RefreshData();
+    }
+
+    private void OkutmaTusuBasildi(object? gonderen, KeyEventArgs e)
+    {
+        if (e.KeyCode != Keys.Enter)
+        {
+            return;
+        }
+        e.Handled = true;
+        e.SuppressKeyPress = true;
+        alisFiyatiKutusu.DoValidate();
+        _sunucu?.Okut(okutmaKutusu.Text, alisFiyatiKutusu.Value);
+    }
+
+    private void OkutmaKarakteriYazildi(object? gonderen, KeyPressEventArgs e)
+    {
+        if (e.KeyChar != GrupAyiriciTusu)
+        {
+            return;
+        }
+        e.Handled = true;
+        okutmaKutusu.SelectedText = MalKabulSunucusu.GorunurAyirici;
+    }
+
+    private async void BitirDugmesiTiklandi(object? gonderen, EventArgs e)
+    {
+        if (_sunucu is not null)
+        {
+            await _sunucu.BitirAsync();
+        }
+    }
+
+    private void TabloOdagaGirdi(object? gonderen, EventArgs e) => BeginInvoke(OkutmayaOdaklan);
+
+    private void SatirBoyaniyor(object? gonderen, RowStyleEventArgs e)
+    {
+        if (_tema is null || e.RowHandle < 0 || kayitGorunumu.GetRow(e.RowHandle) is not MalKabulSatirKaydi satir)
+        {
+            return;
+        }
+        var renk = satir.Durum switch
+        {
+            MalKabulSatiriDurumu.KabulEdildi => DurumRengi.Uygun,
+            MalKabulSatiriDurumu.Hata => DurumRengi.Risk,
+            _ => DurumRengi.Bilgi
+        };
+        var cift = _tema.DurumRenginiGetir(renk);
+        e.Appearance.BackColor = cift.Zemin;
+        e.Appearance.ForeColor = cift.Yazi;
+        e.Appearance.Options.UseBackColor = true;
+        e.Appearance.Options.UseForeColor = true;
+    }
+}

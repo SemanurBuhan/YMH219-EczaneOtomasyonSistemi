@@ -9,6 +9,7 @@ using Liganta.Core.UrunKarti;
 using Liganta.Data;
 using Liganta.Data.Demo;
 using Liganta.Data.Repolar;
+using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Tema;
 using Liganta.UI.UstCubuk;
 using Microsoft.EntityFrameworkCore;
@@ -46,6 +47,7 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddSingleton<IYetkiDenetleyici, OturumYetkiDenetleyicisi>();
         hizmetler.AddSingleton<IParolaOzetleyici>(_ => new Pbkdf2ParolaOzetleyici());
 
+        hizmetler.AddSingleton<IMalKabulOturumUretici, MalKabulOturumUretici>();
         hizmetler.AddScoped<EkranVeriKilidi>();
         hizmetler.AddScoped<IKullaniciRepository, KullaniciRepository>();
         hizmetler.AddScoped<IDenetimKaydiRepository, DenetimKaydiRepository>();

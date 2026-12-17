@@ -1,5 +1,6 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Kimlik;
+using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Ekranlar.UrunKarti;
 using Liganta.UI.Tema;
@@ -12,8 +13,16 @@ public static class EkranKatalogu
 {
     public static IReadOnlyList<EkranKaydi> Ekranlar { get; } =
     [
-        new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur)
+        new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
+        new EkranKaydi(EkranGrubu.Urunler, "Mal kabul", Keys.F7, MenuSimgeleri.MalKabul, MalKabulOlustur, Yetki.MalKabul)
     ];
+
+    private static Control MalKabulOlustur(IServiceProvider hizmetler)
+    {
+        var ekran = new MalKabulEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        ekran.SunucuBagla(new MalKabulSunucusu(ekran, hizmetler.GetRequiredService<IMalKabulOturumUretici>()));
+        return ekran;
+    }
 
     private static Control StokVeUrunlerOlustur(IServiceProvider hizmetler)
     {
