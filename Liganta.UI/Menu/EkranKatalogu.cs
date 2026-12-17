@@ -2,6 +2,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.Fiyatlar;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
+using Liganta.UI.Ekranlar.Denetim;
 using Liganta.UI.Ekranlar.FiyatOnayi;
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Ekranlar.Sayim;
@@ -20,7 +21,8 @@ public static class EkranKatalogu
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Mal kabul", Keys.F7, MenuSimgeleri.MalKabul, MalKabulOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.Urunler, "Fiyat listesi onayı", Keys.None, MenuSimgeleri.FiyatEtiketi, FiyatOnayiOlustur, Yetki.FiyatOnayi),
-        new EkranKaydi(EkranGrubu.Urunler, "Stok sayımı", Keys.None, MenuSimgeleri.SayimListesi, StokSayimiOlustur, Yetki.StokSayimi)
+        new EkranKaydi(EkranGrubu.Urunler, "Stok sayımı", Keys.None, MenuSimgeleri.SayimListesi, StokSayimiOlustur, Yetki.StokSayimi),
+        new EkranKaydi(EkranGrubu.Yonetim, "Denetim kaydı", Keys.None, MenuSimgeleri.DenetimKalkani, DenetimKaydiOlustur, Yetki.DenetimKaydi)
     ];
 
     private static Control FiyatOnayiOlustur(IServiceProvider hizmetler)
@@ -30,6 +32,19 @@ public static class EkranKatalogu
             ekran,
             hizmetler.GetRequiredService<IFiyatListesiServisi>(),
             hizmetler.GetRequiredService<FiyatListesiOkuyucu>(),
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
+        return ekran;
+    }
+
+    private static Control DenetimKaydiOlustur(IServiceProvider hizmetler)
+    {
+        var ekran = new DenetimKaydiEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        ekran.SunucuBagla(new DenetimKaydiSunucusu(
+            ekran,
+            hizmetler.GetRequiredService<IDenetimKaydiRepository>(),
+            hizmetler.GetRequiredService<IKullaniciRepository>(),
+            hizmetler.GetRequiredService<TimeProvider>(),
+            hizmetler.GetRequiredService<IYetkiDenetleyici>(),
             hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
         return ekran;
     }
