@@ -4,6 +4,10 @@ public abstract class Urun
 {
     public const int AdEnFazlaUzunluk = 200;
 
+    public const int KdvOraniEnAz = 0;
+
+    public const int KdvOraniEnFazla = 100;
+
     public Guid Id { get; private set; }
 
     public string Ad { get; private set; }
@@ -43,6 +47,12 @@ public abstract class Urun
     }
 
     public void AdDegistir(string yeniAd) => Ad = AdDogrula(yeniAd);
+
+    public void BarkodDegistir(Barkod yeniBarkod)
+    {
+        ArgumentNullException.ThrowIfNull(yeniBarkod);
+        Barkod = yeniBarkod;
+    }
 
     public void FiyatGuncelle(decimal yeniFiyat) => SatisFiyati = FiyatDogrula(yeniFiyat);
 
@@ -95,9 +105,9 @@ public abstract class Urun
 
     private static int KdvOraniDogrula(int oran)
     {
-        if (oran is < 0 or > 100)
+        if (oran is < KdvOraniEnAz or > KdvOraniEnFazla)
         {
-            throw new ArgumentOutOfRangeException(nameof(oran), oran, "KDV oranı 0 ile 100 arasında olmalıdır.");
+            throw new ArgumentOutOfRangeException(nameof(oran), oran, $"KDV oranı {KdvOraniEnAz} ile {KdvOraniEnFazla} arasında olmalıdır.");
         }
         return oran;
     }

@@ -4,7 +4,9 @@ namespace Liganta.Core.Urunler;
 
 public sealed class Barkod : IEquatable<Barkod>
 {
-    private static readonly int[] GecerliUzunluklar = [8, 12, 13, 14];
+    private static readonly int[] Uzunluklar = [8, 12, 13, 14];
+
+    public static IReadOnlyList<int> GecerliUzunluklar { get; } = Array.AsReadOnly(Uzunluklar);
 
     public string Deger { get; }
 
@@ -54,27 +56,40 @@ public sealed class Barkod : IEquatable<Barkod>
         return false;
     }
 
-    private static string? HataBul(string deger)
+    public static BarkodSorunu SorunBul(string? deger)
     {
-        if (deger.Length == 0)
+        if (deger is null)
         {
-            return "Barkod boş olamaz.";
+            return BarkodSorunu.Bos;
         }
-        if (!SadeceRakamMi(deger))
+        var temiz = deger.Trim();
+        if (temiz.Length == 0)
         {
-            return $"Barkod yalnızca rakamlardan oluşmalıdır: '{deger}'.";
+            return BarkodSorunu.Bos;
         }
-        if (Array.IndexOf(GecerliUzunluklar, deger.Length) < 0)
+        if (!SadeceRakamMi(temiz))
         {
-            return $"Barkod 8, 12, 13 ya da 14 haneli olmalıdır; girilen değer {deger.Length} haneli.";
+            return BarkodSorunu.RakamDisiKarakter;
         }
-        var beklenen = KontrolHanesiHesapla(deger[..^1]);
-        if (deger[^1] - '0' != beklenen)
+        if (Array.IndexOf(Uzunluklar, temiz.Length) < 0)
         {
-            return $"Barkodun kontrol hanesi hatalı: '{deger}'. Son hane {beklenen} olmalıydı.";
+            return BarkodSorunu.GecersizUzunluk;
         }
-        return null;
+        if (temiz[^1] - '0' != KontrolHanesiHesapla(temiz[..^1]))
+        {
+            return BarkodSorunu.KontrolHanesiHatali;
+        }
+        return BarkodSorunu.Yok;
     }
+
+    private static string? HataBul(string deger) => SorunBul(deger) switch
+    {
+        BarkodSorunu.Yok => null,
+        BarkodSorunu.Bos => "Barkod boş olamaz.",
+        BarkodSorunu.RakamDisiKarakter => $"Barkod yalnızca rakamlardan oluşmalıdır: '{deger}'.",
+        BarkodSorunu.GecersizUzunluk => $"Barkod 8, 12, 13 ya da 14 haneli olmalıdır; girilen değer {deger.Length} haneli.",
+        _ => $"Barkodun kontrol hanesi hatalı: '{deger}'. Son hane {KontrolHanesiHesapla(deger[..^1])} olmalıydı."
+    };
 
     private static bool SadeceRakamMi(string deger)
     {
