@@ -90,7 +90,9 @@ public class DemoKullaniciYukleyiciTestleri : IDisposable
         await using var baglam = _veri.YeniBaglam();
         var servis = new GirisServisi(new KullaniciRepository(baglam), KimlikYardimcisi.HizliOzetleyici, new OturumYoneticisi(), new SabitSaat(Simdi));
 
-        var sonuc = await servis.GirisYapAsync("eczaci", "Kalfa2026");
+        var baskaHesabinParolasi = DemoVeriYukleyici.DemoHesaplari.First(h => h.KullaniciAdi != "eczaci").Parola;
+
+        var sonuc = await servis.GirisYapAsync("eczaci", baskaHesabinParolasi);
 
         Assert.False(sonuc.Basarili);
     }
