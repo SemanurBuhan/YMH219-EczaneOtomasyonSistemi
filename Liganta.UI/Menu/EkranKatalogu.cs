@@ -1,8 +1,10 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Fiyatlar;
+using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.UI.Ekranlar.FiyatOnayi;
 using Liganta.UI.Ekranlar.MalKabul;
+using Liganta.UI.Ekranlar.Sayim;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Ekranlar.UrunKarti;
 using Liganta.UI.Tema;
@@ -17,7 +19,8 @@ public static class EkranKatalogu
     [
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Mal kabul", Keys.F7, MenuSimgeleri.MalKabul, MalKabulOlustur, Yetki.MalKabul),
-        new EkranKaydi(EkranGrubu.Urunler, "Fiyat listesi onayı", Keys.None, MenuSimgeleri.FiyatEtiketi, FiyatOnayiOlustur, Yetki.FiyatOnayi)
+        new EkranKaydi(EkranGrubu.Urunler, "Fiyat listesi onayı", Keys.None, MenuSimgeleri.FiyatEtiketi, FiyatOnayiOlustur, Yetki.FiyatOnayi),
+        new EkranKaydi(EkranGrubu.Urunler, "Stok sayımı", Keys.None, MenuSimgeleri.SayimListesi, StokSayimiOlustur, Yetki.StokSayimi)
     ];
 
     private static Control FiyatOnayiOlustur(IServiceProvider hizmetler)
@@ -27,6 +30,18 @@ public static class EkranKatalogu
             ekran,
             hizmetler.GetRequiredService<IFiyatListesiServisi>(),
             hizmetler.GetRequiredService<FiyatListesiOkuyucu>(),
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
+        return ekran;
+    }
+
+    private static Control StokSayimiOlustur(IServiceProvider hizmetler)
+    {
+        var ekran = new StokSayimiEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        ekran.SunucuBagla(new StokSayimiSunucusu(
+            ekran,
+            hizmetler.GetRequiredService<IStokSayimServisi>(),
+            hizmetler.GetRequiredService<IUrunRepository>(),
+            hizmetler.GetRequiredService<IKarekodCozucu>(),
             hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
         return ekran;
     }

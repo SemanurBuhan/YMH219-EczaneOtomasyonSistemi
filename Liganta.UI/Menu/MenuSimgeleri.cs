@@ -12,6 +12,9 @@ public static class MenuSimgeleri
     public static string FiyatEtiketi { get; } = Baslangic +
         "<path d=\"M3 12.5V4h8.5L21 13.5 13.5 21z\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.2\"/>" + Bitis;
 
+    public static string SayimListesi { get; } = Baslangic +
+        "<rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"2\"/><path d=\"M9 4V3h6v1\"/><path d=\"m8.5 12.5 2 2 4-4\"/><path d=\"M8.5 18h7\"/>" + Bitis;
+
     public static string MalKabul { get; } = Baslangic +
         "<path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"M12 12v5\"/><path d=\"M9.5 14.5 12 17l2.5-2.5\"/><path d=\"M3 7.5 12 12l9-4.5\"/>" + Bitis;
 }
