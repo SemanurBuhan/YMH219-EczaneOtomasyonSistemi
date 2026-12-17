@@ -1,5 +1,5 @@
 using DevExpress.XtraBars.Navigation;
-using DevExpress.Utils.Svg;
+using Liganta.UI.Kaynaklar;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
 using Liganta.UI.UstCubuk;
@@ -31,6 +31,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         _hizmetler = hizmetler;
         _ekranlar = ekranlar;
         InitializeComponent();
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? Icon;
         KeyPreview = true;
         MenuyuKur();
         _tema = hizmetler?.GetService<TemaYoneticisi>();
@@ -74,6 +75,12 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         menu.Elements.Clear();
         _menuEkranlari.Clear();
 
+        var marka = new AccordionControlElement(ElementStyle.Item) { Text = "LIGANTA" };
+        marka.ImageOptions.SvgImage = Simgeler.LigantaSimgesi();
+        marka.ImageOptions.SvgImageSize = new Size(28, 28);
+        marka.Appearance.Normal.Font = new Font(Font, FontStyle.Bold);
+        menu.Elements.Add(marka);
+
         foreach (var grup in Enum.GetValues<EkranGrubu>())
         {
             var grubunEkranlari = _ekranlar.Where(e => e.Grup == grup).ToList();
@@ -94,7 +101,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
                 {
                     Text = ekran.Kisayol == Keys.None ? ekran.Baslik : $"{ekran.Baslik}  ({ekran.Kisayol})"
                 };
-                oge.ImageOptions.SvgImage = SvgImage.FromStream(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(ekran.SvgSimge)));
+                oge.ImageOptions.SvgImage = Simgeler.MetindenSvg(ekran.SvgSimge);
                 oge.Click += MenuOgesiTiklandi;
                 _menuEkranlari[oge] = ekran;
                 grupOgesi.Elements.Add(oge);
@@ -103,7 +110,6 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
             menu.Elements.Add(grupOgesi);
         }
 
-        menu.Visible = menu.Elements.Count > 0;
     }
 
     private void MenuOgesiTiklandi(object? gonderen, EventArgs e)
