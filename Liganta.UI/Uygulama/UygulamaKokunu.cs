@@ -6,6 +6,7 @@ using Liganta.Data;
 using Liganta.Data.Demo;
 using Liganta.Data.Repolar;
 using Liganta.UI.Tema;
+using Liganta.UI.UstCubuk;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,6 +31,7 @@ public sealed class UygulamaKokunu : IDisposable
 
         hizmetler.AddSingleton(TimeProvider.System);
         hizmetler.AddSingleton(tema);
+        hizmetler.AddSingleton<IDurumKaynagi, SimulatorDurumKaynagi>();
         hizmetler.AddSingleton<IKarekodCozucu, KarekodCozucu>();
 
         var baglantiCumlesi = ayarlar.BaglantiCumlesi;

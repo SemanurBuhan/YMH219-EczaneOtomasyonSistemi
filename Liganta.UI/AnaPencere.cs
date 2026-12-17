@@ -2,16 +2,18 @@ using DevExpress.XtraBars.Navigation;
 using DevExpress.Utils.Svg;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
+using Liganta.UI.UstCubuk;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Liganta.UI;
 
-public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentDesignForm
+public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentDesignForm, IUstCubukGorunumu
 {
     private readonly IServiceProvider? _hizmetler;
     private readonly IReadOnlyList<EkranKaydi> _ekranlar;
     private readonly Dictionary<AccordionControlElement, EkranKaydi> _menuEkranlari = [];
     private readonly TemaYoneticisi? _tema;
+    private readonly UstCubukSunucusu? _ustCubuk;
     private AsyncServiceScope? _etkinKapsam;
 
     public AnaPencere()
@@ -36,8 +38,19 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         {
             _tema.TemaDegisti += (_, _) => MenuRenkleriniUygula();
             MenuRenkleriniUygula();
+            _ustCubuk = new UstCubukSunucusu(this, hizmetler!.GetRequiredService<IDurumKaynagi>(), _tema);
+            _ustCubuk.Yenile();
         }
     }
+
+    public void SablonuUygula(string html, string css)
+    {
+        ustCubuk.HtmlTemplate.Template = html;
+        ustCubuk.HtmlTemplate.Styles = css;
+    }
+
+    private void UstCubukElemanTiklandi(object? gonderen, DevExpress.Utils.Html.DxHtmlElementMouseEventArgs e) =>
+        _ustCubuk?.ElemanTiklandi(e.ElementId);
 
     private void MenuRenkleriniUygula()
     {

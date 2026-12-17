@@ -19,11 +19,13 @@ partial class AnaPencere
         fluentFormDefaultManager = new DevExpress.XtraBars.FluentDesignSystem.FluentFormDefaultManager(components);
         fluentDesignFormControl = new DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormControl();
         fluentDesignFormContainer = new DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormContainer();
+        ustCubuk = new DevExpress.XtraEditors.HtmlContentControl();
         icerikAlani = new DevExpress.XtraEditors.PanelControl();
         menu = new DevExpress.XtraBars.Navigation.AccordionControl();
         ((System.ComponentModel.ISupportInitialize)fluentFormDefaultManager).BeginInit();
         ((System.ComponentModel.ISupportInitialize)fluentDesignFormControl).BeginInit();
         fluentDesignFormContainer.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)ustCubuk).BeginInit();
         ((System.ComponentModel.ISupportInitialize)icerikAlani).BeginInit();
         ((System.ComponentModel.ISupportInitialize)menu).BeginInit();
         SuspendLayout();
@@ -34,11 +36,17 @@ partial class AnaPencere
         fluentDesignFormControl.TabIndex = 0;
         fluentDesignFormControl.TabStop = false;
         fluentDesignFormContainer.Controls.Add(icerikAlani);
+        fluentDesignFormContainer.Controls.Add(ustCubuk);
         fluentDesignFormContainer.Dock = System.Windows.Forms.DockStyle.Fill;
         fluentDesignFormContainer.Location = new System.Drawing.Point(260, 31);
         fluentDesignFormContainer.Name = "fluentDesignFormContainer";
         fluentDesignFormContainer.Size = new System.Drawing.Size(1020, 769);
         fluentDesignFormContainer.TabIndex = 1;
+        ustCubuk.Dock = System.Windows.Forms.DockStyle.Top;
+        ustCubuk.Name = "ustCubuk";
+        ustCubuk.Size = new System.Drawing.Size(1020, 56);
+        ustCubuk.TabIndex = 1;
+        ustCubuk.ElementMouseClick += UstCubukElemanTiklandi;
         icerikAlani.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
         icerikAlani.Dock = System.Windows.Forms.DockStyle.Fill;
         icerikAlani.Name = "icerikAlani";
@@ -58,10 +66,13 @@ partial class AnaPencere
         FluentDesignFormControl = fluentDesignFormControl;
         Name = "AnaPencere";
         NavigationControl = menu;
+        StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
         Text = "Liganta";
+        WindowState = System.Windows.Forms.FormWindowState.Maximized;
         ((System.ComponentModel.ISupportInitialize)fluentFormDefaultManager).EndInit();
         ((System.ComponentModel.ISupportInitialize)fluentDesignFormControl).EndInit();
         fluentDesignFormContainer.ResumeLayout(false);
+        ((System.ComponentModel.ISupportInitialize)ustCubuk).EndInit();
         ((System.ComponentModel.ISupportInitialize)icerikAlani).EndInit();
         ((System.ComponentModel.ISupportInitialize)menu).EndInit();
         ResumeLayout(false);
@@ -70,6 +81,7 @@ partial class AnaPencere
     private DevExpress.XtraBars.FluentDesignSystem.FluentFormDefaultManager fluentFormDefaultManager;
     private DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormControl fluentDesignFormControl;
     private DevExpress.XtraBars.FluentDesignSystem.FluentDesignFormContainer fluentDesignFormContainer;
+    private DevExpress.XtraEditors.HtmlContentControl ustCubuk;
     private DevExpress.XtraEditors.PanelControl icerikAlani;
     private DevExpress.XtraBars.Navigation.AccordionControl menu;
 }
