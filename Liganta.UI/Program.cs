@@ -1,5 +1,5 @@
-using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
+using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
 
 namespace Liganta.UI;
@@ -11,12 +11,13 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
         WindowsFormsSettings.EnableFormSkins();
-        UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+        using var tema = new TemaYoneticisi(new KullaniciAyarDeposu());
+        tema.Baslat();
 
         UygulamaKokunu kok;
         try
         {
-            kok = UygulamaKokunu.Olustur(new Ayarlar());
+            kok = UygulamaKokunu.Olustur(new Ayarlar(), tema);
             kok.VeritabaniniHazirlaAsync().GetAwaiter().GetResult();
         }
         catch (Exception hata)

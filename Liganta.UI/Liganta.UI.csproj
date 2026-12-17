@@ -22,4 +22,8 @@
     <UserSecretsId>116ccdee-dcf6-4389-88d5-e7fd8b589be8</UserSecretsId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
 </Project>

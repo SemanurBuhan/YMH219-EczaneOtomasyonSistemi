@@ -1,7 +1,7 @@
-using System.IO;
 using DevExpress.XtraBars.Navigation;
 using DevExpress.Utils.Svg;
 using Liganta.UI.Menu;
+using Liganta.UI.Tema;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Liganta.UI;
@@ -11,6 +11,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
     private readonly IServiceProvider? _hizmetler;
     private readonly IReadOnlyList<EkranKaydi> _ekranlar;
     private readonly Dictionary<AccordionControlElement, EkranKaydi> _menuEkranlari = [];
+    private readonly TemaYoneticisi? _tema;
     private AsyncServiceScope? _etkinKapsam;
 
     public AnaPencere()
@@ -30,6 +31,29 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         InitializeComponent();
         KeyPreview = true;
         MenuyuKur();
+        _tema = hizmetler?.GetService<TemaYoneticisi>();
+        if (_tema is not null)
+        {
+            _tema.TemaDegisti += (_, _) => MenuRenkleriniUygula();
+            MenuRenkleriniUygula();
+        }
+    }
+
+    private void MenuRenkleriniUygula()
+    {
+        if (_tema is null)
+        {
+            return;
+        }
+        var palet = _tema.Etkin;
+        var yazi = TemaPaleti.Karanlik.Metin;
+        menu.Appearance.AccordionControl.BackColor = palet.MenuZemini;
+        menu.Appearance.Item.Normal.ForeColor = yazi;
+        menu.Appearance.Item.Hovered.ForeColor = Color.White;
+        menu.Appearance.Item.Pressed.ForeColor = Color.White;
+        menu.Appearance.Group.Normal.ForeColor = TemaPaleti.Karanlik.IkincilMetin;
+        menu.Appearance.Group.Hovered.ForeColor = Color.White;
+        menu.Appearance.Hint.ForeColor = TemaPaleti.Karanlik.IkincilMetin;
     }
 
     private void MenuyuKur()

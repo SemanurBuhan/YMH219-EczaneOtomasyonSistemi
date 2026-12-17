@@ -5,6 +5,7 @@ using Liganta.Core.Stok;
 using Liganta.Data;
 using Liganta.Data.Demo;
 using Liganta.Data.Repolar;
+using Liganta.UI.Tema;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,12 +22,14 @@ public sealed class UygulamaKokunu : IDisposable
 
     public IServiceProvider Hizmetler => _hizmetler;
 
-    public static UygulamaKokunu Olustur(Ayarlar ayarlar)
+    public static UygulamaKokunu Olustur(Ayarlar ayarlar, TemaYoneticisi tema)
     {
         ArgumentNullException.ThrowIfNull(ayarlar);
+        ArgumentNullException.ThrowIfNull(tema);
         var hizmetler = new ServiceCollection();
 
         hizmetler.AddSingleton(TimeProvider.System);
+        hizmetler.AddSingleton(tema);
         hizmetler.AddSingleton<IKarekodCozucu, KarekodCozucu>();
 
         var baglantiCumlesi = ayarlar.BaglantiCumlesi;
