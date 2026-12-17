@@ -1,0 +1,54 @@
+using Liganta.Core.Arayuzler;
+using Liganta.Core.Fiyatlar;
+using Liganta.Core.Karekod;
+using Liganta.Core.Stok;
+using Liganta.Data;
+using Liganta.Data.Demo;
+using Liganta.Data.Repolar;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Liganta.UI.Uygulama;
+
+public sealed class UygulamaKokunu : IDisposable
+{
+    private readonly ServiceProvider _hizmetler;
+
+    private UygulamaKokunu(ServiceProvider hizmetler)
+    {
+        _hizmetler = hizmetler;
+    }
+
+    public IServiceProvider Hizmetler => _hizmetler;
+
+    public static UygulamaKokunu Olustur(Ayarlar ayarlar)
+    {
+        ArgumentNullException.ThrowIfNull(ayarlar);
+        var hizmetler = new ServiceCollection();
+
+        hizmetler.AddSingleton(TimeProvider.System);
+        hizmetler.AddSingleton<IKarekodCozucu, KarekodCozucu>();
+
+        var baglantiCumlesi = ayarlar.BaglantiCumlesi;
+        hizmetler.AddDbContext<LigantaDbContext>(secenek => secenek.UseNpgsql(baglantiCumlesi));
+
+        hizmetler.AddScoped<IUrunRepository, UrunRepository>();
+        hizmetler.AddScoped<IStokRepository, StokRepository>();
+        hizmetler.AddScoped<IStokServisi, StokServisi>();
+        hizmetler.AddScoped<IFiyatListesiServisi, FiyatListesiServisi>();
+
+        return new UygulamaKokunu(hizmetler.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true }));
+    }
+
+    public async Task VeritabaniniHazirlaAsync(CancellationToken iptal = default)
+    {
+        await using var kapsam = _hizmetler.CreateAsyncScope();
+        var baglam = kapsam.ServiceProvider.GetRequiredService<LigantaDbContext>();
+        var saat = kapsam.ServiceProvider.GetRequiredService<TimeProvider>();
+
+        await baglam.Database.MigrateAsync(iptal);
+        await new DemoVeriYukleyici().YukleAsync(baglam, saat.GetLocalNow().DateTime, iptal);
+    }
+
+    public void Dispose() => _hizmetler.Dispose();
+}

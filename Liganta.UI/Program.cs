@@ -1,3 +1,7 @@
+using DevExpress.LookAndFeel;
+using DevExpress.XtraEditors;
+using Liganta.UI.Uygulama;
+
 namespace Liganta.UI;
 
 static class Program
@@ -6,6 +10,32 @@ static class Program
     static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new Form1());
+        WindowsFormsSettings.EnableFormSkins();
+        UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+
+        UygulamaKokunu kok;
+        try
+        {
+            kok = UygulamaKokunu.Olustur(new Ayarlar());
+            kok.VeritabaniniHazirlaAsync().GetAwaiter().GetResult();
+        }
+        catch (Exception hata)
+        {
+            XtraMessageBox.Show(
+                "Liganta veritabanına bağlanamadı.\n\n" +
+                "Yapılacaklar:\n" +
+                "1. Docker'da liganta-postgres konteynerinin açık olduğunu kontrol edin (localhost:5433).\n" +
+                "2. Bağlantı cümlesinin User Secrets'ta tanımlı olduğunu kontrol edin: dotnet user-secrets set \"ConnectionStrings:Liganta\" \"<bağlantı cümlesi>\"\n\n" +
+                "Ayrıntı: " + hata.GetBaseException().Message,
+                "Liganta",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+            return;
+        }
+
+        using (kok)
+        {
+            Application.Run(new AnaPencere(kok.Hizmetler));
+        }
     }
 }
