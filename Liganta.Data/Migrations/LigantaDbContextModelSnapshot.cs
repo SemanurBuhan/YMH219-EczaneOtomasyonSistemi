@@ -21,6 +21,93 @@ namespace Liganta.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Liganta.Core.Denetim.DenetimKaydi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Aciklama")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("aciklama");
+
+                    b.Property<int>("Islem")
+                        .HasColumnType("integer")
+                        .HasColumnName("islem");
+
+                    b.Property<string>("KullaniciAdi")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("kullanici_adi");
+
+                    b.Property<Guid?>("KullaniciId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("kullanici_id");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("tarih");
+
+                    b.HasKey("Id")
+                        .HasName("pk_denetim_kayitlari");
+
+                    b.HasIndex("Tarih")
+                        .HasDatabaseName("ix_denetim_kayitlari_tarih");
+
+                    b.ToTable("denetim_kayitlari", "kimlik");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Kimlik.Kullanici", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AdSoyad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ad_soyad");
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("boolean")
+                        .HasColumnName("aktif");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kullanici_adi");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("olusturma_tarihi");
+
+                    b.Property<string>("ParolaOzeti")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("parola_ozeti");
+
+                    b.Property<int>("Rol")
+                        .HasColumnType("integer")
+                        .HasColumnName("rol");
+
+                    b.Property<DateTime?>("SonGirisTarihi")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("son_giris_tarihi");
+
+                    b.HasKey("Id")
+                        .HasName("pk_kullanicilar");
+
+                    b.HasIndex("KullaniciAdi")
+                        .IsUnique()
+                        .HasDatabaseName("ix_kullanicilar_kullanici_adi");
+
+                    b.ToTable("kullanicilar", "kimlik");
+                });
+
             modelBuilder.Entity("Liganta.Core.Stok.KarekodKutu", b =>
                 {
                     b.Property<Guid>("Id")

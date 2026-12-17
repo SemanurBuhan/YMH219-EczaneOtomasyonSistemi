@@ -1,3 +1,5 @@
+using Liganta.Core.Denetim;
+using Liganta.Core.Kimlik;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +24,10 @@ public class LigantaDbContext : DbContext
     public DbSet<KarekodKutu> KarekodKutulari => Set<KarekodKutu>();
 
     public DbSet<StokHareketi> StokHareketleri => Set<StokHareketi>();
+
+    public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
+
+    public DbSet<DenetimKaydi> DenetimKayitlari => Set<DenetimKaydi>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder secenekler)
     {
