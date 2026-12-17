@@ -1,0 +1,141 @@
+namespace Liganta.Core.Kimlik;
+
+public class Kullanici
+{
+    public const int KullaniciAdiEnAzUzunluk = 3;
+
+    public const int KullaniciAdiEnFazlaUzunluk = 30;
+
+    public const int AdSoyadEnFazlaUzunluk = 100;
+
+    public const int ParolaOzetiEnFazlaUzunluk = 200;
+
+    public Guid Id { get; private set; }
+
+    public string KullaniciAdi { get; private set; }
+
+    public string AdSoyad { get; private set; }
+
+    public Rol Rol { get; private set; }
+
+    public string ParolaOzeti { get; private set; }
+
+    public bool Aktif { get; private set; }
+
+    public DateTime OlusturmaTarihi { get; private set; }
+
+    public DateTime? SonGirisTarihi { get; private set; }
+
+    public string RolAdi => RolYetkileri.RolAdi(Rol);
+
+    protected Kullanici()
+    {
+        KullaniciAdi = null!;
+        AdSoyad = null!;
+        ParolaOzeti = null!;
+    }
+
+    public Kullanici(string kullaniciAdi, string adSoyad, Rol rol, string parolaOzeti, DateTime olusturmaTarihi)
+    {
+        Id = Guid.NewGuid();
+        KullaniciAdi = KullaniciAdiDogrula(kullaniciAdi);
+        AdSoyad = AdSoyadDogrula(adSoyad);
+        Rol = RolDogrula(rol);
+        ParolaOzeti = ParolaOzetiDogrula(parolaOzeti);
+        Aktif = true;
+        OlusturmaTarihi = olusturmaTarihi;
+    }
+
+    public bool YetkisiVarMi(Yetki yetki) => Aktif && RolYetkileri.YetkisiVarMi(Rol, yetki);
+
+    public void AdSoyadDegistir(string adSoyad) => AdSoyad = AdSoyadDogrula(adSoyad);
+
+    public void RolDegistir(Rol yeniRol) => Rol = RolDogrula(yeniRol);
+
+    public void ParolaDegistir(string yeniParolaOzeti) => ParolaOzeti = ParolaOzetiDogrula(yeniParolaOzeti);
+
+    public void Pasiflestir() => Aktif = false;
+
+    public void Aktiflestir() => Aktif = true;
+
+    public void GirisKaydet(DateTime girisZamani)
+    {
+        if (!Aktif)
+        {
+            throw new InvalidOperationException($"{KullaniciAdi} kullanıcısı pasif; giriş kaydedilemez.");
+        }
+        SonGirisTarihi = girisZamani;
+    }
+
+    public override string ToString() => $"{AdSoyad} ({KullaniciAdi}, {RolAdi})";
+
+    public static string KullaniciAdiNormallestir(string? kullaniciAdi) =>
+        string.IsNullOrWhiteSpace(kullaniciAdi) ? string.Empty : kullaniciAdi.Trim().ToLowerInvariant();
+
+    public static string? KullaniciAdiHatasi(string? kullaniciAdi)
+    {
+        var ad = KullaniciAdiNormallestir(kullaniciAdi);
+        if (ad.Length == 0)
+        {
+            return "Kullanıcı adı boş. Örneğin ayse.yilmaz biçiminde bir ad yazın.";
+        }
+        if (ad.Length is < KullaniciAdiEnAzUzunluk or > KullaniciAdiEnFazlaUzunluk)
+        {
+            return $"Kullanıcı adı {KullaniciAdiEnAzUzunluk} ile {KullaniciAdiEnFazlaUzunluk} karakter arasında olmalı. Örnek: ayse.yilmaz";
+        }
+        foreach (var karakter in ad)
+        {
+            if (karakter is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '.'))
+            {
+                return "Kullanıcı adında yalnızca Türkçe karakter içermeyen küçük harf (a-z), rakam ve nokta olabilir. Örnek: ayse.yilmaz";
+            }
+        }
+        if (ad[0] == '.' || ad[^1] == '.' || ad.Contains("..", StringComparison.Ordinal))
+        {
+            return "Kullanıcı adı nokta ile başlayamaz, bitemez ve iki nokta yan yana olamaz. Örnek: ayse.yilmaz";
+        }
+        return null;
+    }
+
+    private static string KullaniciAdiDogrula(string kullaniciAdi)
+    {
+        var hata = KullaniciAdiHatasi(kullaniciAdi);
+        if (hata is not null)
+        {
+            throw new ArgumentException(hata, nameof(kullaniciAdi));
+        }
+        return KullaniciAdiNormallestir(kullaniciAdi);
+    }
+
+    private static string AdSoyadDogrula(string adSoyad)
+    {
+        if (string.IsNullOrWhiteSpace(adSoyad))
+        {
+            throw new ArgumentException("Ad soyad boş olamaz.", nameof(adSoyad));
+        }
+        var temiz = adSoyad.Trim();
+        if (temiz.Length > AdSoyadEnFazlaUzunluk)
+        {
+            throw new ArgumentException($"Ad soyad en fazla {AdSoyadEnFazlaUzunluk} karakter olabilir.", nameof(adSoyad));
+        }
+        return temiz;
+    }
+
+    private static Rol RolDogrula(Rol rol)
+    {
+        if (!Enum.IsDefined(rol))
+        {
+            throw new ArgumentOutOfRangeException(nameof(rol), rol, "Tanımsız rol.");
+        }
+        return rol;
+    }
+
+    private static string ParolaOzetiDogrula(string parolaOzeti)
+    {
+        if (!Pbkdf2ParolaOzetleyici.BicimGecerliMi(parolaOzeti) || parolaOzeti.Length > ParolaOzetiEnFazlaUzunluk)
+        {
+            throw new ArgumentException("Parola özeti geçersiz. Kullanıcıya düz parola verilemez; parola önce IParolaOzetleyici ile özetlenmelidir.", nameof(parolaOzeti));
+        }
+        return parolaOzeti;
+    }
+}
