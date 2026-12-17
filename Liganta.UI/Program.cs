@@ -1,4 +1,5 @@
 using DevExpress.XtraEditors;
+using System.Globalization;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
 
@@ -9,6 +10,12 @@ static class Program
     [STAThread]
     static void Main()
     {
+        var turkce = new CultureInfo("tr-TR");
+        CultureInfo.CurrentCulture = turkce;
+        CultureInfo.CurrentUICulture = turkce;
+        CultureInfo.DefaultThreadCurrentCulture = turkce;
+        CultureInfo.DefaultThreadCurrentUICulture = turkce;
+
         ApplicationConfiguration.Initialize();
         WindowsFormsSettings.EnableFormSkins();
         using var tema = new TemaYoneticisi(new KullaniciAyarDeposu());
