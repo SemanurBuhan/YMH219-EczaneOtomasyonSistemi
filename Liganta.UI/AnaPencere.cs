@@ -1,7 +1,9 @@
 using DevExpress.XtraBars.Navigation;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Kimlik;
 using Liganta.UI.Kaynaklar;
 using Liganta.UI.Menu;
+using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 using Liganta.UI.UstCubuk;
 using Microsoft.Extensions.DependencyInjection;
@@ -154,6 +156,9 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
             kapsam.Dispose();
             throw;
         }
+
+        var oturum = _hizmetler.GetService<IOturum>();
+        DisaAktarmaCubugu.YetkiyiUygula(ekranKontrolu, oturum is null || oturum.YetkisiVarMi(Yetki.DisaAktarma));
 
         _etkinKapsam = kapsam;
         ekranKontrolu.Dock = DockStyle.Fill;

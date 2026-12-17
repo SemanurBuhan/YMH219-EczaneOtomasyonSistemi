@@ -8,6 +8,7 @@ partial class StokVeUrunlerEkrani
     {
         components = new System.ComponentModel.Container();
         baslikPaneli = new DevExpress.XtraEditors.PanelControl();
+        disaAktarma = new Liganta.UI.Ortak.DisaAktarmaCubugu();
         baslikEtiketi = new DevExpress.XtraEditors.LabelControl();
         ozetEtiketi = new DevExpress.XtraEditors.LabelControl();
         eylemPaneli = new DevExpress.XtraEditors.PanelControl();
@@ -340,9 +341,16 @@ partial class StokVeUrunlerEkrani
         sutunDurum.Visible = true;
         sutunDurum.VisibleIndex = 7;
         sutunDurum.Width = 120;
+        disaAktarma.Dock = System.Windows.Forms.DockStyle.Bottom;
+        disaAktarma.EkranAdi = "Stok ve ürünler";
+        disaAktarma.Name = "disaAktarma";
+        disaAktarma.Size = new System.Drawing.Size(900, 48);
+        disaAktarma.TabIndex = 9;
+        disaAktarma.Tablo = urunTablosu;
         AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
         AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
         Controls.Add(bolucu);
+        Controls.Add(disaAktarma);
         Controls.Add(filtreDuzeni);
         Controls.Add(baslikPaneli);
         Name = "StokVeUrunlerEkrani";
@@ -374,6 +382,7 @@ partial class StokVeUrunlerEkrani
     }
 
     private DevExpress.XtraEditors.PanelControl baslikPaneli;
+    private Liganta.UI.Ortak.DisaAktarmaCubugu disaAktarma;
     private DevExpress.XtraEditors.LabelControl baslikEtiketi;
     private DevExpress.XtraEditors.LabelControl ozetEtiketi;
     private DevExpress.XtraEditors.PanelControl eylemPaneli;

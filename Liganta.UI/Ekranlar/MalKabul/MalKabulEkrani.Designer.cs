@@ -8,6 +8,7 @@ partial class MalKabulEkrani
     {
         components = new System.ComponentModel.Container();
         baslikPaneli = new DevExpress.XtraEditors.PanelControl();
+        disaAktarma = new Liganta.UI.Ortak.DisaAktarmaCubugu();
         baslikEtiketi = new DevExpress.XtraEditors.LabelControl();
         altBaslikEtiketi = new DevExpress.XtraEditors.LabelControl();
         ozetPaneli = new DevExpress.XtraEditors.PanelControl();
@@ -276,9 +277,16 @@ partial class MalKabulEkrani
         sutunAciklama.Visible = true;
         sutunAciklama.VisibleIndex = 8;
         sutunAciklama.Width = 380;
+        disaAktarma.Dock = System.Windows.Forms.DockStyle.Bottom;
+        disaAktarma.EkranAdi = "Mal kabul";
+        disaAktarma.Name = "disaAktarma";
+        disaAktarma.Size = new System.Drawing.Size(1000, 48);
+        disaAktarma.TabIndex = 9;
+        disaAktarma.Tablo = kayitTablosu;
         AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
         AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
         Controls.Add(kayitTablosu);
+        Controls.Add(disaAktarma);
         Controls.Add(mesajEtiketi);
         Controls.Add(okutmaDuzeni);
         Controls.Add(ozetPaneli);
@@ -303,6 +311,7 @@ partial class MalKabulEkrani
     }
 
     private DevExpress.XtraEditors.PanelControl baslikPaneli;
+    private Liganta.UI.Ortak.DisaAktarmaCubugu disaAktarma;
     private DevExpress.XtraEditors.LabelControl baslikEtiketi;
     private DevExpress.XtraEditors.LabelControl altBaslikEtiketi;
     private DevExpress.XtraEditors.PanelControl ozetPaneli;
