@@ -18,7 +18,9 @@ public static class EkranKatalogu
         ekran.SunucuBagla(new StokVeUrunlerSunucusu(
             ekran,
             hizmetler.GetRequiredService<IUrunRepository>(),
-            hizmetler.GetRequiredService<IStokRepository>()));
+            hizmetler.GetRequiredService<IStokRepository>(),
+            hizmetler.GetRequiredService<IStokServisi>(),
+            hizmetler.GetRequiredService<TimeProvider>()));
         return ekran;
     }
 }

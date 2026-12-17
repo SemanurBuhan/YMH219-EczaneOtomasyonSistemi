@@ -47,14 +47,40 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu
         }
     }
 
-    public void SatirlariGoster(IReadOnlyList<UrunSatiri> satirlar)
+    public void SatirlariGoster(IReadOnlyList<UrunSatiri> satirlar, int toplamUrunSayisi)
     {
         if (IsDisposed)
         {
             return;
         }
         urunTablosu.DataSource = satirlar;
-        ozetEtiketi.Text = $"{satirlar.Count} ürün";
+        ozetEtiketi.Appearance.ForeColor = Color.Empty;
+        ozetEtiketi.Text = satirlar.Count == toplamUrunSayisi
+            ? $"{toplamUrunSayisi} ürün"
+            : $"{toplamUrunSayisi} üründen {satirlar.Count} tanesi gösteriliyor";
+        _ = SeciliUrunuBildirAsync();
+    }
+
+    public void PartileriGoster(string urunAdi, IReadOnlyList<PartiSatiri> partiler)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        partiBasligi.Text = partiler.Count == 0
+            ? $"{urunAdi}: stokta parti yok"
+            : $"{urunAdi}: {partiler.Count} parti";
+        partiTablosu.DataSource = partiler;
+    }
+
+    public void PartiPaneliniTemizle()
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        partiBasligi.Text = "Partilerini görmek için listeden bir ürün seçin";
+        partiTablosu.DataSource = null;
     }
 
     public void HataGoster(string mesaj)
@@ -91,7 +117,70 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu
         base.Dispose(disposing);
     }
 
-    private void TemaDegisti(object? gonderen, EventArgs e) => urunGorunumu.RefreshData();
+    protected override bool ProcessCmdKey(ref Message mesaj, Keys tus)
+    {
+        if (tus == Keys.F2)
+        {
+            aramaKutusu.Focus();
+            aramaKutusu.SelectAll();
+            return true;
+        }
+        return base.ProcessCmdKey(ref mesaj, tus);
+    }
+
+    private void TemaDegisti(object? gonderen, EventArgs e)
+    {
+        urunGorunumu.RefreshData();
+        partiGorunumu.RefreshData();
+    }
+
+    private void AramaDegisti(object? gonderen, EventArgs e) => _sunucu?.AramaDegistir(aramaKutusu.Text);
+
+    private void TurDegisti(object? gonderen, EventArgs e)
+    {
+        var tur = turSecimi.SelectedIndex switch
+        {
+            1 => TurFiltresi.Ilac,
+            2 => TurFiltresi.IlacDisi,
+            _ => TurFiltresi.Tumu
+        };
+        _sunucu?.TurDegistir(tur);
+    }
+
+    private void KritikFiltresiDegisti(object? gonderen, EventArgs e) => _sunucu?.KritikFiltresiniDegistir(kritikKutusu.Checked);
+
+    private void MiadiYaklasanFiltresiDegisti(object? gonderen, EventArgs e) => _sunucu?.MiadiYaklasanFiltresiniDegistir(miatKutusu.Checked);
+
+    private async void SeciliSatirDegisti(object? gonderen, FocusedRowChangedEventArgs e) => await SeciliUrunuBildirAsync();
+
+    private async Task SeciliUrunuBildirAsync()
+    {
+        if (_sunucu is null || IsDisposed)
+        {
+            return;
+        }
+        var satir = urunGorunumu.GetRow(urunGorunumu.FocusedRowHandle) as UrunSatiri;
+        await _sunucu.UrunSecildiAsync(satir, _iptal.Token);
+    }
+
+    private void PartiHucresiBoyaniyor(object? gonderen, RowCellStyleEventArgs e)
+    {
+        if (_tema is null || e.Column != sutunMiatDurumu || partiGorunumu.GetRow(e.RowHandle) is not PartiSatiri parti)
+        {
+            return;
+        }
+        var renk = parti.Durum switch
+        {
+            MiatDurumu.Gecti => DurumRengi.Risk,
+            MiatDurumu.Yaklasiyor => DurumRengi.Uyari,
+            _ => DurumRengi.Uygun
+        };
+        var cift = _tema.DurumRenginiGetir(renk);
+        e.Appearance.BackColor = cift.Zemin;
+        e.Appearance.ForeColor = cift.Yazi;
+        e.Appearance.Options.UseBackColor = true;
+        e.Appearance.Options.UseForeColor = true;
+    }
 
     private void SatirHucresiBoyaniyor(object? gonderen, RowCellStyleEventArgs e)
     {
