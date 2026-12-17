@@ -1,5 +1,7 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Denetim;
+using Liganta.Core.Kimlik;
 using Liganta.Core.Stok;
 using Liganta.Core.Stok.Hatalar;
 using Liganta.Core.Urunler;
@@ -10,20 +12,33 @@ public sealed class StokSayimServisi : IStokSayimServisi
 {
     public const string HareketAciklamasi = "Stok sayımı farkı";
 
-    private static readonly StringComparer AdKarsilastirici = StringComparer.Create(CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
+    private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
+
+    private static readonly StringComparer AdKarsilastirici = StringComparer.Create(Turkce, ignoreCase: true);
 
     private readonly IUrunRepository _urunler;
     private readonly IStokRepository _stok;
     private readonly TimeProvider _saat;
+    private readonly IOturum _oturum;
+    private readonly IDenetimKaydedici _denetim;
 
     public StokSayimServisi(IUrunRepository urunler, IStokRepository stok, TimeProvider saat)
+        : this(urunler, stok, saat, new OturumYoneticisi(), KaydetmeyenDenetimKaydedici.Ornek)
+    {
+    }
+
+    public StokSayimServisi(IUrunRepository urunler, IStokRepository stok, TimeProvider saat, IOturum oturum, IDenetimKaydedici denetim)
     {
         ArgumentNullException.ThrowIfNull(urunler);
         ArgumentNullException.ThrowIfNull(stok);
         ArgumentNullException.ThrowIfNull(saat);
+        ArgumentNullException.ThrowIfNull(oturum);
+        ArgumentNullException.ThrowIfNull(denetim);
         _urunler = urunler;
         _stok = stok;
         _saat = saat;
+        _oturum = oturum;
+        _denetim = denetim;
     }
 
     private DateTime Simdi => _saat.GetLocalNow().DateTime;
@@ -96,10 +111,17 @@ public sealed class StokSayimServisi : IStokSayimServisi
 
         sayim.UygulandiOlarakIsaretle(simdi);
 
-        return new SayimUygulamaSonucu(duzeltmeler.Count, toplamFazla, toplamEksik, tutarFarki, sayim.SayilmayanSatirSayisi);
+        var sonuc = new SayimUygulamaSonucu(duzeltmeler.Count, toplamFazla, toplamEksik, tutarFarki, sayim.SayilmayanSatirSayisi);
+        await _denetim.KaydetAsync(DenetimIslemi.StokSayimiUygulandi, SayimAciklamasi(sayim, sonuc), iptal);
+        return sonuc;
     }
 
-    private string? SayanKullaniciAdi() => null;
+    private string? SayanKullaniciAdi() => _oturum.Bilgi?.KullaniciAdi;
+
+    private static string SayimAciklamasi(StokSayimi sayim, SayimUygulamaSonucu sonuc) =>
+        $"{sayim.BaslamaZamani.ToString("dd.MM.yyyy HH:mm", Turkce)} tarihli sayım: {sayim.Satirlar.Count} parti listelendi, "
+        + $"{sonuc.DuzeltilenPartiSayisi} parti düzeltildi, fazla {sonuc.ToplamFazla} adet, eksik {sonuc.ToplamEksik} adet, "
+        + $"tutar farkı {sonuc.TutarFarki.ToString("N2", Turkce)} TL, sayılmayan {sonuc.SayilmayanSatirSayisi} parti.";
 
     private async Task<IReadOnlyList<Urun>> SayilacakUrunleriGetirAsync(IEnumerable<Guid>? urunIdler, CancellationToken iptal)
     {

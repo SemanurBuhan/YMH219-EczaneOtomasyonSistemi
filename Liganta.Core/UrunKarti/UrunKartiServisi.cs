@@ -1,4 +1,6 @@
+using System.Globalization;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Denetim;
 using Liganta.Core.Dogrulama;
 using Liganta.Core.Urunler;
 
@@ -8,12 +10,22 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
 {
     public const string UrunBulunamadiMesaji = "Ürün bulunamadı. Liste değişmiş olabilir; ürünü yeniden arayıp kartını açın.";
 
+    private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
+
     private readonly IUrunRepository _urunler;
+    private readonly IDenetimKaydedici _denetim;
 
     public UrunKartiServisi(IUrunRepository urunler)
+        : this(urunler, KaydetmeyenDenetimKaydedici.Ornek)
+    {
+    }
+
+    public UrunKartiServisi(IUrunRepository urunler, IDenetimKaydedici denetim)
     {
         ArgumentNullException.ThrowIfNull(urunler);
+        ArgumentNullException.ThrowIfNull(denetim);
         _urunler = urunler;
+        _denetim = denetim;
     }
 
     public async Task<UrunKartiBilgisi?> KartiGetirAsync(Guid urunId, CancellationToken iptal = default)
@@ -48,6 +60,7 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
 
         await _urunler.EkleAsync(urun, iptal);
         await _urunler.KaydetAsync(iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.UrunEklendi, $"{urun.TurAdi}: {urun}, satış fiyatı {urun.SatisFiyati.ToString("N2", Turkce)} TL.", iptal);
         return UrunKartiKayitSonucu.Kaydedildi(urun.Id);
     }
 
@@ -59,6 +72,7 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
             return UrunKartiKayitSonucu.Kaydedilmedi(sonuc);
         }
 
+        var eskiFiyat = urun.SatisFiyati;
         try
         {
             Uygula(urun, bilgi);
@@ -70,6 +84,10 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
 
         await _urunler.GuncelleAsync(urun, iptal);
         await _urunler.KaydetAsync(iptal);
+        var fiyatNotu = eskiFiyat == urun.SatisFiyati
+            ? string.Empty
+            : $" Satış fiyatı {eskiFiyat.ToString("N2", Turkce)} → {urun.SatisFiyati.ToString("N2", Turkce)} TL.";
+        await _denetim.KaydetAsync(DenetimIslemi.UrunGuncellendi, $"{urun.TurAdi}: {urun} kartı güncellendi.{fiyatNotu}", iptal);
         return UrunKartiKayitSonucu.Kaydedildi(urun.Id);
     }
 

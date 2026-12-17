@@ -1,0 +1,19 @@
+namespace Liganta.Core.Denetim;
+
+public enum DenetimIslemi
+{
+    GirisBasarili = 0,
+    GirisBasarisiz = 1,
+    Cikis = 2,
+    FiyatOnaylandi = 3,
+    StokSayimiUygulandi = 4,
+    MalKabulYapildi = 5,
+    UrunEklendi = 6,
+    UrunGuncellendi = 7,
+    KullaniciEklendi = 8,
+    KullaniciGuncellendi = 9,
+    KullaniciPasiflestirildi = 10,
+    KullaniciAktiflestirildi = 11,
+    ParolaDegistirildi = 12,
+    AyarDegistirildi = 13
+}

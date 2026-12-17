@@ -1,0 +1,92 @@
+using Liganta.Core.Kimlik;
+
+namespace Liganta.Core.Denetim;
+
+public class DenetimKaydi
+{
+    public const int KullaniciAdiEnFazlaUzunluk = 100;
+
+    public const int AciklamaEnFazlaUzunluk = 500;
+
+    public Guid Id { get; private set; }
+
+    public DateTime Tarih { get; private set; }
+
+    public Guid? KullaniciId { get; private set; }
+
+    public string? KullaniciAdi { get; private set; }
+
+    public DenetimIslemi Islem { get; private set; }
+
+    public string? Aciklama { get; private set; }
+
+    public string IslemAdi => IslemAdiGetir(Islem);
+
+    protected DenetimKaydi()
+    {
+    }
+
+    public DenetimKaydi(DateTime tarih, DenetimIslemi islem, Guid? kullaniciId, string? kullaniciAdi, string? aciklama = null)
+    {
+        if (!Enum.IsDefined(islem))
+        {
+            throw new ArgumentOutOfRangeException(nameof(islem), islem, "Tanımsız denetim işlemi.");
+        }
+        if (kullaniciId == Guid.Empty)
+        {
+            throw new ArgumentException("Kullanıcı kimliği boş Guid olamaz; kullanıcı yoksa null verilmelidir.", nameof(kullaniciId));
+        }
+
+        Id = Guid.NewGuid();
+        Tarih = tarih;
+        Islem = islem;
+        KullaniciId = kullaniciId;
+        KullaniciAdi = IstegeBagliMetin(kullaniciAdi, KullaniciAdiEnFazlaUzunluk, "Kullanıcı adı", nameof(kullaniciAdi));
+        Aciklama = IstegeBagliMetin(aciklama, AciklamaEnFazlaUzunluk, "Açıklama", nameof(aciklama));
+    }
+
+    public static string IslemAdiGetir(DenetimIslemi islem) => islem switch
+    {
+        DenetimIslemi.GirisBasarili => "Giriş yapıldı",
+        DenetimIslemi.GirisBasarisiz => "Başarısız giriş",
+        DenetimIslemi.Cikis => "Çıkış yapıldı",
+        DenetimIslemi.FiyatOnaylandi => "Fiyat onaylandı",
+        DenetimIslemi.StokSayimiUygulandi => "Stok sayımı uygulandı",
+        DenetimIslemi.MalKabulYapildi => "Mal kabul yapıldı",
+        DenetimIslemi.UrunEklendi => "Ürün eklendi",
+        DenetimIslemi.UrunGuncellendi => "Ürün güncellendi",
+        DenetimIslemi.KullaniciEklendi => "Kullanıcı eklendi",
+        DenetimIslemi.KullaniciGuncellendi => "Kullanıcı güncellendi",
+        DenetimIslemi.KullaniciPasiflestirildi => "Kullanıcı pasifleştirildi",
+        DenetimIslemi.KullaniciAktiflestirildi => "Kullanıcı aktifleştirildi",
+        DenetimIslemi.ParolaDegistirildi => "Parola değiştirildi",
+        DenetimIslemi.AyarDegistirildi => "Ayar değiştirildi",
+        _ => islem.ToString()
+    };
+
+    public static string? Kisalt(string? metin, int enFazlaUzunluk)
+    {
+        if (string.IsNullOrWhiteSpace(metin))
+        {
+            return null;
+        }
+        var temiz = metin.Trim();
+        return temiz.Length <= enFazlaUzunluk ? temiz : string.Concat(temiz.AsSpan(0, enFazlaUzunluk - 1), "…");
+    }
+
+    public override string ToString() => $"{Tarih:dd.MM.yyyy HH:mm} {KullaniciAdi ?? "-"} {IslemAdi}{(Aciklama is null ? string.Empty : ": " + Aciklama)}";
+
+    private static string? IstegeBagliMetin(string? deger, int enFazlaUzunluk, string alanAdi, string parametreAdi)
+    {
+        if (string.IsNullOrWhiteSpace(deger))
+        {
+            return null;
+        }
+        var temiz = deger.Trim();
+        if (temiz.Length > enFazlaUzunluk)
+        {
+            throw new ArgumentException($"{alanAdi} en fazla {enFazlaUzunluk} karakter olabilir.", parametreAdi);
+        }
+        return temiz;
+    }
+}

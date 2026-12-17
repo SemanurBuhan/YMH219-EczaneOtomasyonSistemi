@@ -1,4 +1,5 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Denetim;
 
 namespace Liganta.Core.Kimlik;
 
@@ -14,18 +15,26 @@ public sealed class GirisServisi : IGirisServisi
     private readonly IParolaOzetleyici _ozetleyici;
     private readonly OturumYoneticisi _oturum;
     private readonly TimeProvider _saat;
+    private readonly IDenetimKaydedici _denetim;
     private readonly Lazy<string> _sahteOzet;
 
     public GirisServisi(IKullaniciRepository kullanicilar, IParolaOzetleyici ozetleyici, OturumYoneticisi oturum, TimeProvider saat)
+        : this(kullanicilar, ozetleyici, oturum, saat, KaydetmeyenDenetimKaydedici.Ornek)
+    {
+    }
+
+    public GirisServisi(IKullaniciRepository kullanicilar, IParolaOzetleyici ozetleyici, OturumYoneticisi oturum, TimeProvider saat, IDenetimKaydedici denetim)
     {
         ArgumentNullException.ThrowIfNull(kullanicilar);
         ArgumentNullException.ThrowIfNull(ozetleyici);
         ArgumentNullException.ThrowIfNull(oturum);
         ArgumentNullException.ThrowIfNull(saat);
+        ArgumentNullException.ThrowIfNull(denetim);
         _kullanicilar = kullanicilar;
         _ozetleyici = ozetleyici;
         _oturum = oturum;
         _saat = saat;
+        _denetim = denetim;
         _sahteOzet = new Lazy<string>(() => _ozetleyici.Ozetle(SahteParola));
     }
 
@@ -45,6 +54,10 @@ public sealed class GirisServisi : IGirisServisi
 
         if (kullanici is null || !kullanici.Aktif || !parolaDogru)
         {
+            var neden = kullanici is null
+                ? "Bu adla kayıtlı kullanıcı yok."
+                : !kullanici.Aktif ? "Pasif kullanıcı giriş denedi." : "Parola hatalı.";
+            await _denetim.KullaniciAdinaKaydetAsync(DenetimIslemi.GirisBasarisiz, kullanici?.Id, ad, neden, iptal);
             return GirisSonucu.Basarisiz(HataliGirisMesaji);
         }
 
@@ -54,12 +67,16 @@ public sealed class GirisServisi : IGirisServisi
         await _kullanicilar.KaydetAsync(iptal);
 
         var bilgi = _oturum.Baslat(kullanici, simdi);
+        await _denetim.KullaniciAdinaKaydetAsync(DenetimIslemi.GirisBasarili, bilgi.KullaniciId, bilgi.KullaniciAdi, null, iptal);
         return GirisSonucu.Basariyla(bilgi);
     }
 
-    public Task CikisYapAsync(CancellationToken iptal = default)
+    public async Task CikisYapAsync(CancellationToken iptal = default)
     {
-        _oturum.Kapat();
-        return Task.CompletedTask;
+        var onceki = _oturum.Kapat();
+        if (onceki is not null)
+        {
+            await _denetim.KullaniciAdinaKaydetAsync(DenetimIslemi.Cikis, onceki.KullaniciId, onceki.KullaniciAdi, null, iptal);
+        }
     }
 }
