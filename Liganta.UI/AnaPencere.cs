@@ -1,4 +1,3 @@
-using DevExpress.XtraBars.Navigation;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Kimlik;
 using Liganta.UI.Kaynaklar;
@@ -14,7 +13,6 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
 {
     private readonly IServiceProvider? _hizmetler;
     private readonly IReadOnlyList<EkranKaydi> _ekranlar;
-    private readonly Dictionary<AccordionControlElement, EkranKaydi> _menuEkranlari = [];
     private readonly TemaYoneticisi? _tema;
     private readonly UstCubukSunucusu? _ustCubuk;
     private AsyncServiceScope? _etkinKapsam;
@@ -75,65 +73,46 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         {
             return;
         }
-        var palet = _tema.Etkin;
-        var yazi = TemaPaleti.Karanlik.Metin;
-        menu.Appearance.AccordionControl.BackColor = palet.MenuZemini;
-        menu.Appearance.Item.Normal.ForeColor = yazi;
-        menu.Appearance.Item.Hovered.ForeColor = Color.White;
-        menu.Appearance.Item.Pressed.ForeColor = Color.White;
-        menu.Appearance.Group.Normal.ForeColor = TemaPaleti.Karanlik.IkincilMetin;
-        menu.Appearance.Group.Hovered.ForeColor = Color.White;
-        menu.Appearance.Hint.ForeColor = TemaPaleti.Karanlik.IkincilMetin;
+        menu.Renkler = KenarMenuRenkleri.Uret(_tema.Etkin);
     }
 
     private void MenuyuKur()
     {
-        menu.Elements.Clear();
-        _menuEkranlari.Clear();
-
-        var marka = new AccordionControlElement(ElementStyle.Item) { Text = "LIGANTA" };
-        marka.ImageOptions.SvgImage = Simgeler.LigantaSimgesi();
-        marka.ImageOptions.SvgImageSize = new Size(28, 28);
-        marka.Appearance.Normal.Font = new Font(Font, FontStyle.Bold);
-        menu.Elements.Add(marka);
-
+        var gruplar = new List<KenarMenuGrubu>();
         foreach (var grup in Enum.GetValues<EkranGrubu>())
         {
-            var grubunEkranlari = _ekranlar.Where(e => e.Grup == grup && YetkisiVarMi(e)).ToList();
-            if (grubunEkranlari.Count == 0)
+            var ogeler = _ekranlar
+                .Where(e => e.Grup == grup && YetkisiVarMi(e))
+                .Select(e => new KenarMenuOgesi(e, e.Baslik, e.SvgSimge, e.Kisayol == Keys.None ? null : e.Kisayol.ToString()))
+                .ToList();
+            if (ogeler.Count > 0)
             {
-                continue;
+                gruplar.Add(new KenarMenuGrubu(grup.Baslik(), ogeler));
             }
-
-            var grupOgesi = new AccordionControlElement(ElementStyle.Group)
-            {
-                Text = grup.Baslik(),
-                Expanded = true
-            };
-
-            foreach (var ekran in grubunEkranlari)
-            {
-                var oge = new AccordionControlElement(ElementStyle.Item)
-                {
-                    Text = ekran.Kisayol == Keys.None ? ekran.Baslik : $"{ekran.Baslik}  ({ekran.Kisayol})"
-                };
-                oge.ImageOptions.SvgImage = Simgeler.MetindenSvg(ekran.SvgSimge);
-                oge.Click += MenuOgesiTiklandi;
-                _menuEkranlari[oge] = ekran;
-                grupOgesi.Elements.Add(oge);
-            }
-
-            menu.Elements.Add(grupOgesi);
         }
-
+        menu.OgeleriKur(gruplar);
+        menu.MarkaBilgisiniAyarla("Liganta", "Eczane otomasyonu");
+        if (_hizmetler?.GetService<IOturum>()?.Bilgi is { } bilgi)
+        {
+            menu.KullaniciBilgisiniAyarla(bilgi.AdSoyad, bilgi.RolAdi);
+        }
     }
 
-    private void MenuOgesiTiklandi(object? gonderen, EventArgs e)
+    private void MenuOgesiTiklandi(object? gonderen, KenarMenuOgesi oge)
     {
-        if (gonderen is AccordionControlElement oge && _menuEkranlari.TryGetValue(oge, out var ekran))
+        if (oge.Anahtar is EkranKaydi ekran)
         {
             EkraniAc(ekran);
         }
+    }
+
+    public bool OturumKapatildi { get; private set; }
+
+    private void OturumuKapatTiklandi(object? gonderen, EventArgs e)
+    {
+        _hizmetler?.GetService<OturumYoneticisi>()?.Kapat();
+        OturumKapatildi = true;
+        Close();
     }
 
     public void EkraniAc(EkranKaydi ekran)
@@ -161,6 +140,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         DisaAktarmaCubugu.YetkiyiUygula(ekranKontrolu, oturum is null || oturum.YetkisiVarMi(Yetki.DisaAktarma));
 
         _etkinKapsam = kapsam;
+        menu.SeciliOge = menu.OgeBul(ekran);
         ekranKontrolu.Dock = DockStyle.Fill;
         icerikAlani.Controls.Add(ekranKontrolu);
         ekranKontrolu.Focus();

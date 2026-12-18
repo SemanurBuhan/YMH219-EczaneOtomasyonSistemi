@@ -44,11 +44,18 @@ static class Program
 
         using (kok)
         {
-            if (!GirisAkisi.Calistir(kok.Hizmetler))
+            bool yenidenGiris;
+            do
             {
-                return;
+                if (!GirisAkisi.Calistir(kok.Hizmetler))
+                {
+                    return;
+                }
+                using var anaPencere = new AnaPencere(kok.Hizmetler);
+                Application.Run(anaPencere);
+                yenidenGiris = anaPencere.OturumKapatildi;
             }
-            Application.Run(new AnaPencere(kok.Hizmetler));
+            while (yenidenGiris);
         }
     }
 }
