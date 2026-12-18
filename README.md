@@ -21,6 +21,7 @@ YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. E
 ## Özellikler
 
 - Ürün ve stok: ürün kartı, karekodla mal kabul, ilk biten ilk çıkar, miad ve kritik stok listeleri, depo fiyat listesi onayı, stok sayımı, Excel ve PDF'e aktarma
+- Kullanıcılar ve giriş: ilk kurulum, "Kim çalışıyor?" girişi, yol gösteren hata mesajları ve geçici kilit, rol yetkileri, kullanıcı ekleme ve pasifleştirme, parola sıfırlama ve değiştirme, işlem kaydı, demo paneli
 
 ## Demo hesapları
 
