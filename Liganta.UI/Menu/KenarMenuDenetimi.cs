@@ -124,7 +124,7 @@ public sealed class KenarMenuDenetimi : Control
         var genislik = Width;
         var yanBosluk = Ol(14);
         var y = Ol(18);
-        var marka = new Rectangle(yanBosluk + Ol(6), y, Ol(36), Ol(36));
+        var marka = new Rectangle(yanBosluk + Ol(6), y, Ol(Simgeler.AmblemBoyutu), Ol(Simgeler.AmblemBoyutu));
         y += Ol(36) + Ol(18);
 
         var satirlar = new List<Satir>();
@@ -188,14 +188,15 @@ public sealed class KenarMenuDenetimi : Control
         if (_markaSimgesi is null || _markaSimgesiBoyutu != alan.Width)
         {
             _markaSimgesi?.Dispose();
-            _markaSimgesi = SimgeCiz(Simgeler.LigantaSimgesi(), alan.Size);
+            _markaSimgesi = Simgeler.CerceveliAmblem(alan.Width);
             _markaSimgesiBoyutu = alan.Width;
         }
         g.DrawImage(_markaSimgesi, alan);
         var metinX = alan.Right + Ol(10);
         var metinGenisligi = Width - metinX - Ol(14);
-        MetinCiz(g, _markaAdi, YaziTipi(15, true), new Rectangle(metinX, alan.Top, metinGenisligi, Ol(20)), _renkler.Vurgu);
-        MetinCiz(g, _markaAciklamasi, YaziTipi(12.5f, false), new Rectangle(metinX, alan.Top + Ol(19), metinGenisligi, Ol(17)), _renkler.IkincilYazi);
+        var ust = alan.Top + (alan.Height - Ol(36)) / 2;
+        MetinCiz(g, _markaAdi, YaziTipi(15, true), new Rectangle(metinX, ust, metinGenisligi, Ol(20)), _renkler.Vurgu);
+        MetinCiz(g, _markaAciklamasi, YaziTipi(12.5f, false), new Rectangle(metinX, ust + Ol(19), metinGenisligi, Ol(17)), _renkler.IkincilYazi);
     }
 
     private void OgeCiz(Graphics g, Rectangle alan, KenarMenuOgesi oge, bool secili, bool ustunde)

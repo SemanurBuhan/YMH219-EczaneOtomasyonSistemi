@@ -1,3 +1,4 @@
+using Liganta.UI.Pencere;
 using Liganta.UI.Uygulama;
 using Liganta.Core.Isler;
 using DevExpress.XtraEditors;
@@ -26,6 +27,7 @@ public partial class KullaniciEklePenceresi : XtraForm, IKullaniciEkleGorunumu
         _tema = tema;
         InitializeComponent();
         _isler = FormIsleri.Bagla(this, "Kullanıcı ekle");
+        DiyalogCercevesi.Uygula(this, duzen, _tema);
         _hatalar[KullaniciAlanlari.AdSoyad] = adSoyadHatasi;
         _hatalar[KullaniciAlanlari.KullaniciAdi] = kullaniciAdiHatasi;
         _hatalar[KullaniciAlanlari.Rol] = rolHatasi;

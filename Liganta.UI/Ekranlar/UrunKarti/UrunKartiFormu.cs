@@ -1,3 +1,4 @@
+using Liganta.UI.Pencere;
 using Liganta.UI.Uygulama;
 using Liganta.Core.Isler;
 using System.Globalization;
@@ -15,6 +16,7 @@ namespace Liganta.UI.Ekranlar.UrunKarti;
 public partial class UrunKartiFormu : XtraForm, IUrunKartiGorunumu
 {
     private readonly TemaYoneticisi? _tema;
+    private readonly PencereCercevesi _cerceve;
     private readonly IsTakipcisi _isler;
     private readonly Dictionary<string, BaseEdit> _alanlar = [];
     private readonly Dictionary<string, string> _hatalar = [];
@@ -31,6 +33,7 @@ public partial class UrunKartiFormu : XtraForm, IUrunKartiGorunumu
         _tema = tema;
         InitializeComponent();
         _isler = FormIsleri.Bagla(this, "Ürün kartı");
+        _cerceve = DiyalogCercevesi.Uygula(this, duzen, _tema);
         AlanlariEsle();
         if (!DesignMode)
         {
@@ -247,7 +250,7 @@ public partial class UrunKartiFormu : XtraForm, IUrunKartiGorunumu
         var gereken = duzen.Root.MinSize.Height;
         if (gereken > 0 && gereken != ClientSize.Height)
         {
-            ClientSize = new Size(ClientSize.Width, gereken);
+            _cerceve.IstemciYuksekliginiAyarla(gereken);
         }
     }
 

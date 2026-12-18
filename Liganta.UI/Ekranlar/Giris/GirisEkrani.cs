@@ -1,3 +1,4 @@
+using Liganta.UI.Pencere;
 using Liganta.UI.Uygulama;
 using Liganta.Core.Isler;
 using DevExpress.XtraEditors;
@@ -14,6 +15,7 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
     private const int EnFazlaKutucuk = 6;
 
     private readonly TemaYoneticisi? _tema;
+    private readonly PencereCercevesi _cerceve;
     private readonly IsTakipcisi _isler;
     private readonly List<GirisKutucuguDenetimi> _kutucuklar = [];
     private readonly Dictionary<string, LabelControl> _kurulumHatalari = [];
@@ -31,6 +33,9 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
         _tema = tema;
         InitializeComponent();
         _isler = FormIsleri.Bagla(this, "Giriş");
+        _cerceve = new PencereCercevesi(this, sagPanel);
+        _cerceve.GecirgenYap(solPanel);
+        _cerceve.GecirgenYap(sagPanel);
         _kurulumHatalari[EczaneBilgisi.AdAlani] = eczaneAdiHatasi;
         _kurulumHatalari[EczaneBilgisi.IlAlani] = ilHatasi;
         _kurulumHatalari[EczaneBilgisi.IlceAlani] = ilceHatasi;
@@ -42,7 +47,8 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
         if (!DesignMode)
         {
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? Icon;
-            simgeResmi.EditValue = Simgeler.LigantaSimgesi(48);
+            simgeResmi.SizeChanged += (_, _) => AmblemiCiz();
+            AmblemiCiz();
             surumEtiketi.Text = $"Sürüm {SurumMetni()}";
         }
         sagPanel.Resize += (_, _) => DuzeniOrtala();
@@ -118,6 +124,17 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
         }
     }
 
+    private void AmblemiCiz()
+    {
+        if (simgeResmi.Width < 8)
+        {
+            return;
+        }
+        var eski = simgeResmi.EditValue as Image;
+        simgeResmi.EditValue = Simgeler.CerceveliAmblem(simgeResmi.Width);
+        eski?.Dispose();
+    }
+
     public void EczaneGoster(string eczaneMetni)
     {
         if (!IsDisposed)
@@ -173,7 +190,7 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
         _kurulumModu = true;
         girisDuzeni.Visible = false;
         kurulumDuzeni.Visible = true;
-        ClientSize = new Size(ClientSize.Width, (int)Math.Round(720 * DeviceDpi / 96f));
+        _cerceve.IstemciYuksekliginiAyarla((int)Math.Round(720 * DeviceDpi / 96f));
         CenterToScreen();
         eczaneAdiKutusu.Focus();
     }
@@ -322,6 +339,7 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
         capsLockEtiketi.Appearance.Options.UseForeColor = true;
         solPanel.Appearance.BackColor = palet.MenuZemini;
         solPanel.Appearance.Options.UseBackColor = true;
+        _cerceve.RenkleriAyarla(palet.SayfaZemini, palet.Metin, palet.KaranlikMi);
         sagPanel.Appearance.BackColor = palet.SayfaZemini;
         sagPanel.Appearance.Options.UseBackColor = true;
         girisDuzeni.BackColor = palet.SayfaZemini;

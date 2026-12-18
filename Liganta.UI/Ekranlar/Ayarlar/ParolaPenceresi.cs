@@ -1,3 +1,4 @@
+using Liganta.UI.Pencere;
 using Liganta.UI.Uygulama;
 using Liganta.Core.Isler;
 using DevExpress.XtraEditors;
@@ -24,6 +25,7 @@ public partial class ParolaPenceresi : XtraForm, IParolaGorunumu
         _tema = tema;
         InitializeComponent();
         _isler = FormIsleri.Bagla(this, "Parola");
+        DiyalogCercevesi.Uygula(this, duzen, _tema);
         _hatalar[KullaniciAlanlari.EskiParola] = eskiParolaHatasi;
         _hatalar[KullaniciAlanlari.Parola] = yeniParolaHatasi;
         _hatalar[KullaniciAlanlari.ParolaTekrar] = yeniParolaTekrarHatasi;

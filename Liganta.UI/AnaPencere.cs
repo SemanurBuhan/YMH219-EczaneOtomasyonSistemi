@@ -10,6 +10,7 @@ using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Kaynaklar;
 using Liganta.UI.Menu;
 using Liganta.UI.Ortak;
+using Liganta.UI.Pencere;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
 using Liganta.UI.UstCubuk;
@@ -18,11 +19,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Liganta.UI;
 
-public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentDesignForm, IUstCubukGorunumu
+public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGorunumu
 {
     private readonly IServiceProvider? _hizmetler;
     private readonly IReadOnlyList<EkranKaydi> _ekranlar;
     private readonly TemaYoneticisi? _tema;
+    private readonly PencereCercevesi _cerceve;
     private readonly UstCubukSunucusu? _ustCubuk;
     private readonly IsTakipcisi _pencereIsleri = new();
     private EtkinEkran? _etkinEkran;
@@ -50,6 +52,10 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         _hizmetler = hizmetler;
         _ekranlar = ekranlar;
         InitializeComponent();
+        _cerceve = new PencereCercevesi(this, anaKap);
+        _cerceve.GecirgenYap(menu);
+        _cerceve.GecirgenYap(anaKap);
+        _cerceve.GecirgenYap(ustCubuk, TemaDugmesindeMi);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? Icon;
         KeyPreview = true;
         _pencereIsleri.HataOlustu += (_, bilgi) => HataYoneticisi.IsHatasiniIsle("Ana pencere", bilgi);
@@ -63,6 +69,19 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
             _ustCubuk = new UstCubukSunucusu(this, hizmetler!.GetRequiredService<IDurumKaynagi>(), _tema);
             _ustCubuk.Yenile();
         }
+    }
+
+    private bool TemaDugmesindeMi(Point nokta)
+    {
+        var bilgi = ustCubuk.CalcHitInfo(nokta);
+        for (var eleman = bilgi.IsEmpty ? null : bilgi.Element; eleman is not null; eleman = eleman.ParentElement)
+        {
+            if (eleman.Id == UstCubukSablonu.TemaDugmesiKimligi)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private bool YetkisiVarMi(EkranKaydi ekran)
@@ -102,6 +121,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
             return;
         }
         menu.Renkler = KenarMenuRenkleri.Uret(_tema.Etkin);
+        _cerceve.RenkleriAyarla(_tema.Etkin.Yuzey, _tema.Etkin.Metin, _tema.Etkin.KaranlikMi);
     }
 
     private void MenuyuKur()

@@ -8,6 +8,8 @@ public static class UstCubukSablonu
 {
     public const string TemaDugmesiKimligi = "temaDugmesi";
 
+    public const int SagBosluk = 3 * 46 + 16;
+
     public const string AySimgesi = "ay";
     public const string GunesSimgesi = "gunes";
 
@@ -47,7 +49,7 @@ public static class UstCubukSablonu
         var risk = tema.Durum(DurumRengi.Risk);
         var ustunde = tema.KaranlikMi ? "#263A36" : "#F1F4F2";
         return $$"""
-            .cubuk { display: flex; align-items: center; height: 100%; padding: 0 32px; background-color: {{Onaltilik(tema.Yuzey)}}; border-bottom: 1px solid {{Onaltilik(tema.Cizgi)}}; }
+            .cubuk { display: flex; align-items: center; height: 100%; padding: 0 {{SagBosluk}}px 0 32px; background-color: {{Onaltilik(tema.Yuzey)}}; border-bottom: 1px solid {{Onaltilik(tema.Cizgi)}}; }
             .bosluk { flex-grow: 1; }
             .rozet { display: flex; align-items: center; height: 30px; padding: 0 10px; margin-left: 8px; border-radius: 15px; font-size: 13.5px; }
             .nokta { width: 8px; height: 8px; margin-right: 7px; border-radius: 4px; }
