@@ -23,4 +23,43 @@ jobs:
         run: dotnet build Liganta.sln --no-restore --configuration Release
 
       - name: Test
-        run: dotnet test Liganta.sln --no-build --configuration Release
+        run: dotnet test Liganta.sln --no-build --configuration Release --filter "Kategori!=PostgreSql"
+
+      - name: Test (tr-TR kültürü)
+        env:
+          LIGANTA_TEST_KULTUR: tr-TR
+        run: dotnet test Liganta.sln --no-build --configuration Release --filter "Kategori!=PostgreSql"
+
+  postgresql-testleri:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      LIGANTA_TEST_BAGLANTI: Host=localhost;Port=5432;Username=postgres;Database=postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Derle
+        run: dotnet build Liganta.Tests/Liganta.Tests.csproj --configuration Release
+
+      - name: Bütün testler
+        run: dotnet test Liganta.Tests/Liganta.Tests.csproj --no-build --configuration Release
+
+      - name: Bütün testler (tr-TR kültürü)
+        env:
+          LIGANTA_TEST_KULTUR: tr-TR
+        run: dotnet test Liganta.Tests/Liganta.Tests.csproj --no-build --configuration Release
