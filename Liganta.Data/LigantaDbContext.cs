@@ -40,10 +40,23 @@ public class LigantaDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.ApplyConfigurationsFromAssembly(typeof(LigantaDbContext).Assembly);
+        YabanciAnahtarlariKisitla(model);
 
         if (Database.IsNpgsql())
         {
             TarihSaatKolonlariniZamanDilimsizYap(model);
+        }
+    }
+
+    private static void YabanciAnahtarlariKisitla(ModelBuilder model)
+    {
+        var anahtarlar = model.Model.GetEntityTypes()
+            .SelectMany(varlik => varlik.GetForeignKeys())
+            .Where(anahtar => !anahtar.IsOwnership);
+
+        foreach (var anahtar in anahtarlar)
+        {
+            anahtar.DeleteBehavior = DeleteBehavior.Restrict;
         }
     }
 

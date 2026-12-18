@@ -17,6 +17,7 @@ internal sealed class DenetimKaydiEslemesi : IEntityTypeConfiguration<DenetimKay
         kayit.HasIndex(d => d.Tarih);
 
         kayit.Property(d => d.KullaniciId);
+        kayit.HasIndex(d => d.KullaniciId);
 
         kayit.Property(d => d.KullaniciAdi)
             .HasMaxLength(DenetimKaydi.KullaniciAdiEnFazlaUzunluk);

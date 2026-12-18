@@ -52,6 +52,9 @@ namespace Liganta.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_denetim_kayitlari");
 
+                    b.HasIndex("KullaniciId")
+                        .HasDatabaseName("ix_denetim_kayitlari_kullanici_id");
+
                     b.HasIndex("Tarih")
                         .HasDatabaseName("ix_denetim_kayitlari_tarih");
 
