@@ -58,6 +58,11 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
 
     public void SablonuUygula(string html, string css, IReadOnlyDictionary<string, string> simgeler)
     {
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => SablonuUygula(html, css, simgeler));
+            return;
+        }
         var koleksiyon = new DevExpress.Utils.SvgImageCollection();
         foreach (var (ad, svg) in simgeler)
         {

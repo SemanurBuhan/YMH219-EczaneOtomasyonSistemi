@@ -1,5 +1,7 @@
+using Liganta.Core.AnaSayfa;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
+using Liganta.Core.DisSistemler;
 using Liganta.Core.Fiyatlar;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
@@ -36,7 +38,11 @@ public sealed class UygulamaKokunu : IDisposable
 
         hizmetler.AddSingleton(TimeProvider.System);
         hizmetler.AddSingleton(tema);
+        hizmetler.AddSingleton<ISimulatorAyarlari, SimulatorAyarlari>();
         hizmetler.AddSingleton<IDurumKaynagi, SimulatorDurumKaynagi>();
+        hizmetler.AddSingleton<IPosServisi>(sp => new ZamanAsimliPosServisi(
+            new PosSimulatoru(sp.GetRequiredService<ISimulatorAyarlari>(), sp.GetRequiredService<TimeProvider>()),
+            sp.GetRequiredService<TimeProvider>()));
         hizmetler.AddSingleton<IKarekodCozucu, KarekodCozucu>();
         hizmetler.AddSingleton<FiyatListesiOkuyucu>();
 
@@ -60,6 +66,13 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IStokRepository, StokRepository>();
         hizmetler.AddScoped<IStokServisi, StokServisi>();
         hizmetler.AddScoped<IFiyatListesiServisi, FiyatListesiServisi>();
+        hizmetler.AddScoped<IAnaSayfaOzetServisi, AnaSayfaOzetServisi>();
+        hizmetler.AddScoped<IEczaneBilgisiRepository, EczaneBilgisiRepository>();
+        hizmetler.AddScoped<IKullaniciYonetimRepository, KullaniciRepository>();
+        hizmetler.AddScoped<IIlkKurulumServisi, IlkKurulumServisi>();
+        hizmetler.AddScoped<IKullaniciYonetimServisi, KullaniciYonetimServisi>();
+        hizmetler.AddScoped<IGirisEkraniServisi, GirisEkraniServisi>();
+        hizmetler.AddScoped<IHesapServisi, HesapServisi>();
 
         return new UygulamaKokunu(hizmetler.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true }));
     }
