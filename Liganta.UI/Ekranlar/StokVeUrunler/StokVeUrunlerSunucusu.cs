@@ -1,6 +1,6 @@
 using Liganta.Core.Zaman;
-using System.Globalization;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Metin;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Urunler;
 
@@ -8,8 +8,6 @@ namespace Liganta.UI.Ekranlar.StokVeUrunler;
 
 public sealed class StokVeUrunlerSunucusu
 {
-    private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
-
     private readonly IStokVeUrunlerGorunumu _gorunum;
     private readonly IUrunRepository _urunler;
     private readonly IStokRepository _stok;
@@ -208,7 +206,7 @@ public sealed class StokVeUrunlerSunucusu
         {
             var aranan = arama.Trim();
             sorgu = sorgu.Where(s =>
-                Turkce.CompareInfo.IndexOf(s.Ad, aranan, CompareOptions.IgnoreCase) >= 0 ||
+                TurkceArama.Iceriyor(s.Ad, aranan) ||
                 s.Barkod.Contains(aranan, StringComparison.Ordinal));
         }
         if (tur == TurFiltresi.Ilac)
