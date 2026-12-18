@@ -14,7 +14,11 @@ internal sealed class UrunEslemesi : IEntityTypeConfiguration<Urun>
 
     public void Configure(EntityTypeBuilder<Urun> urun)
     {
-        urun.ToTable("urunler", EslemeSabitleri.KatalogSemasi);
+        urun.ToTable("urunler", EslemeSabitleri.KatalogSemasi, tablo =>
+        {
+            tablo.HasCheckConstraint("ck_urunler_satis_fiyati_negatif_degil", "satis_fiyati >= 0");
+            tablo.HasCheckConstraint("ck_urunler_kritik_stok_seviyesi_negatif_degil", "kritik_stok_seviyesi >= 0");
+        });
 
         urun.HasKey(u => u.Id);
         urun.Property(u => u.Id).ValueGeneratedNever();

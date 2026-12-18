@@ -12,7 +12,7 @@ internal static class EslemeSabitleri
 
     public const int EnumUzunlugu = 30;
 
-    public const int ParaHassasiyeti = 12;
+    public const int ParaHassasiyeti = 18;
 
     public const int ParaOndalik = 2;
 }

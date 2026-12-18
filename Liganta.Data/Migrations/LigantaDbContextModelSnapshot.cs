@@ -257,8 +257,8 @@ namespace Liganta.Data.Migrations
                         .HasColumnName("id");
 
                     b.Property<decimal>("AlisFiyati")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
                         .HasColumnName("alis_fiyati");
 
                     b.Property<DateTime>("GirisTarihi")
@@ -295,6 +295,8 @@ namespace Liganta.Data.Migrations
 
                     b.ToTable("partiler", "stok", t =>
                         {
+                            t.HasCheckConstraint("ck_partiler_alis_fiyati_negatif_degil", "alis_fiyati >= 0");
+
                             t.HasCheckConstraint("ck_partiler_miktar_negatif_degil", "miktar >= 0");
                         });
                 });
@@ -330,8 +332,8 @@ namespace Liganta.Data.Migrations
                         .HasColumnName("kritik_stok_seviyesi");
 
                     b.Property<decimal>("SatisFiyati")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
                         .HasColumnName("satis_fiyati");
 
                     b.Property<string>("tur")
@@ -350,7 +352,12 @@ namespace Liganta.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_urunler_barkod");
 
-                    b.ToTable("urunler", "katalog");
+                    b.ToTable("urunler", "katalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_urunler_kritik_stok_seviyesi_negatif_degil", "kritik_stok_seviyesi >= 0");
+
+                            t.HasCheckConstraint("ck_urunler_satis_fiyati_negatif_degil", "satis_fiyati >= 0");
+                        });
 
                     b.HasDiscriminator<string>("tur").HasValue("Urun");
 
@@ -382,7 +389,12 @@ namespace Liganta.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("receteli");
 
-                    b.ToTable("urunler", "katalog");
+                    b.ToTable("urunler", "katalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_urunler_kritik_stok_seviyesi_negatif_degil", "kritik_stok_seviyesi >= 0");
+
+                            t.HasCheckConstraint("ck_urunler_satis_fiyati_negatif_degil", "satis_fiyati >= 0");
+                        });
 
                     b.HasDiscriminator().HasValue("ilac");
                 });
@@ -402,7 +414,12 @@ namespace Liganta.Data.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("marka");
 
-                    b.ToTable("urunler", "katalog");
+                    b.ToTable("urunler", "katalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_urunler_kritik_stok_seviyesi_negatif_degil", "kritik_stok_seviyesi >= 0");
+
+                            t.HasCheckConstraint("ck_urunler_satis_fiyati_negatif_degil", "satis_fiyati >= 0");
+                        });
 
                     b.HasDiscriminator().HasValue("ilac_disi");
                 });

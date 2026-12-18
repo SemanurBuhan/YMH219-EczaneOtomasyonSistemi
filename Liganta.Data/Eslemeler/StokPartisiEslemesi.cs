@@ -10,7 +10,10 @@ internal sealed class StokPartisiEslemesi : IEntityTypeConfiguration<StokPartisi
     public void Configure(EntityTypeBuilder<StokPartisi> parti)
     {
         parti.ToTable("partiler", EslemeSabitleri.StokSemasi, tablo =>
-            tablo.HasCheckConstraint("ck_partiler_miktar_negatif_degil", "miktar >= 0"));
+        {
+            tablo.HasCheckConstraint("ck_partiler_miktar_negatif_degil", "miktar >= 0");
+            tablo.HasCheckConstraint("ck_partiler_alis_fiyati_negatif_degil", "alis_fiyati >= 0");
+        });
 
         parti.HasKey(p => p.Id);
         parti.Property(p => p.Id).ValueGeneratedNever();
