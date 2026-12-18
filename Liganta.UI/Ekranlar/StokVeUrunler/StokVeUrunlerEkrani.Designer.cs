@@ -309,6 +309,7 @@ partial class StokVeUrunlerEkrani
         sutunPartiNo.Name = "sutunPartiNo";
         sutunPartiNo.Visible = true;
         sutunPartiNo.VisibleIndex = 0;
+        sutunPartiNo.Width = 100;
         sutunSonKullanma.Caption = "Miad";
         sutunSonKullanma.DisplayFormat.FormatString = "dd.MM.yyyy";
         sutunSonKullanma.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
@@ -316,6 +317,7 @@ partial class StokVeUrunlerEkrani
         sutunSonKullanma.Name = "sutunSonKullanma";
         sutunSonKullanma.Visible = true;
         sutunSonKullanma.VisibleIndex = 1;
+        sutunSonKullanma.Width = 120;
         sutunPartiMiktar.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunPartiMiktar.AppearanceHeader.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunPartiMiktar.Caption = "Kutu";
@@ -323,6 +325,7 @@ partial class StokVeUrunlerEkrani
         sutunPartiMiktar.Name = "sutunPartiMiktar";
         sutunPartiMiktar.Visible = true;
         sutunPartiMiktar.VisibleIndex = 2;
+        sutunPartiMiktar.Width = 60;
         sutunAlisFiyati.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunAlisFiyati.AppearanceHeader.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunAlisFiyati.Caption = "Alış fiyatı";
