@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Liganta.Core.Stok.Hatalar;
 using Liganta.Core.Urunler;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Karekod;
 
@@ -12,6 +13,19 @@ public sealed class KarekodCozucu : IKarekodCozucu
 
     private static readonly string[] GorunurAyiricilar = ["<GS>", "{GS}", "␝"];
 
+    private readonly TimeProvider _saat;
+
+    public KarekodCozucu()
+        : this(TimeProvider.System)
+    {
+    }
+
+    public KarekodCozucu(TimeProvider saat)
+    {
+        ArgumentNullException.ThrowIfNull(saat);
+        _saat = saat;
+    }
+
     public KarekodBilgisi Coz(string hamVeri)
     {
         var hata = Ayristir(hamVeri, out var bilgi);
@@ -19,12 +33,30 @@ public sealed class KarekodCozucu : IKarekodCozucu
         {
             throw new GecersizKarekodHatasi(hata, hamVeri);
         }
-        return bilgi!;
+        return YuzyiliBelirle(bilgi!);
     }
 
     public bool TryCoz(string? hamVeri, [NotNullWhen(true)] out KarekodBilgisi? bilgi)
     {
-        return Ayristir(hamVeri, out bilgi) is null;
+        if (Ayristir(hamVeri, out var cozulen) is not null)
+        {
+            bilgi = null;
+            return false;
+        }
+        bilgi = YuzyiliBelirle(cozulen!);
+        return true;
+    }
+
+    private KarekodBilgisi YuzyiliBelirle(KarekodBilgisi bilgi)
+    {
+        var buYil = TurkiyeSaati.Gun(TurkiyeSaati.SimdiUtc(_saat)).Year;
+        var fark = bilgi.SonKullanmaTarihi.Year - buYil;
+        return fark switch
+        {
+            >= 51 => bilgi with { SonKullanmaTarihi = bilgi.SonKullanmaTarihi.AddYears(-100) },
+            <= -50 => bilgi with { SonKullanmaTarihi = bilgi.SonKullanmaTarihi.AddYears(100) },
+            _ => bilgi
+        };
     }
 
     private static string? Ayristir(string? hamVeri, out KarekodBilgisi? bilgi)
