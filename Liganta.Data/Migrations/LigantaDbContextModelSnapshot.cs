@@ -219,6 +219,12 @@ namespace Liganta.Data.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("aciklama");
 
+                    b.Property<int>("IsaretliMiktarKolonu")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasColumnName("isaretli_miktar")
+                        .HasComputedColumnSql("CASE WHEN tur IN ('MalKabul', 'IadeAlma', 'SayimFazlasi', 'TakasGirisi') THEN miktar ELSE -miktar END", true);
+
                     b.Property<int>("Miktar")
                         .HasColumnType("integer")
                         .HasColumnName("miktar");
@@ -250,7 +256,10 @@ namespace Liganta.Data.Migrations
                     b.HasIndex("UrunId", "Tarih")
                         .HasDatabaseName("ix_hareketler_urun_id_tarih");
 
-                    b.ToTable("hareketler", "stok");
+                    b.ToTable("hareketler", "stok", t =>
+                        {
+                            t.HasCheckConstraint("ck_hareketler_miktar_pozitif", "miktar > 0");
+                        });
                 });
 
             modelBuilder.Entity("Liganta.Core.Stok.StokPartisi", b =>
