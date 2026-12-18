@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Liganta.Core.Kimlik;
 
 public class Kullanici
@@ -68,6 +70,20 @@ public class Kullanici
     }
 
     public override string ToString() => $"{AdSoyad} ({KullaniciAdi}, {RolAdi})";
+
+    public static string BasHarfleriGetir(string? adSoyad)
+    {
+        if (string.IsNullOrWhiteSpace(adSoyad))
+        {
+            return string.Empty;
+        }
+        var parcalar = adSoyad.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var turkce = CultureInfo.GetCultureInfo("tr-TR");
+        var ilk = char.ToUpper(parcalar[0][0], turkce);
+        return parcalar.Length == 1
+            ? ilk.ToString()
+            : string.Concat(ilk, char.ToUpper(parcalar[^1][0], turkce));
+    }
 
     public static string KullaniciAdiNormallestir(string? kullaniciAdi) =>
         string.IsNullOrWhiteSpace(kullaniciAdi) ? string.Empty : kullaniciAdi.Trim().ToLowerInvariant();

@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Globalization;
 
 namespace Liganta.Core.Kimlik;
 
@@ -43,6 +44,44 @@ public static class RolYetkileri
         Rol.Kalfa => "Kalfa",
         Rol.Muhasebeci => "Muhasebeci",
         _ => rol.ToString()
+    };
+
+    public static string NelerYapabilir(Rol rol)
+    {
+        var yetkiler = Yetkileri(rol);
+        if (yetkiler.Count == 0)
+        {
+            return "Hiçbir işlem";
+        }
+        if (yetkiler.Count == Enum.GetValues<Yetki>().Length)
+        {
+            return "Her şey";
+        }
+        var metin = string.Join(", ", Enum.GetValues<Yetki>().Where(yetkiler.Contains).Select(KisaYetkiAdi).Distinct());
+        return string.Concat(char.ToUpper(metin[0], CultureInfo.GetCultureInfo("tr-TR")).ToString(), metin.AsSpan(1));
+    }
+
+    public static string KisaYetkiAdi(Yetki yetki) => yetki switch
+    {
+        Yetki.Satis => "satış",
+        Yetki.ReceteKarsilama => "reçete",
+        Yetki.MalKabul => "mal kabul",
+        Yetki.StokGoruntuleme => "stok",
+        Yetki.StokSayimi => "sayım",
+        Yetki.UrunKarti => "ürün kartı",
+        Yetki.Hastalar => "hastalar",
+        Yetki.SiparisOnerisi => "sipariş",
+        Yetki.FaturaVeKurumlar => "fatura",
+        Yetki.CariVeVeresiye => "veresiye",
+        Yetki.KasaRaporlari => "kasa",
+        Yetki.Raporlar => "raporlar",
+        Yetki.DisaAktarma => "dışa aktarma",
+        Yetki.KullaniciYonetimi => "kullanıcılar",
+        Yetki.FiyatOnayi => "fiyat onayı",
+        Yetki.Ayarlar => "ayarlar",
+        Yetki.DemoPaneli => "demo paneli",
+        Yetki.DenetimKaydi => "işlem kaydı",
+        _ => yetki.ToString()
     };
 
     public static string YetkiAdi(Yetki yetki) => yetki switch

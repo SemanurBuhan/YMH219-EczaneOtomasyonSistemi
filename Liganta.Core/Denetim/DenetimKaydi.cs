@@ -45,6 +45,16 @@ public class DenetimKaydi
         Aciklama = IstegeBagliMetin(aciklama, AciklamaEnFazlaUzunluk, "Açıklama", nameof(aciklama));
     }
 
+    public static IReadOnlySet<DenetimIslemi> IslemSayilmayanlar { get; } = new HashSet<DenetimIslemi>
+    {
+        DenetimIslemi.GirisBasarili,
+        DenetimIslemi.GirisBasarisiz,
+        DenetimIslemi.Cikis,
+        DenetimIslemi.ParolaDegistirildi
+    };
+
+    public static bool IslemSayilirMi(DenetimIslemi islem) => !IslemSayilmayanlar.Contains(islem);
+
     public static string IslemAdiGetir(DenetimIslemi islem) => islem switch
     {
         DenetimIslemi.GirisBasarili => "Giriş yapıldı",
@@ -62,6 +72,8 @@ public class DenetimKaydi
         DenetimIslemi.ParolaDegistirildi => "Parola değiştirildi",
         DenetimIslemi.AyarDegistirildi => "Ayar değiştirildi",
         DenetimIslemi.IlkKurulumYapildi => "İlk kurulum yapıldı",
+        DenetimIslemi.KullaniciSilindi => "Kullanıcı silindi",
+        DenetimIslemi.ParolaSifirlandi => "Parola sıfırlandı",
         _ => islem.ToString()
     };
 
