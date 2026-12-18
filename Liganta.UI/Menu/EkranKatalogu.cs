@@ -21,10 +21,15 @@ public static class EkranKatalogu
     [
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
-        new EkranKaydi(EkranGrubu.Urunler, "Fiyat listesi onayı", Keys.None, MenuSimgeleri.FiyatEtiketi, FiyatOnayiOlustur, Yetki.FiyatOnayi),
-        new EkranKaydi(EkranGrubu.Urunler, "Stok sayımı", Keys.None, MenuSimgeleri.SayimListesi, StokSayimiOlustur, Yetki.StokSayimi),
         new EkranKaydi(EkranGrubu.Yonetim, "Denetim kaydı", Keys.None, MenuSimgeleri.DenetimKalkani, DenetimKaydiOlustur, Yetki.DenetimKaydi)
     ];
+
+    public static Control AltEkranOlustur(AltEkranTuru tur, IServiceProvider hizmetler) => tur switch
+    {
+        AltEkranTuru.StokSayimi => StokSayimiOlustur(hizmetler),
+        AltEkranTuru.FiyatOnayi => FiyatOnayiOlustur(hizmetler),
+        _ => throw new ArgumentOutOfRangeException(nameof(tur), tur, "Tanımsız alt ekran.")
+    };
 
     private static Control FiyatOnayiOlustur(IServiceProvider hizmetler)
     {

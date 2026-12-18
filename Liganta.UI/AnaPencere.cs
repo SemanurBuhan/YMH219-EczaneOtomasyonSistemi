@@ -119,7 +119,18 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         Close();
     }
 
-    public void EkraniAc(EkranKaydi ekran)
+    public void EkraniAc(EkranKaydi ekran) => IcerigiGoster(ekran, ekran.Fabrika);
+
+    private void AltEkraniAc(AltEkranTuru tur, EkranKaydi geriDonulecek) =>
+        IcerigiGoster(geriDonulecek, hizmetler =>
+        {
+            var kabuk = new AltEkranKabugu();
+            kabuk.IcerikBagla(EkranKatalogu.AltEkranOlustur(tur, hizmetler), geriDonulecek.Baslik);
+            kabuk.GeriIstendi += (_, _) => BeginInvoke(() => EkraniAc(geriDonulecek));
+            return kabuk;
+        });
+
+    private void IcerigiGoster(EkranKaydi menudekiKayit, Func<IServiceProvider, Control> fabrika)
     {
         if (_hizmetler is null)
         {
@@ -132,7 +143,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         Control ekranKontrolu;
         try
         {
-            ekranKontrolu = ekran.Fabrika(kapsam.ServiceProvider);
+            ekranKontrolu = fabrika(kapsam.ServiceProvider);
         }
         catch
         {
@@ -144,7 +155,11 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         DisaAktarmaCubugu.YetkiyiUygula(ekranKontrolu, oturum is null || oturum.YetkisiVarMi(Yetki.DisaAktarma));
 
         _etkinKapsam = kapsam;
-        menu.SeciliOge = menu.OgeBul(ekran);
+        menu.SeciliOge = menu.OgeBul(menudekiKayit);
+        if (ekranKontrolu is IAltEkranIsteyen altEkranIsteyen)
+        {
+            altEkranIsteyen.AltEkranIstendi += (_, tur) => BeginInvoke(() => AltEkraniAc(tur, menudekiKayit));
+        }
         ekranKontrolu.Dock = DockStyle.Fill;
         icerikAlani.Controls.Add(ekranKontrolu);
         ekranKontrolu.Focus();
