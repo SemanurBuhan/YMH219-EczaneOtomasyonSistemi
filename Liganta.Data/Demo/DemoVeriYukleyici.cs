@@ -1,5 +1,6 @@
 using Bogus;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Eczane;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
@@ -25,6 +26,8 @@ public sealed class DemoVeriYukleyici
         new("kalfa", "Oğuzhan Dereköylü", Rol.Kalfa, "Kalfa2026"),
         new("muhasebeci", "Sevgül Ilgaztepe", Rol.Muhasebeci, "Muhasebe2026")
     ];
+
+    public static readonly DemoEczaneTanimi DemoEczane = new("Yıldız Eczanesi", "Elazığ", "Merkez");
 
     private static readonly IReadOnlyList<IlacTanimi> Ilaclar =
     [
@@ -121,7 +124,22 @@ public sealed class DemoVeriYukleyici
 
         var urunlerEklendi = await UrunleriYukleAsync(baglam, simdi, iptal);
         var kullanicilarEklendi = await KullanicilariYukleAsync(baglam, simdi, iptal);
-        return urunlerEklendi || kullanicilarEklendi;
+        var eczaneEklendi = await EczaneyiYukleAsync(baglam, simdi, iptal);
+        return urunlerEklendi || kullanicilarEklendi || eczaneEklendi;
+    }
+
+    public async Task<bool> EczaneyiYukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(baglam);
+
+        if (await baglam.EczaneBilgileri.AnyAsync(iptal))
+        {
+            return false;
+        }
+
+        baglam.EczaneBilgileri.Add(new EczaneBilgisi(DemoEczane.Ad, DemoEczane.Il, DemoEczane.Ilce, simdi));
+        await baglam.SaveChangesAsync(iptal);
+        return true;
     }
 
     public async Task<bool> UrunleriYukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
@@ -269,6 +287,8 @@ public sealed class DemoVeriYukleyici
     }
 
     public sealed record DemoHesabi(string KullaniciAdi, string AdSoyad, Rol Rol, string Parola);
+
+    public sealed record DemoEczaneTanimi(string Ad, string Il, string Ilce);
 
     private sealed record IlacTanimi(string Ad, string EtkenMadde, string AtcKodu, ReceteTuru ReceteTuru, bool Receteli);
 

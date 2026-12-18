@@ -1,10 +1,11 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Denetim;
 using Liganta.Core.Kimlik;
 using Microsoft.EntityFrameworkCore;
 
 namespace Liganta.Data.Repolar;
 
-public class KullaniciRepository : IKullaniciRepository
+public class KullaniciRepository : IKullaniciRepository, IKullaniciYonetimRepository
 {
     private readonly LigantaDbContext _baglam;
 
@@ -50,6 +51,20 @@ public class KullaniciRepository : IKullaniciRepository
     {
         ArgumentNullException.ThrowIfNull(kullanici);
         _baglam.IzlenmiyorsaGuncelle(kullanici);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> IslemKaydiVarMiAsync(Guid kullaniciId, CancellationToken iptal = default)
+    {
+        var sayilmayanlar = DenetimKaydi.IslemSayilmayanlar.ToList();
+        return _baglam.DenetimKayitlari
+            .AnyAsync(d => d.KullaniciId == kullaniciId && !sayilmayanlar.Contains(d.Islem), iptal);
+    }
+
+    public Task SilAsync(Kullanici kullanici, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(kullanici);
+        _baglam.Kullanicilar.Remove(kullanici);
         return Task.CompletedTask;
     }
 

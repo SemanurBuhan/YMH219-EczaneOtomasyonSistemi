@@ -1,4 +1,5 @@
 using Liganta.Core.Denetim;
+using Liganta.Core.Eczane;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
@@ -28,6 +29,8 @@ public class LigantaDbContext : DbContext
     public DbSet<Kullanici> Kullanicilar => Set<Kullanici>();
 
     public DbSet<DenetimKaydi> DenetimKayitlari => Set<DenetimKaydi>();
+
+    public DbSet<EczaneBilgisi> EczaneBilgileri => Set<EczaneBilgisi>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder secenekler)
     {
