@@ -1,4 +1,5 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Metin;
 using Liganta.Core.Urunler;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,12 +34,11 @@ public class UrunRepository : IUrunRepository
         {
             return [];
         }
-        var aranan = arananMetin.Trim().ToLowerInvariant();
-        return await _baglam.Urunler
-            .Where(u => u.Ad.ToLower().Contains(aranan))
-            .OrderBy(u => u.Ad)
-            .Take(enFazla)
+        var aranan = TurkceArama.Katla(arananMetin.Trim());
+        var bulunanlar = await _baglam.Urunler
+            .Where(u => u.Ad.Replace("İ", "i").Replace("I", "i").Replace("ı", "i").ToLower().Contains(aranan))
             .ToListAsync(iptal);
+        return bulunanlar.OrderBy(u => u.Ad, TurkceArama.Siralayici).Take(enFazla).ToList();
     }
 
     public async Task<IReadOnlyList<Urun>> ListeleAsync(bool sadeceAktifler = true, CancellationToken iptal = default)
@@ -48,7 +48,8 @@ public class UrunRepository : IUrunRepository
         {
             sorgu = sorgu.Where(u => u.Aktif);
         }
-        return await sorgu.OrderBy(u => u.Ad).ToListAsync(iptal);
+        var urunler = await sorgu.ToListAsync(iptal);
+        return urunler.OrderBy(u => u.Ad, TurkceArama.Siralayici).ToList();
     }
 
     public async Task EkleAsync(Urun urun, CancellationToken iptal = default)

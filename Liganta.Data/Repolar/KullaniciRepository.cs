@@ -1,6 +1,7 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Kimlik;
+using Liganta.Core.Metin;
 using Microsoft.EntityFrameworkCore;
 
 namespace Liganta.Data.Repolar;
@@ -35,10 +36,11 @@ public class KullaniciRepository : IKullaniciRepository, IKullaniciYonetimReposi
         {
             sorgu = sorgu.Where(k => k.Aktif);
         }
-        return await sorgu
-            .OrderBy(k => k.AdSoyad)
-            .ThenBy(k => k.KullaniciAdi)
-            .ToListAsync(iptal);
+        var kullanicilar = await sorgu.ToListAsync(iptal);
+        return kullanicilar
+            .OrderBy(k => k.AdSoyad, TurkceArama.Siralayici)
+            .ThenBy(k => k.KullaniciAdi, StringComparer.Ordinal)
+            .ToList();
     }
 
     public async Task EkleAsync(Kullanici kullanici, CancellationToken iptal = default)
