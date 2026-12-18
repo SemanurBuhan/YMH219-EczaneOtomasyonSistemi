@@ -1,3 +1,4 @@
+using Liganta.Core.Zaman;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Kimlik;
 
@@ -33,7 +34,7 @@ public sealed class KullanicilarSunucusu
     public async Task YukleAsync(CancellationToken iptal, Guid? seciliId = null)
     {
         var kayitlar = await _servis.ListeleAsync(true, iptal);
-        var simdi = _saat.GetLocalNow().DateTime;
+        var simdi = TurkiyeSaati.SimdiYerel(_saat);
         _satirlar = kayitlar.Select(k => new KullaniciSatiri(k, simdi)).ToList();
         _secili = _satirlar.FirstOrDefault(s => s.Id == seciliId) ?? _satirlar.FirstOrDefault();
         _gorunum.SatirlariGoster(_satirlar, _secili?.Id);

@@ -46,7 +46,7 @@ namespace Liganta.Data.Migrations
                         .HasColumnName("kullanici_id");
 
                     b.Property<DateTime>("Tarih")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("tarih");
 
                     b.HasKey("Id")
@@ -86,7 +86,7 @@ namespace Liganta.Data.Migrations
                         .HasColumnName("ilce");
 
                     b.Property<DateTime>("OlusturmaTarihi")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("olusturma_tarihi");
 
                     b.HasKey("Id")
@@ -116,7 +116,7 @@ namespace Liganta.Data.Migrations
                         .HasColumnName("hatali_giris_sayisi");
 
                     b.Property<DateTime?>("KilitBitisZamani")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("kilit_bitis_zamani");
 
                     b.Property<string>("KullaniciAdi")
@@ -126,7 +126,7 @@ namespace Liganta.Data.Migrations
                         .HasColumnName("kullanici_adi");
 
                     b.Property<DateTime>("OlusturmaTarihi")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("olusturma_tarihi");
 
                     b.Property<string>("ParolaOzeti")
@@ -140,7 +140,7 @@ namespace Liganta.Data.Migrations
                         .HasColumnName("rol");
 
                     b.Property<DateTime?>("SonGirisTarihi")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("son_giris_tarihi");
 
                     b.HasKey("Id")
@@ -184,7 +184,7 @@ namespace Liganta.Data.Migrations
                         .HasColumnName("seri_no");
 
                     b.Property<DateTime?>("SonDurumTarihi")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("son_durum_tarihi");
 
                     b.Property<DateOnly>("SonKullanmaTarihi")
@@ -228,7 +228,7 @@ namespace Liganta.Data.Migrations
                         .HasColumnName("stok_partisi_id");
 
                     b.Property<DateTime>("Tarih")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("tarih");
 
                     b.Property<string>("Tur")
@@ -265,7 +265,7 @@ namespace Liganta.Data.Migrations
                         .HasColumnName("alis_fiyati");
 
                     b.Property<DateTime>("GirisTarihi")
-                        .HasColumnType("timestamp without time zone")
+                        .HasColumnType("timestamp with time zone")
                         .HasColumnName("giris_tarihi");
 
                     b.Property<int>("Miktar")

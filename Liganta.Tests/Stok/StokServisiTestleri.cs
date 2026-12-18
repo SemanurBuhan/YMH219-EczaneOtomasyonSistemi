@@ -132,7 +132,7 @@ public class StokServisiTestleri
         var urun = UrunEkle();
         var parti = PartiEkle(urun, "LOT1", new DateOnly(2027, 12, 31), 5);
         var kutu = new KarekodKutu(new Barkod(Gtin14), "SN1", "LOT1", new DateOnly(2027, 12, 31), parti.Id);
-        kutu.SatisaCik();
+        kutu.SatisaCik(DateTime.UtcNow);
         _stok.Kutular.Add(kutu);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => _servis.KarekodlaGirisYapAsync(Karekod(), 40m));

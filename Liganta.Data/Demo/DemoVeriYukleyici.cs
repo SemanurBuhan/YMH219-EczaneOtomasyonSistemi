@@ -279,7 +279,7 @@ public sealed class DemoVeriYukleyici
             }
             while (!kullanilanPartiNolar.Add(partiNo));
 
-            var girisTarihi = simdi.Date.AddDays(-_rastgele.Int(5, 150)).AddHours(_rastgele.Int(9, 18)).AddMinutes(_rastgele.Int(0, 59));
+            var girisTarihi = simdi.Date.AddDays(-_rastgele.Int(5, 150)).AddHours(_rastgele.Int(6, 15)).AddMinutes(_rastgele.Int(0, 59));
             var bugun = DateOnly.FromDateTime(simdi);
             var sonKullanma = _rastgele.Bool(0.3f)
                 ? bugun.AddDays(_rastgele.Int(30, 90))

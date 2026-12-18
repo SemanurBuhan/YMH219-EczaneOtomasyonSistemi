@@ -242,9 +242,9 @@ public class AnaSayfaOzetServisiTestleri
 
         var ozet = await _servis.OzetGetirAsync();
 
-        Assert.Equal("Günaydın", ozet.Selam);
+        Assert.Equal("İyi günler", ozet.Selam);
         Assert.Equal("Cuma, 18 Aralık 2026".ToLower(Turkce), ozet.TarihMetni.ToLower(Turkce));
-        Assert.Equal(Simdi, ozet.Zaman);
+        Assert.Equal(Simdi.AddHours(3), ozet.Zaman);
         Assert.Equal(1, ozet.IsSayisi);
     }
 

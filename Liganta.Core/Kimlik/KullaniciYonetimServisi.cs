@@ -1,6 +1,7 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Kimlik;
 
@@ -43,7 +44,7 @@ public sealed class KullaniciYonetimServisi : IKullaniciYonetimServisi
         _denetim = denetim;
     }
 
-    private DateTime Simdi => _saat.GetLocalNow().DateTime;
+    private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
 
     public async Task<IReadOnlyList<KullaniciListeSatiri>> ListeleAsync(bool pasifleriGoster = true, CancellationToken iptal = default)
     {

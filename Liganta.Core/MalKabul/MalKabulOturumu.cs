@@ -3,6 +3,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok.Hatalar;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.MalKabul;
 
@@ -67,7 +68,7 @@ public sealed class MalKabulOturumu : IMalKabulOturumu
         }
     }
 
-    private DateTime Simdi => _saat.GetLocalNow().DateTime;
+    private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
 
     public MalKabulSatiri Okut(string hamKarekod, decimal alisFiyati)
     {

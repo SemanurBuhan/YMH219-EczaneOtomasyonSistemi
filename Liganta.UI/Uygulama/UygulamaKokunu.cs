@@ -1,3 +1,4 @@
+using Liganta.Core.Zaman;
 using Liganta.Core.AnaSayfa;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
@@ -84,7 +85,7 @@ public sealed class UygulamaKokunu : IDisposable
         var saat = kapsam.ServiceProvider.GetRequiredService<TimeProvider>();
 
         await baglam.Database.MigrateAsync(iptal);
-        await new DemoVeriYukleyici().YukleAsync(baglam, saat.GetLocalNow().DateTime, iptal);
+        await new DemoVeriYukleyici().YukleAsync(baglam, TurkiyeSaati.SimdiUtc(saat), iptal);
     }
 
     public void Dispose() => _hizmetler.Dispose();

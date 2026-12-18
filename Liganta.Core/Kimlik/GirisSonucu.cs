@@ -1,3 +1,5 @@
+using Liganta.Core.Zaman;
+
 namespace Liganta.Core.Kimlik;
 
 public sealed record GirisSonucu(bool Basarili, string? HataMesaji, OturumBilgisi? Oturum)
@@ -9,6 +11,8 @@ public sealed record GirisSonucu(bool Basarili, string? HataMesaji, OturumBilgis
     public DateTime? KilitBitisZamani { get; init; }
 
     public int? KalanKilitDakikasi { get; init; }
+
+    public DateTime? KilitBitisYerel => TurkiyeSaati.Yerel(KilitBitisZamani);
 
     public bool KilitliMi => HataTuru == GirisHataTuru.HesapKilitli;
 

@@ -1,3 +1,4 @@
+using Liganta.Core.Zaman;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Kimlik;
@@ -50,8 +51,8 @@ public sealed class DenetimKaydiSunucusu
     {
         var kullanici = string.IsNullOrWhiteSpace(kullaniciAdi) || kullaniciAdi == TumKullanicilar ? null : kullaniciAdi;
         return new DenetimFiltresi(
-            ilkGun?.ToDateTime(TimeOnly.MinValue),
-            sonGun?.AddDays(1).ToDateTime(TimeOnly.MinValue),
+            ilkGun is { } ilk ? TurkiyeSaati.GunBaslangiciUtc(ilk) : null,
+            sonGun is { } son ? TurkiyeSaati.GunBaslangiciUtc(son.AddDays(1)) : null,
             kullanici,
             islem,
             DenetimFiltresi.VarsayilanEnFazla);
@@ -66,7 +67,7 @@ public sealed class DenetimKaydiSunucusu
             return;
         }
 
-        var bugun = DateOnly.FromDateTime(_saat.GetLocalNow().DateTime);
+        var bugun = TurkiyeSaati.Bugun(_saat);
         IReadOnlyList<string> kullaniciAdlari = [];
         try
         {

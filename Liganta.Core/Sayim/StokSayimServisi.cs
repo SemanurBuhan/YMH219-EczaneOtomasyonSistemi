@@ -2,9 +2,10 @@ using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Kimlik;
-using Liganta.Core.Stok;
 using Liganta.Core.Stok.Hatalar;
+using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Sayim;
 
@@ -49,7 +50,7 @@ public sealed class StokSayimServisi : IStokSayimServisi
         _denetim = denetim;
     }
 
-    private DateTime Simdi => _saat.GetLocalNow().DateTime;
+    private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
 
     public async Task<StokSayimi> SayimBaslatAsync(IEnumerable<Guid>? urunIdler = null, CancellationToken iptal = default)
     {
@@ -129,7 +130,7 @@ public sealed class StokSayimServisi : IStokSayimServisi
     private string? SayanKullaniciAdi() => _oturum.Bilgi?.KullaniciAdi;
 
     private static string SayimAciklamasi(StokSayimi sayim, SayimUygulamaSonucu sonuc) =>
-        $"{sayim.BaslamaZamani.ToString("dd.MM.yyyy HH:mm", Turkce)} tarihli sayım: {sayim.Satirlar.Count} parti listelendi, "
+        $"{TurkiyeSaati.Yerel(sayim.BaslamaZamani).ToString("dd.MM.yyyy HH:mm", Turkce)} tarihli sayım: {sayim.Satirlar.Count} parti listelendi, "
         + $"{sonuc.DuzeltilenPartiSayisi} parti düzeltildi, fazla {sonuc.ToplamFazla} adet, eksik {sonuc.ToplamEksik} adet, "
         + $"tutar farkı {sonuc.TutarFarki.ToString("N2", Turkce)} TL, sayılmayan {sonuc.SayilmayanSatirSayisi} parti.";
 

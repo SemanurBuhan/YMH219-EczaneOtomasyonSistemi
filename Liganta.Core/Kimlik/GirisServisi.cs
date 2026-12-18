@@ -1,5 +1,6 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Kimlik;
 
@@ -38,7 +39,7 @@ public sealed class GirisServisi : IGirisServisi
         _sahteOzet = new Lazy<string>(() => _ozetleyici.Ozetle(SahteParola));
     }
 
-    private DateTime Simdi => _saat.GetLocalNow().DateTime;
+    private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
 
     public async Task<GirisSonucu> GirisYapAsync(string kullaniciAdi, string parola, CancellationToken iptal = default)
     {
@@ -86,7 +87,7 @@ public sealed class GirisServisi : IGirisServisi
                     DenetimIslemi.HesapKilitlendi,
                     kullanici.Id,
                     ad,
-                    $"Art arda {Kullanici.EnFazlaHataliGiris} yanlış parola; {kullanici.KilitBitisZamani:HH:mm} saatine kadar kilitli.",
+                    $"Art arda {Kullanici.EnFazlaHataliGiris} yanlış parola; {TurkiyeSaati.Yerel(kullanici.KilitBitisZamani):HH:mm} saatine kadar kilitli.",
                     iptal);
                 return KilitliSonucu(kullanici, simdi, yeniKilitlendi: true);
             }

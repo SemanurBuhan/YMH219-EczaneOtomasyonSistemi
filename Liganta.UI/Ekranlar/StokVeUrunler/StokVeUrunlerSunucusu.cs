@@ -1,3 +1,4 @@
+using Liganta.Core.Zaman;
 using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Kimlik;
@@ -69,7 +70,7 @@ public sealed class StokVeUrunlerSunucusu
                 var enYakinMiadlar = partiler
                     .GroupBy(p => p.UrunId)
                     .ToDictionary(g => g.Key, g => g.Min(p => p.SonKullanmaTarihi));
-                var bugun = DateOnly.FromDateTime(_saat.GetLocalNow().DateTime);
+                var bugun = TurkiyeSaati.Bugun(_saat);
 
                 _tumSatirlar = urunler.Select(u => SatirOlustur(u, miktarlar, enYakinMiadlar, bugun)).ToList();
             }
@@ -181,7 +182,7 @@ public sealed class StokVeUrunlerSunucusu
             }
 
             jeton.ThrowIfCancellationRequested();
-            var bugun = DateOnly.FromDateTime(_saat.GetLocalNow().DateTime);
+            var bugun = TurkiyeSaati.Bugun(_saat);
             _gorunum.PartileriGoster(satir.Ad, partiler.Select(p => PartiSatiri.Olustur(p, bugun)).ToList());
             _seciliUrunId = satir.Id;
         }

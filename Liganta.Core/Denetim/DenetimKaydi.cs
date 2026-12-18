@@ -1,4 +1,5 @@
 ﻿using Liganta.Core.Kimlik;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Denetim;
 
@@ -93,7 +94,7 @@ public class DenetimKaydi
         return temiz.Length <= enFazlaUzunluk ? temiz : string.Concat(temiz.AsSpan(0, enFazlaUzunluk - 1), "…");
     }
 
-    public override string ToString() => $"{Tarih:dd.MM.yyyy HH:mm} {KullaniciAdi ?? "-"} {IslemAdi}{(Aciklama is null ? string.Empty : ": " + Aciklama)}";
+    public override string ToString() => $"{TurkiyeSaati.Yerel(Tarih):dd.MM.yyyy HH:mm} {KullaniciAdi ?? "-"} {IslemAdi}{(Aciklama is null ? string.Empty : ": " + Aciklama)}";
 
     private static string? IstegeBagliMetin(string? deger, int enFazlaUzunluk, string alanAdi, string parametreAdi)
     {

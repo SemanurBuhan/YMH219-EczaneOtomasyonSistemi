@@ -1,5 +1,6 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.AnaSayfa;
 
@@ -27,7 +28,7 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
         _saat = saat;
     }
 
-    private DateTime Simdi => _saat.GetLocalNow().DateTime;
+    private DateTime Simdi => TurkiyeSaati.SimdiYerel(_saat);
 
     public async Task<AnaSayfaOzeti> OzetGetirAsync(CancellationToken iptal = default)
     {

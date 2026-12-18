@@ -2,6 +2,7 @@ using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Karekod;
 using Liganta.Core.Stok.Hatalar;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Stok;
 
@@ -28,7 +29,7 @@ public sealed class StokServisi : IStokServisi
         _saat = saat;
     }
 
-    private DateTime Simdi => _saat.GetLocalNow().DateTime;
+    private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
 
     public async Task<StokGirisSonucu> KarekodlaGirisYapAsync(string hamKarekod, decimal alisFiyati, CancellationToken iptal = default)
     {
@@ -42,7 +43,7 @@ public sealed class StokServisi : IStokServisi
             ?? throw new UrunBulunamadiHatasi(bilgi.Gtin.Deger);
 
         var simdi = Simdi;
-        var bugun = DateOnly.FromDateTime(simdi);
+        var bugun = TurkiyeSaati.Gun(simdi);
         if (bilgi.MiadiDolmusMu(bugun))
         {
             throw new MiadiGecmisUrunHatasi(bilgi.SonKullanmaTarihi, urun.Ad);
@@ -102,7 +103,7 @@ public sealed class StokServisi : IStokServisi
             ?? throw new UrunBulunamadiHatasi(urunId);
 
         var simdi = Simdi;
-        var bugun = DateOnly.FromDateTime(simdi);
+        var bugun = TurkiyeSaati.Gun(simdi);
         var partiler = await _stok.UrununPartileriniGetirAsync(urunId, true, iptal);
         var siraliPartiler = partiler
             .Where(p => !p.MiadiDolmusMu(bugun) && p.Miktar > 0)
@@ -143,7 +144,7 @@ public sealed class StokServisi : IStokServisi
             throw new ArgumentOutOfRangeException(nameof(gun), gun, "Gün sayısı negatif olamaz.");
         }
 
-        var bugun = DateOnly.FromDateTime(Simdi);
+        var bugun = TurkiyeSaati.Bugun(_saat);
         var partiler = (await _stok.MiadiYaklasanPartileriGetirAsync(bugun.AddDays(gun), iptal))
             .Where(p => p.Miktar > 0)
             .ToList();

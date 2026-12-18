@@ -1,5 +1,6 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Kimlik;
 
@@ -33,7 +34,7 @@ public sealed class GirisEkraniServisi : IGirisEkraniServisi
 
     private List<GirisKutucugu> Kutucuklar(IEnumerable<Kullanici> kullanicilar)
     {
-        var simdi = _saat.GetLocalNow().DateTime;
+        var simdi = TurkiyeSaati.SimdiUtc(_saat);
         return kullanicilar
             .Where(k => k.Aktif)
             .OrderBy(k => k.Rol)

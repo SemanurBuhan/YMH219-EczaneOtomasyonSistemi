@@ -2,6 +2,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Dogrulama;
 using Liganta.Core.Eczane;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Kimlik;
 
@@ -38,7 +39,7 @@ public sealed class IlkKurulumServisi : IIlkKurulumServisi
         _denetim = denetim;
     }
 
-    private DateTime Simdi => _saat.GetLocalNow().DateTime;
+    private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
 
     public async Task<bool> KurulumGerekliMiAsync(CancellationToken iptal = default) =>
         (await _kullanicilar.ListeleAsync(false, iptal)).Count == 0;

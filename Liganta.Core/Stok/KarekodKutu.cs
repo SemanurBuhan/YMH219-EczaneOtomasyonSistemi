@@ -52,24 +52,24 @@ public class KarekodKutu
 
     public bool MiadiDolmusMu(DateOnly bugun) => SonKullanmaTarihi < bugun;
 
-    public void SatisaCik(DateTime? tarih = null) => DurumDegistir(KarekodKutuDurumu.Stokta, KarekodKutuDurumu.Satildi, "satılamaz", tarih);
+    public void SatisaCik(DateTime tarih) => DurumDegistir(KarekodKutuDurumu.Stokta, KarekodKutuDurumu.Satildi, "satılamaz", tarih);
 
-    public void IadeAl(DateTime? tarih = null) => DurumDegistir(KarekodKutuDurumu.Satildi, KarekodKutuDurumu.Stokta, "müşteriden iade alınamaz", tarih);
+    public void IadeAl(DateTime tarih) => DurumDegistir(KarekodKutuDurumu.Satildi, KarekodKutuDurumu.Stokta, "müşteriden iade alınamaz", tarih);
 
-    public void DepoyaIadeEt(DateTime? tarih = null) => DurumDegistir(KarekodKutuDurumu.Stokta, KarekodKutuDurumu.IadeEdildi, "depoya iade edilemez", tarih);
+    public void DepoyaIadeEt(DateTime tarih) => DurumDegistir(KarekodKutuDurumu.Stokta, KarekodKutuDurumu.IadeEdildi, "depoya iade edilemez", tarih);
 
-    public void ImhaEt(DateTime? tarih = null) => DurumDegistir(KarekodKutuDurumu.Stokta, KarekodKutuDurumu.ImhaEdildi, "imha edilemez", tarih);
+    public void ImhaEt(DateTime tarih) => DurumDegistir(KarekodKutuDurumu.Stokta, KarekodKutuDurumu.ImhaEdildi, "imha edilemez", tarih);
 
     public override string ToString() => $"{Gtin.Gtin14} / {SeriNo}";
 
-    private void DurumDegistir(KarekodKutuDurumu beklenen, KarekodKutuDurumu yeni, string islem, DateTime? tarih)
+    private void DurumDegistir(KarekodKutuDurumu beklenen, KarekodKutuDurumu yeni, string islem, DateTime tarih)
     {
         if (Durum != beklenen)
         {
             throw new InvalidOperationException($"{SeriNo} seri numaralı kutu {Durum} durumunda olduğu için {islem}.");
         }
         Durum = yeni;
-        SonDurumTarihi = tarih ?? DateTime.Now;
+        SonDurumTarihi = tarih;
     }
 
     private static string MetinDogrula(string deger, int enFazlaUzunluk, string alanAdi, string parametreAdi)

@@ -1,3 +1,4 @@
+using Liganta.Core.Zaman;
 using System.Globalization;
 using Liganta.Core.Kimlik;
 
@@ -10,7 +11,7 @@ public sealed class KullaniciSatiri
     public KullaniciSatiri(KullaniciListeSatiri kayit, DateTime simdi)
     {
         Kayit = kayit ?? throw new ArgumentNullException(nameof(kayit));
-        SonGiris = SonGirisMetni(kayit.SonGirisTarihi, simdi);
+        SonGiris = SonGirisMetni(TurkiyeSaati.Yerel(kayit.SonGirisTarihi), simdi);
     }
 
     public KullaniciListeSatiri Kayit { get; }

@@ -85,16 +85,35 @@ public class DenetimKaydiRepositoryTestleri : IDisposable
     }
 
     [Fact]
-    public async Task F22_Gun_Araligi_Son_Gunun_Tamamini_Kapsar()
+    public async Task F22_Gun_Araligi_Son_Gunun_Tamamini_Turkiye_Gunune_Gore_Kapsar()
     {
+        var oncekiGunSonu = new DateTime(2026, 12, 16, 20, 59, 0, DateTimeKind.Utc);
+        var gunBasi = new DateTime(2026, 12, 16, 21, 0, 0, DateTimeKind.Utc);
+        var gunSonu = new DateTime(2026, 12, 17, 20, 59, 0, DateTimeKind.Utc);
+        var sonrakiGunBasi = new DateTime(2026, 12, 17, 21, 0, 0, DateTimeKind.Utc);
         await EkleAsync(
-            new DenetimKaydi(new DateTime(2026, 12, 16, 23, 59, 0), DenetimIslemi.Cikis, null, null),
-            new DenetimKaydi(new DateTime(2026, 12, 17, 23, 59, 0), DenetimIslemi.Cikis, null, null),
-            new DenetimKaydi(new DateTime(2026, 12, 18, 0, 0, 0), DenetimIslemi.Cikis, null, null));
+            new DenetimKaydi(oncekiGunSonu, DenetimIslemi.Cikis, null, null),
+            new DenetimKaydi(gunBasi, DenetimIslemi.Cikis, null, null),
+            new DenetimKaydi(gunSonu, DenetimIslemi.Cikis, null, null),
+            new DenetimKaydi(sonrakiGunBasi, DenetimIslemi.Cikis, null, null));
 
         var sonuc = await ListeleAsync(DenetimFiltresi.GunAraligi(new DateOnly(2026, 12, 17), new DateOnly(2026, 12, 17)));
 
-        Assert.Equal(new DateTime(2026, 12, 17, 23, 59, 0), Assert.Single(sonuc).Tarih);
+        Assert.Equal([gunSonu, gunBasi], sonuc.Select(k => k.Tarih).ToArray());
+    }
+
+    [Fact]
+    public async Task F22_Birden_Fazla_Gunluk_Aralik_Ilk_Gunun_Basini_Ve_Son_Gunun_Sonunu_Kapsar()
+    {
+        await EkleAsync(
+            new DenetimKaydi(new DateTime(2026, 12, 16, 20, 59, 0, DateTimeKind.Utc), DenetimIslemi.Cikis, null, null),
+            new DenetimKaydi(new DateTime(2026, 12, 16, 21, 0, 0, DateTimeKind.Utc), DenetimIslemi.Cikis, null, null),
+            new DenetimKaydi(new DateTime(2026, 12, 18, 20, 59, 0, DateTimeKind.Utc), DenetimIslemi.Cikis, null, null),
+            new DenetimKaydi(new DateTime(2026, 12, 18, 21, 0, 0, DateTimeKind.Utc), DenetimIslemi.Cikis, null, null));
+
+        var sonuc = await ListeleAsync(DenetimFiltresi.GunAraligi(new DateOnly(2026, 12, 17), new DateOnly(2026, 12, 18)));
+
+        Assert.Equal(2, sonuc.Count);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Liganta.Core.Stok.Hatalar;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Stok;
 
@@ -41,7 +42,7 @@ public class StokPartisi
         {
             throw new ArgumentOutOfRangeException(nameof(alisFiyati), alisFiyati, "Alış fiyatı negatif olamaz.");
         }
-        if (sonKullanmaTarihi < DateOnly.FromDateTime(girisTarihi))
+        if (sonKullanmaTarihi < TurkiyeSaati.Gun(girisTarihi))
         {
             throw new ArgumentException($"Son kullanma tarihi ({sonKullanmaTarihi:dd.MM.yyyy}) giriş tarihinden önce olamaz; miadı geçmiş ürün stoğa alınamaz.", nameof(sonKullanmaTarihi));
         }

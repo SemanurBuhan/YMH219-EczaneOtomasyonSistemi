@@ -1,4 +1,5 @@
 using System.Globalization;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Kimlik;
 
@@ -78,7 +79,7 @@ public class Kullanici
         }
         if (KilitliMi(girisZamani))
         {
-            throw new InvalidOperationException($"{KullaniciAdi} kullanıcısı {KilitBitisZamani:HH:mm} saatine kadar kilitli; giriş kaydedilemez.");
+            throw new InvalidOperationException($"{KullaniciAdi} kullanıcısı {TurkiyeSaati.Yerel(KilitBitisZamani):HH:mm} saatine kadar kilitli; giriş kaydedilemez.");
         }
         SonGirisTarihi = girisZamani;
         KilidiAc();

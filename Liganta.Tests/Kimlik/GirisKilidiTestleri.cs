@@ -96,7 +96,7 @@ public class GirisKilidiTestleri
 
         await YanlisDene(4);
 
-        Assert.False(kullanici.KilitliMi(_saat.GetLocalNow().DateTime));
+        Assert.False(kullanici.KilitliMi(_saat.GetUtcNow().UtcDateTime));
         Assert.DoesNotContain(_denetim.Kayitlar, k => k.Islem == DenetimIslemi.HesapKilitlendi);
     }
 

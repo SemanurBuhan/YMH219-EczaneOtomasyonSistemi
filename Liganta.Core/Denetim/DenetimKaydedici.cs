@@ -1,4 +1,5 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Denetim;
 
@@ -27,7 +28,7 @@ public sealed class DenetimKaydedici : IDenetimKaydedici
     public async Task KullaniciAdinaKaydetAsync(DenetimIslemi islem, Guid? kullaniciId, string? kullaniciAdi, string? aciklama = null, CancellationToken iptal = default)
     {
         var kayit = new DenetimKaydi(
-            _saat.GetLocalNow().DateTime,
+            TurkiyeSaati.SimdiUtc(_saat),
             islem,
             kullaniciId == Guid.Empty ? null : kullaniciId,
             DenetimKaydi.Kisalt(kullaniciAdi, DenetimKaydi.KullaniciAdiEnFazlaUzunluk),

@@ -1,3 +1,4 @@
+using Liganta.Core.Zaman;
 using System.Diagnostics;
 using DevExpress.Drawing.Printing;
 using DevExpress.Export;
@@ -38,7 +39,7 @@ public static class ListeDisaAktarici
         {
             Title = bicim == DisaAktarmaBicimi.Excel ? "Excel dosyası olarak kaydet" : "PDF dosyası olarak kaydet",
             Filter = bicim == DisaAktarmaBicimi.Excel ? "Excel çalışma kitabı (*.xlsx)|*.xlsx" : "PDF belgesi (*.pdf)|*.pdf",
-            FileName = DosyaAdiOlustur(ekranAdi, DateTime.Now, bicim),
+            FileName = DosyaAdiOlustur(ekranAdi, TurkiyeSaati.SimdiYerel(TimeProvider.System), bicim),
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
             OverwritePrompt = true,
             AddExtension = true,

@@ -11,8 +11,6 @@ public class LigantaDbContext : DbContext
 {
     public const string BaglantiAdi = "Liganta";
 
-    private const string ZamanDilimsizTarihSaat = "timestamp without time zone";
-
     public LigantaDbContext(DbContextOptions<LigantaDbContext> secenekler)
         : base(secenekler)
     {
@@ -41,11 +39,6 @@ public class LigantaDbContext : DbContext
     {
         model.ApplyConfigurationsFromAssembly(typeof(LigantaDbContext).Assembly);
         YabanciAnahtarlariKisitla(model);
-
-        if (Database.IsNpgsql())
-        {
-            TarihSaatKolonlariniZamanDilimsizYap(model);
-        }
     }
 
     private static void YabanciAnahtarlariKisitla(ModelBuilder model)
@@ -57,20 +50,6 @@ public class LigantaDbContext : DbContext
         foreach (var anahtar in anahtarlar)
         {
             anahtar.DeleteBehavior = DeleteBehavior.Restrict;
-        }
-    }
-
-    private static void TarihSaatKolonlariniZamanDilimsizYap(ModelBuilder model)
-    {
-        foreach (var varlik in model.Model.GetEntityTypes())
-        {
-            foreach (var ozellik in varlik.GetDeclaredProperties())
-            {
-                if (ozellik.ClrType == typeof(DateTime) || ozellik.ClrType == typeof(DateTime?))
-                {
-                    ozellik.SetColumnType(ZamanDilimsizTarihSaat);
-                }
-            }
         }
     }
 }

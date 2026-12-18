@@ -1,3 +1,4 @@
+using Liganta.Core.Zaman;
 using Liganta.Data;
 using Liganta.Data.Demo;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,6 @@ public sealed class DemoVeriSifirlayici : IDemoVeriSifirlayici
     {
         var baglam = _hizmetler.GetRequiredService<LigantaDbContext>();
         var saat = _hizmetler.GetRequiredService<TimeProvider>();
-        await new DemoVeriYukleyici().SifirlaAsync(baglam, saat.GetLocalNow().DateTime, sifirlayanKullaniciAdi, iptal);
+        await new DemoVeriYukleyici().SifirlaAsync(baglam, TurkiyeSaati.SimdiUtc(saat), sifirlayanKullaniciAdi, iptal);
     }
 }

@@ -1,4 +1,5 @@
 using Liganta.Core.Kimlik;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Denetim;
 
@@ -54,7 +55,7 @@ public sealed class DenetimFiltresi
         string? kullaniciAdi = null,
         DenetimIslemi? islem = null,
         int enFazla = VarsayilanEnFazla) =>
-        new(ilkGun.ToDateTime(TimeOnly.MinValue), sonGun.AddDays(1).ToDateTime(TimeOnly.MinValue), kullaniciAdi, islem, enFazla);
+        new(TurkiyeSaati.GunBaslangiciUtc(ilkGun), TurkiyeSaati.GunBaslangiciUtc(sonGun.AddDays(1)), kullaniciAdi, islem, enFazla);
 
     public bool Uyuyor(DenetimKaydi kayit)
     {

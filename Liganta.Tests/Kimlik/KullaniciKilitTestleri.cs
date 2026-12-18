@@ -203,11 +203,11 @@ public class KullaniciKilitTestleri
     public void F34_Sahte_Saatle_Kilit_Ilerleyen_Zamanla_Acilir()
     {
         var kullanici = Yeni();
-        var kilitAni = new SabitSaat(Simdi).GetLocalNow().DateTime;
+        var kilitAni = new SabitSaat(Simdi).GetUtcNow().UtcDateTime;
         HataliDene(kullanici, 5, kilitAni);
 
-        var dortDakikaSonra = new SabitSaat(Simdi.AddMinutes(4)).GetLocalNow().DateTime;
-        var altiDakikaSonra = new SabitSaat(Simdi.AddMinutes(6)).GetLocalNow().DateTime;
+        var dortDakikaSonra = new SabitSaat(Simdi.AddMinutes(4)).GetUtcNow().UtcDateTime;
+        var altiDakikaSonra = new SabitSaat(Simdi.AddMinutes(6)).GetUtcNow().UtcDateTime;
 
         Assert.True(kullanici.KilitliMi(dortDakikaSonra));
         Assert.False(kullanici.KilitliMi(altiDakikaSonra));

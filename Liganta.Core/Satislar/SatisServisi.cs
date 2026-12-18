@@ -3,9 +3,10 @@ using Liganta.Core.Denetim;
 using Liganta.Core.DisSistemler;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
-using Liganta.Core.Stok;
 using Liganta.Core.Stok.Hatalar;
+using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Satislar;
 
@@ -60,14 +61,14 @@ public sealed class SatisServisi : ISatisServisi
         _denetim = denetim;
     }
 
-    private DateTime Simdi => _saat.GetLocalNow().DateTime;
+    private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
 
     public async Task<Satis> YeniSatisBaslatAsync(Guid? hastaId = null, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.Satis);
         var kullaniciId = _oturum.KullaniciId ?? throw new YetkisizIslemHatasi(Yetki.Satis, false);
         var simdi = Simdi;
-        var gun = DateOnly.FromDateTime(simdi);
+        var gun = TurkiyeSaati.Gun(simdi);
         var sira = await _satislar.GunlukSatisSayisiAsync(gun, iptal) + 1;
         var satis = new Satis($"S{gun:yyMMdd}-{sira:0000}", simdi, kullaniciId, hastaId);
         await _satislar.EkleAsync(satis, iptal);
@@ -123,7 +124,7 @@ public sealed class SatisServisi : ISatisServisi
         var urun = await _urunler.GtinIleBulAsync(bilgi.Gtin, iptal) ?? throw new UrunBulunamadiHatasi(bilgi.Gtin.Deger);
         UrunSatilabilirMi(urun, satis);
 
-        if (bilgi.MiadiDolmusMu(DateOnly.FromDateTime(Simdi)))
+        if (bilgi.MiadiDolmusMu(TurkiyeSaati.Bugun(_saat)))
         {
             throw new MiadiGecmisUrunHatasi(bilgi.SonKullanmaTarihi, urun.Ad);
         }
@@ -274,7 +275,7 @@ public sealed class SatisServisi : ISatisServisi
 
     private async Task<int> KullanilabilirStokAsync(Guid urunId, CancellationToken iptal)
     {
-        var bugun = DateOnly.FromDateTime(Simdi);
+        var bugun = TurkiyeSaati.Bugun(_saat);
         var partiler = await _stok.UrununPartileriniGetirAsync(urunId, true, iptal);
         return partiler.Where(p => !p.MiadiDolmusMu(bugun)).Sum(p => p.Miktar);
     }
