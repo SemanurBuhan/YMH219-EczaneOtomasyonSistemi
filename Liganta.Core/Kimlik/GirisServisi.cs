@@ -5,9 +5,9 @@ namespace Liganta.Core.Kimlik;
 
 public sealed class GirisServisi : IGirisServisi
 {
-    public const string HataliGirisMesaji = "Kullanıcı adı ya da parola hatalı.";
+    public const string HataliGirisMesaji = GirisMesajlari.KullaniciBulunamadi + " " + GirisMesajlari.EczacidanSifirlama;
 
-    public const string BosAlanMesaji = "Kullanıcı adını ve parolayı yazın.";
+    public const string BosAlanMesaji = GirisMesajlari.BosAlan;
 
     private const string SahteParola = "liganta-sahte-parola-0";
 
@@ -45,23 +45,55 @@ public sealed class GirisServisi : IGirisServisi
         var ad = Kullanici.KullaniciAdiNormallestir(kullaniciAdi);
         if (ad.Length == 0 || string.IsNullOrEmpty(parola))
         {
-            return GirisSonucu.Basarisiz(BosAlanMesaji);
+            return GirisSonucu.Basarisiz(GirisHataTuru.BosAlan, BosAlanMesaji);
         }
 
         var kullanici = await _kullanicilar.KullaniciAdiylaBulAsync(ad, iptal);
+        var simdi = Simdi;
+
+        if (kullanici is not null && kullanici.Aktif && kullanici.KilitliMi(simdi))
+        {
+            await _denetim.KullaniciAdinaKaydetAsync(DenetimIslemi.GirisBasarisiz, kullanici.Id, ad, "Kilitli hesaba giriş denendi.", iptal);
+            return KilitliSonucu(kullanici, simdi, yeniKilitlendi: false);
+        }
+
         var saklananOzet = kullanici?.ParolaOzeti;
         var parolaDogru = await Task.Run(() => _ozetleyici.Dogrula(parola, saklananOzet ?? _sahteOzet.Value), iptal);
 
-        if (kullanici is null || !kullanici.Aktif || !parolaDogru)
+        if (kullanici is null)
         {
-            var neden = kullanici is null
-                ? "Bu adla kayıtlı kullanıcı yok."
-                : !kullanici.Aktif ? "Pasif kullanıcı giriş denedi." : "Parola hatalı.";
-            await _denetim.KullaniciAdinaKaydetAsync(DenetimIslemi.GirisBasarisiz, kullanici?.Id, ad, neden, iptal);
-            return GirisSonucu.Basarisiz(HataliGirisMesaji);
+            await _denetim.KullaniciAdinaKaydetAsync(DenetimIslemi.GirisBasarisiz, null, ad, "Bu adla kayıtlı kullanıcı yok.", iptal);
+            return GirisSonucu.Basarisiz(GirisHataTuru.KullaniciBulunamadi, HataliGirisMesaji);
         }
 
-        var simdi = Simdi;
+        if (!kullanici.Aktif)
+        {
+            await _denetim.KullaniciAdinaKaydetAsync(DenetimIslemi.GirisBasarisiz, kullanici.Id, ad, "Pasif kullanıcı giriş denedi.", iptal);
+            return parolaDogru
+                ? GirisSonucu.Basarisiz(GirisHataTuru.HesapPasif, GirisMesajlari.HesapPasif)
+                : GirisSonucu.Basarisiz(GirisHataTuru.KullaniciBulunamadi, HataliGirisMesaji);
+        }
+
+        if (!parolaDogru)
+        {
+            var kilitlendi = kullanici.HataliGirisKaydet(simdi);
+            await _kullanicilar.GuncelleAsync(kullanici, iptal);
+            await _kullanicilar.KaydetAsync(iptal);
+            await _denetim.KullaniciAdinaKaydetAsync(DenetimIslemi.GirisBasarisiz, kullanici.Id, ad, "Parola hatalı.", iptal);
+            if (kilitlendi)
+            {
+                await _denetim.KullaniciAdinaKaydetAsync(
+                    DenetimIslemi.HesapKilitlendi,
+                    kullanici.Id,
+                    ad,
+                    $"Art arda {Kullanici.EnFazlaHataliGiris} yanlış parola; {kullanici.KilitBitisZamani:HH:mm} saatine kadar kilitli.",
+                    iptal);
+                return KilitliSonucu(kullanici, simdi, yeniKilitlendi: true);
+            }
+            var kalanHak = kullanici.KalanDenemeHakki(simdi);
+            return GirisSonucu.Basarisiz(GirisHataTuru.ParolaYanlis, GirisMesajlari.ParolaYanlisMesaji(kullanici.Rol, kalanHak), kalanHak);
+        }
+
         kullanici.GirisKaydet(simdi);
         await _kullanicilar.GuncelleAsync(kullanici, iptal);
         await _kullanicilar.KaydetAsync(iptal);
@@ -78,5 +110,16 @@ public sealed class GirisServisi : IGirisServisi
         {
             await _denetim.KullaniciAdinaKaydetAsync(DenetimIslemi.Cikis, onceki.KullaniciId, onceki.KullaniciAdi, null, iptal);
         }
+    }
+
+    private static GirisSonucu KilitliSonucu(Kullanici kullanici, DateTime simdi, bool yeniKilitlendi)
+    {
+        var dakika = GirisMesajlari.DakikayaYuvarla(kullanici.KalanKilitSuresi(simdi));
+        return GirisSonucu.Basarisiz(
+            GirisHataTuru.HesapKilitli,
+            GirisMesajlari.KilitliMesaji(kullanici.Rol, dakika, yeniKilitlendi),
+            0,
+            kullanici.KilitBitisZamani,
+            dakika);
     }
 }

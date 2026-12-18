@@ -56,7 +56,7 @@ public class GirisServisiTestleri
     }
 
     [Fact]
-    public async Task F21_Yanlis_Parola_Olmayan_Kullanici_Ve_Pasif_Kullanici_Ayni_Genel_Mesaji_Alir()
+    public async Task F21_Yanlis_Parola_Olmayan_Kullanici_Ve_Pasif_Kullanici_Kendi_Mesajlarini_Alir()
     {
         KullaniciEkle("ayse.yilmaz");
         KullaniciEkle("pasif.kisi", aktif: false);
@@ -69,8 +69,12 @@ public class GirisServisiTestleri
         {
             Assert.False(s.Basarili);
             Assert.Null(s.Oturum);
-            Assert.Equal(GirisServisi.HataliGirisMesaji, s.HataMesaji);
         });
+        Assert.Equal(GirisHataTuru.ParolaYanlis, yanlisParola.HataTuru);
+        Assert.Equal(GirisHataTuru.KullaniciBulunamadi, olmayan.HataTuru);
+        Assert.Equal(GirisServisi.HataliGirisMesaji, olmayan.HataMesaji);
+        Assert.Equal(GirisHataTuru.HesapPasif, pasif.HataTuru);
+        Assert.Equal(GirisMesajlari.HesapPasif, pasif.HataMesaji);
         Assert.False(_oturum.AcikMi);
     }
 
@@ -82,7 +86,7 @@ public class GirisServisiTestleri
         await _servis.GirisYapAsync("ayse.yilmaz", "YanlisParola1");
 
         Assert.Null(kullanici.SonGirisTarihi);
-        Assert.Equal(0, _kullanicilar.KaydetSayisi);
+        Assert.Equal(1, _kullanicilar.KaydetSayisi);
     }
 
     [Theory]
