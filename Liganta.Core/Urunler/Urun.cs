@@ -8,6 +8,8 @@ public abstract class Urun
 
     public const int KdvOraniEnFazla = 100;
 
+    public const decimal SatisFiyatiEnFazla = Para.EnFazla;
+
     public Guid Id { get; private set; }
 
     public uint Surum { get; private set; }
@@ -102,7 +104,11 @@ public abstract class Urun
         {
             throw new ArgumentOutOfRangeException(nameof(fiyat), fiyat, "Satış fiyatı negatif olamaz.");
         }
-        return fiyat;
+        if (fiyat > SatisFiyatiEnFazla)
+        {
+            throw new ArgumentOutOfRangeException(nameof(fiyat), fiyat, "Satış fiyatı çok büyük; tutarı kontrol edin.");
+        }
+        return Para.Kurusa(fiyat);
     }
 
     private static int KdvOraniDogrula(int oran)

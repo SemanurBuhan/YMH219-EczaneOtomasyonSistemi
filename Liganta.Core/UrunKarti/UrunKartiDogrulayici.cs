@@ -24,6 +24,10 @@ public static class UrunKartiDogrulayici
         {
             sonuc.HataEkle(nameof(UrunKartiBilgisi.SatisFiyati), "Satış fiyatı eksi olamaz. Fiyatı 0 ya da daha büyük yazın.");
         }
+        else if (bilgi.SatisFiyati > Urun.SatisFiyatiEnFazla)
+        {
+            sonuc.HataEkle(nameof(UrunKartiBilgisi.SatisFiyati), "Satış fiyatı çok büyük; fazladan sıfır yazılmış olabilir. Fiyatı kontrol edip düzeltin.");
+        }
 
         if (bilgi.KdvOrani is < Urun.KdvOraniEnAz or > Urun.KdvOraniEnFazla)
         {

@@ -1,4 +1,5 @@
 using Liganta.Core.Stok.Hatalar;
+using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Stok;
@@ -54,7 +55,7 @@ public class StokPartisi
         PartiNo = PartiNoDogrula(partiNo);
         SonKullanmaTarihi = sonKullanmaTarihi;
         Miktar = miktar;
-        AlisFiyati = alisFiyati;
+        AlisFiyati = Para.SinirdaMi(alisFiyati) ? Para.Kurusa(alisFiyati) : throw new ArgumentOutOfRangeException(nameof(alisFiyati), alisFiyati, "Alış fiyatı çok büyük; tutarı kontrol edin.");
         GirisTarihi = girisTarihi;
     }
 
