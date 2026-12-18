@@ -34,7 +34,7 @@ partial class SiparisVeAlimEkrani
         baslikPaneli.Padding = new System.Windows.Forms.Padding(32, 24, 32, 8);
         baslikPaneli.Size = new System.Drawing.Size(1000, 96);
         baslikPaneli.TabIndex = 0;
-        baslikEtiketi.Appearance.Font = new System.Drawing.Font("Segoe UI Variable Display", 19.5F, System.Drawing.FontStyle.Bold);
+        baslikEtiketi.Appearance.Font = new System.Drawing.Font("Segoe UI Variable Display", 18F, System.Drawing.FontStyle.Bold);
         baslikEtiketi.Appearance.Options.UseFont = true;
         baslikEtiketi.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
         baslikEtiketi.Dock = System.Windows.Forms.DockStyle.Top;
