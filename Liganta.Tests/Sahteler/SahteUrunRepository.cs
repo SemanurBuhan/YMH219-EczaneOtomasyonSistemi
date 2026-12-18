@@ -14,6 +14,9 @@ public sealed class SahteUrunRepository : IUrunRepository
     public Task<Urun?> GetirAsync(Guid id, CancellationToken iptal = default)
         => Task.FromResult(Urunler.FirstOrDefault(u => u.Id == id));
 
+    public Task<IReadOnlyDictionary<Guid, string>> AdlariGetirAsync(IReadOnlyCollection<Guid> idler, CancellationToken iptal = default)
+        => Task.FromResult<IReadOnlyDictionary<Guid, string>>(Urunler.Where(u => idler.Contains(u.Id)).ToDictionary(u => u.Id, u => u.Ad));
+
     public Task<Urun?> BarkodlaBulAsync(Barkod barkod, CancellationToken iptal = default)
         => Task.FromResult(Urunler.FirstOrDefault(u => u.Barkod == barkod));
 

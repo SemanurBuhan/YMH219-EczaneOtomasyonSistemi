@@ -28,6 +28,20 @@ public class UrunRepository : IUrunRepository
             iptal);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, string>> AdlariGetirAsync(IReadOnlyCollection<Guid> idler, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(idler);
+        if (idler.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+        var liste = idler.Distinct().ToList();
+        return await _baglam.Urunler
+            .AsNoTracking()
+            .Where(u => liste.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.Ad, iptal);
+    }
+
     public async Task<IReadOnlyList<Urun>> AdaGoreAraAsync(string arananMetin, int enFazla = 50, CancellationToken iptal = default)
     {
         if (string.IsNullOrWhiteSpace(arananMetin) || enFazla <= 0)
@@ -43,7 +57,7 @@ public class UrunRepository : IUrunRepository
 
     public async Task<IReadOnlyList<Urun>> ListeleAsync(bool sadeceAktifler = true, CancellationToken iptal = default)
     {
-        var sorgu = _baglam.Urunler.AsQueryable();
+        var sorgu = _baglam.Urunler.AsNoTracking();
         if (sadeceAktifler)
         {
             sorgu = sorgu.Where(u => u.Aktif);

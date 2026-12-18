@@ -6,6 +6,8 @@ public interface IUrunRepository
 {
     Task<Urun?> GetirAsync(Guid id, CancellationToken iptal = default);
 
+    Task<IReadOnlyDictionary<Guid, string>> AdlariGetirAsync(IReadOnlyCollection<Guid> idler, CancellationToken iptal = default);
+
     Task<Urun?> BarkodlaBulAsync(Barkod barkod, CancellationToken iptal = default);
 
     Task<IReadOnlyList<Urun>> AdaGoreAraAsync(string arananMetin, int enFazla = 50, CancellationToken iptal = default);

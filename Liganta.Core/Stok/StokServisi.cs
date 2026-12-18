@@ -174,18 +174,13 @@ public sealed class StokServisi : IStokServisi
             .Where(p => p.Miktar > 0)
             .ToList();
 
-        var urunAdlari = new Dictionary<Guid, string>();
-        foreach (var urunId in partiler.Select(p => p.UrunId).Distinct())
-        {
-            var urun = await _urunler.GetirAsync(urunId, iptal);
-            urunAdlari[urunId] = urun?.Ad ?? SilinmisUrunAdi;
-        }
+        var urunAdlari = await _urunler.AdlariGetirAsync(partiler.Select(p => p.UrunId).Distinct().ToList(), iptal);
 
         return partiler
             .Select(p => new MiadiYaklasanParti(
                 p.Id,
                 p.UrunId,
-                urunAdlari[p.UrunId],
+                urunAdlari.TryGetValue(p.UrunId, out var ad) ? ad : SilinmisUrunAdi,
                 p.PartiNo,
                 p.SonKullanmaTarihi,
                 p.Miktar,
