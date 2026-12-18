@@ -71,11 +71,8 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         {
             return;
         }
-        yeniUrunDugmesi.Enabled = yetkiVar;
-        urunKartiDugmesi.Enabled = yetkiVar;
-        var ipucu = yetkiVar ? string.Empty : yetkiYokMesaji;
-        yeniUrunDugmesi.ToolTip = ipucu;
-        urunKartiDugmesi.ToolTip = ipucu;
+        yeniUrunDugmesi.Visible = yetkiVar;
+        urunKartiDugmesi.Visible = yetkiVar;
     }
 
     public void AltEkranDugmeleriniAyarla(bool sayimVar, bool fiyatOnayiVar)
