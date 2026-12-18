@@ -1,3 +1,5 @@
+using Liganta.Core.Kimlik;
+
 namespace Liganta.UI.Ekranlar.Giris;
 
 public interface IGirisGorunumu
@@ -13,4 +15,18 @@ public interface IGirisGorunumu
     void ParolayaOdaklan();
 
     void KullaniciAdinaOdaklan();
+
+    void EczaneGoster(string eczaneMetni);
+
+    void SolPaneliGoster(string selam, string isSayisiMetni, IReadOnlyList<string> maddeler);
+
+    void KutucuklariGoster(IReadOnlyList<GirisKutucugu> kutucuklar);
+
+    void KurulumuGoster();
+
+    void KurulumHatalariniTemizle();
+
+    void KurulumHatasiGoster(string alan, string mesaj);
+
+    void KurulumMesgulGoster(bool mesgul);
 }
