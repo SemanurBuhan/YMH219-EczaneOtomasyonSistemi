@@ -58,6 +58,40 @@ namespace Liganta.Data.Migrations
                     b.ToTable("denetim_kayitlari", "kimlik");
                 });
 
+            modelBuilder.Entity("Liganta.Core.Eczane.EczaneBilgisi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("ad");
+
+                    b.Property<string>("Il")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("il");
+
+                    b.Property<string>("Ilce")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("ilce");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("olusturma_tarihi");
+
+                    b.HasKey("Id")
+                        .HasName("pk_eczane");
+
+                    b.ToTable("eczane", "kimlik");
+                });
+
             modelBuilder.Entity("Liganta.Core.Kimlik.Kullanici", b =>
                 {
                     b.Property<Guid>("Id")
@@ -73,6 +107,14 @@ namespace Liganta.Data.Migrations
                     b.Property<bool>("Aktif")
                         .HasColumnType("boolean")
                         .HasColumnName("aktif");
+
+                    b.Property<int>("HataliGirisSayisi")
+                        .HasColumnType("integer")
+                        .HasColumnName("hatali_giris_sayisi");
+
+                    b.Property<DateTime?>("KilitBitisZamani")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("kilit_bitis_zamani");
 
                     b.Property<string>("KullaniciAdi")
                         .IsRequired()

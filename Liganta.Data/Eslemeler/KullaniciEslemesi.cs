@@ -33,6 +33,8 @@ internal sealed class KullaniciEslemesi : IEntityTypeConfiguration<Kullanici>
         kullanici.Property(k => k.Aktif).IsRequired();
         kullanici.Property(k => k.OlusturmaTarihi).IsRequired();
         kullanici.Property(k => k.SonGirisTarihi);
+        kullanici.Property(k => k.HataliGirisSayisi).IsRequired();
+        kullanici.Property(k => k.KilitBitisZamani);
 
         kullanici.Ignore(k => k.RolAdi);
     }
