@@ -1,5 +1,6 @@
 using Bogus;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Denetim;
 using Liganta.Core.Eczane;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok;
@@ -19,6 +20,10 @@ public sealed class DemoVeriYukleyici
     private const string SeriKarakterleri = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
 
     private const string GirisAciklamasi = "Demo veri girişi";
+
+    public const string SifirlamaAciklamasi = "Demo verisi sıfırlandı";
+
+    public const DenetimIslemi SifirlamaDenetimIslemi = DenetimIslemi.AyarDegistirildi;
 
     public static readonly IReadOnlyList<DemoHesabi> DemoHesaplari =
     [
@@ -126,6 +131,47 @@ public sealed class DemoVeriYukleyici
         var kullanicilarEklendi = await KullanicilariYukleAsync(baglam, simdi, iptal);
         var eczaneEklendi = await EczaneyiYukleAsync(baglam, simdi, iptal);
         return urunlerEklendi || kullanicilarEklendi || eczaneEklendi;
+    }
+
+    public async Task SifirlaAsync(LigantaDbContext baglam, DateTime simdi, string? sifirlayanKullaniciAdi, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(baglam);
+
+        await using var islem = await baglam.Database.BeginTransactionAsync(iptal);
+
+        await TumVeriyiSilAsync(baglam, iptal);
+        baglam.ChangeTracker.Clear();
+
+        await UrunleriYukleAsync(baglam, simdi, iptal);
+        await KullanicilariYukleAsync(baglam, simdi, iptal);
+        await EczaneyiYukleAsync(baglam, simdi, iptal);
+
+        var kullaniciAdi = Kullanici.KullaniciAdiNormallestir(sifirlayanKullaniciAdi ?? string.Empty);
+        var sifirlayan = kullaniciAdi.Length == 0
+            ? null
+            : await baglam.Kullanicilar.FirstOrDefaultAsync(k => k.KullaniciAdi == kullaniciAdi, iptal);
+
+        baglam.DenetimKayitlari.Add(new DenetimKaydi(
+            simdi,
+            SifirlamaDenetimIslemi,
+            sifirlayan?.Id,
+            sifirlayan?.KullaniciAdi ?? (kullaniciAdi.Length == 0 ? null : kullaniciAdi),
+            SifirlamaAciklamasi));
+        await baglam.SaveChangesAsync(iptal);
+
+        await islem.CommitAsync(iptal);
+        baglam.ChangeTracker.Clear();
+    }
+
+    private static async Task TumVeriyiSilAsync(LigantaDbContext baglam, CancellationToken iptal)
+    {
+        await baglam.StokHareketleri.ExecuteDeleteAsync(iptal);
+        await baglam.KarekodKutulari.ExecuteDeleteAsync(iptal);
+        await baglam.StokPartileri.ExecuteDeleteAsync(iptal);
+        await baglam.Urunler.ExecuteDeleteAsync(iptal);
+        await baglam.DenetimKayitlari.ExecuteDeleteAsync(iptal);
+        await baglam.Kullanicilar.ExecuteDeleteAsync(iptal);
+        await baglam.EczaneBilgileri.ExecuteDeleteAsync(iptal);
     }
 
     public async Task<bool> EczaneyiYukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
