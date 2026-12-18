@@ -1,4 +1,5 @@
 using DevExpress.XtraEditors;
+using Liganta.Core.Gunluk;
 using System.Globalization;
 using Liganta.UI.Ekranlar.Giris;
 using Liganta.UI.Tema;
@@ -18,27 +19,14 @@ static class Program
         CultureInfo.DefaultThreadCurrentUICulture = turkce;
 
         ApplicationConfiguration.Initialize();
+        HataYoneticisi.Kur();
         WindowsFormsSettings.EnableFormSkins();
         using var tema = new TemaYoneticisi(new KullaniciAyarDeposu());
         tema.Baslat();
 
-        UygulamaKokunu kok;
-        try
+        var kok = VeritabaninaBaglan(tema);
+        if (kok is null)
         {
-            kok = UygulamaKokunu.Olustur(new Ayarlar(), tema);
-            kok.VeritabaniniHazirlaAsync().GetAwaiter().GetResult();
-        }
-        catch (Exception hata)
-        {
-            XtraMessageBox.Show(
-                "Liganta veritabanına bağlanamadı.\n\n" +
-                "Yapılacaklar:\n" +
-                "1. Docker'da liganta-postgres konteynerinin açık olduğunu kontrol edin (localhost:5433).\n" +
-                "2. Bağlantı cümlesinin User Secrets'ta tanımlı olduğunu kontrol edin: dotnet user-secrets set \"ConnectionStrings:Liganta\" \"<bağlantı cümlesi>\"\n\n" +
-                "Ayrıntı: " + hata.GetBaseException().Message,
-                "Liganta",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
             return;
         }
 
@@ -56,6 +44,39 @@ static class Program
                 yenidenGiris = anaPencere.OturumKapatildi;
             }
             while (yenidenGiris);
+        }
+    }
+
+    private static UygulamaKokunu? VeritabaninaBaglan(TemaYoneticisi tema)
+    {
+        while (true)
+        {
+            UygulamaKokunu? kok = null;
+            try
+            {
+                kok = UygulamaKokunu.Olustur(new Ayarlar(), tema);
+                kok.VeritabaniniHazirlaAsync().GetAwaiter().GetResult();
+                return kok;
+            }
+            catch (Exception hata)
+            {
+                kok?.Dispose();
+                HataYoneticisi.Gunluge("Açılış", hata);
+                var cevap = XtraMessageBox.Show(
+                    "Liganta veritabanına bağlanamadı.\n\n" +
+                    "Yapılacaklar:\n" +
+                    "1. Docker Desktop'ta liganta-postgres konteynerinin açık olduğunu kontrol edin (localhost:5433).\n" +
+                    "2. Bağlantı cümlesinin User Secrets'ta tanımlı olduğunu kontrol edin: dotnet user-secrets set \"ConnectionStrings:Liganta\" \"<bağlantı cümlesi>\"\n" +
+                    "3. Konteyner açıldıktan sonra \"Yeniden dene\" düğmesine basın.\n\n" +
+                    "Ayrıntı: " + HassasBilgiTemizleyici.Temizle(hata.GetBaseException().Message),
+                    "Liganta",
+                    MessageBoxButtons.RetryCancel,
+                    MessageBoxIcon.Error);
+                if (cevap != DialogResult.Retry)
+                {
+                    return null;
+                }
+            }
         }
     }
 }

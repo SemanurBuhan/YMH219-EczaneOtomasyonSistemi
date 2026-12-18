@@ -12,6 +12,7 @@ public sealed class Ayarlar
     {
         _yapilandirma = new ConfigurationBuilder()
             .AddUserSecrets<Ayarlar>(optional: true)
+            .AddEnvironmentVariables()
             .Build();
     }
 
