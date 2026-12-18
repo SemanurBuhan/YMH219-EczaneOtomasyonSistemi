@@ -17,7 +17,7 @@ public sealed record PartiSatiri(
     int KalanGun,
     MiatDurumu Durum)
 {
-    public const int YaklasanGunSayisi = 30;
+    public const int YaklasanGunSayisi = 60;
 
     public string DurumMetni => Durum switch
     {

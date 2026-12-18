@@ -2,7 +2,8 @@ namespace Liganta.UI.Ekranlar.StokVeUrunler;
 
 public enum StokDurumu
 {
-    Yeterli,
+    Normal,
+    MiadiYaklasiyor,
     KritikAltinda,
     Tukendi
 }

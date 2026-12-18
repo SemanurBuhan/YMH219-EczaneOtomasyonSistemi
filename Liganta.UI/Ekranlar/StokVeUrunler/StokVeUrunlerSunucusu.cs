@@ -18,12 +18,9 @@ public sealed class StokVeUrunlerSunucusu
     private readonly SemaphoreSlim _veriKilidi;
 
     private IReadOnlyList<UrunSatiri> _tumSatirlar = [];
-    private HashSet<Guid> _kritikUrunler = [];
-    private HashSet<Guid> _miadiYaklasanUrunler = [];
     private string _arama = string.Empty;
     private TurFiltresi _tur = TurFiltresi.Tumu;
-    private bool _sadeceKritik;
-    private bool _sadeceMiadiYaklasan;
+    private StokFiltresi _filtre = StokFiltresi.Tumu;
     private Guid? _seciliUrunId;
     private CancellationTokenSource? _partiIptal;
 
@@ -52,11 +49,14 @@ public sealed class StokVeUrunlerSunucusu
         _veriKilidi = veriKilidi;
     }
 
+    private const int TumPartilerGunSayisi = 3650;
+
     public const string UrunKartiYetkiYokMesaji = "Ürün kartı için yetkiniz yok. Yeni ürün eklemek ya da kartı düzenlemek için eczacıya danışın.";
 
     public async Task YukleAsync(CancellationToken iptal = default)
     {
         _gorunum.UrunKartiDugmeleriniAyarla(_yetki.YetkisiVarMi(Yetki.UrunKarti), UrunKartiYetkiYokMesaji);
+        _gorunum.AltEkranDugmeleriniAyarla(_yetki.YetkisiVarMi(Yetki.StokSayimi), _yetki.YetkisiVarMi(Yetki.FiyatOnayi));
         _gorunum.YukleniyorGoster(true);
         try
         {
@@ -65,12 +65,13 @@ public sealed class StokVeUrunlerSunucusu
             {
                 var urunler = await _urunler.ListeleAsync(true, iptal);
                 var miktarlar = await _stok.UrunlerinToplamMiktarlariniGetirAsync(iptal);
-                var kritikler = await _stokServisi.KritikStoktakilerAsync(iptal);
-                var miadiYaklasanlar = await _stokServisi.MiadiYaklasanlarAsync(PartiSatiri.YaklasanGunSayisi, iptal);
+                var partiler = await _stokServisi.MiadiYaklasanlarAsync(TumPartilerGunSayisi, iptal);
+                var enYakinMiadlar = partiler
+                    .GroupBy(p => p.UrunId)
+                    .ToDictionary(g => g.Key, g => g.Min(p => p.SonKullanmaTarihi));
+                var bugun = DateOnly.FromDateTime(_saat.GetLocalNow().DateTime);
 
-                _tumSatirlar = urunler.Select(u => SatirOlustur(u, miktarlar)).ToList();
-                _kritikUrunler = kritikler.Select(k => k.UrunId).ToHashSet();
-                _miadiYaklasanUrunler = miadiYaklasanlar.Select(m => m.UrunId).ToHashSet();
+                _tumSatirlar = urunler.Select(u => SatirOlustur(u, miktarlar, enYakinMiadlar, bugun)).ToList();
             }
             finally
             {
@@ -139,15 +140,9 @@ public sealed class StokVeUrunlerSunucusu
         Filtrele();
     }
 
-    public void KritikFiltresiniDegistir(bool acik)
+    public void FiltreDegistir(StokFiltresi filtre)
     {
-        _sadeceKritik = acik;
-        Filtrele();
-    }
-
-    public void MiadiYaklasanFiltresiniDegistir(bool acik)
-    {
-        _sadeceMiadiYaklasan = acik;
+        _filtre = filtre;
         Filtrele();
     }
 
@@ -167,7 +162,7 @@ public sealed class StokVeUrunlerSunucusu
         {
             return;
         }
-        _seciliUrunId = satir.Id;
+        _gorunum.UrunBilgisiniGoster(satir);
 
         var kaynak = CancellationTokenSource.CreateLinkedTokenSource(iptal);
         _partiIptal = kaynak;
@@ -188,6 +183,7 @@ public sealed class StokVeUrunlerSunucusu
             jeton.ThrowIfCancellationRequested();
             var bugun = DateOnly.FromDateTime(_saat.GetLocalNow().DateTime);
             _gorunum.PartileriGoster(satir.Ad, partiler.Select(p => PartiSatiri.Olustur(p, bugun)).ToList());
+            _seciliUrunId = satir.Id;
         }
         catch (OperationCanceledException)
         {
@@ -235,30 +231,46 @@ public sealed class StokVeUrunlerSunucusu
 
     private void Filtrele()
     {
-        HashSet<Guid>? kisit = null;
-        if (_sadeceKritik)
+        var kisit = _filtre switch
         {
-            kisit = [.. _kritikUrunler];
-        }
-        if (_sadeceMiadiYaklasan)
-        {
-            kisit = kisit is null ? [.. _miadiYaklasanUrunler] : [.. kisit.Intersect(_miadiYaklasanUrunler)];
-        }
-        _gorunum.SatirlariGoster(Filtrele(_tumSatirlar, _arama, _tur, kisit), _tumSatirlar.Count);
+            StokFiltresi.MiadiYaklasan => _tumSatirlar.Where(MiadiYaklasanMi),
+            StokFiltresi.Kritik => _tumSatirlar.Where(s => s.Durum == StokDurumu.KritikAltinda),
+            StokFiltresi.Tukenen => _tumSatirlar.Where(s => s.Durum == StokDurumu.Tukendi),
+            _ => null
+        };
+        var kisitKumesi = kisit?.Select(s => s.Id).ToHashSet();
+        _gorunum.FiltreSayilariniGoster(
+            _tumSatirlar.Count,
+            _tumSatirlar.Count(MiadiYaklasanMi),
+            _tumSatirlar.Count(s => s.Durum == StokDurumu.KritikAltinda),
+            _tumSatirlar.Count(s => s.Durum == StokDurumu.Tukendi));
+        var stokDegeri = _tumSatirlar.Sum(s => s.ToplamStok * s.SatisFiyati);
+        _gorunum.SatirlariGoster(Filtrele(_tumSatirlar, _arama, _tur, kisitKumesi), _tumSatirlar.Count, stokDegeri);
     }
 
-    private static UrunSatiri SatirOlustur(Urun urun, IReadOnlyDictionary<Guid, int> miktarlar)
+    private static bool MiadiYaklasanMi(UrunSatiri satir) => satir.MiadiYaklasiyor;
+
+    private static UrunSatiri SatirOlustur(
+        Urun urun,
+        IReadOnlyDictionary<Guid, int> miktarlar,
+        IReadOnlyDictionary<Guid, DateOnly> enYakinMiadlar,
+        DateOnly bugun)
     {
         var toplam = miktarlar.TryGetValue(urun.Id, out var miktar) ? miktar : 0;
+        DateOnly? miad = enYakinMiadlar.TryGetValue(urun.Id, out var tarih) && toplam > 0 ? tarih : null;
+        var miadiYaklasiyor = miad is { } m && m.DayNumber - bugun.DayNumber <= PartiSatiri.YaklasanGunSayisi;
         return new UrunSatiri(
             urun.Id,
             urun.Ad,
+            urun is Ilac ilac ? ilac.EtkenMadde : urun.TurAdi,
             urun.Barkod.Deger,
             urun is Ilac ? IlacTuru : IlacDisiTuru,
             urun.SatisFiyati,
             urun.KdvOrani,
             toplam,
             urun.KritikStokSeviyesi,
-            UrunSatiri.DurumBelirle(toplam, urun.KritikStokSeviyesi));
+            miad,
+            miadiYaklasiyor,
+            UrunSatiri.DurumBelirle(toplam, urun.KritikStokSeviyesi, miadiYaklasiyor));
     }
 }

@@ -1,3 +1,4 @@
+using System.Drawing.Drawing2D;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.UI.Ekranlar.UrunKarti;
@@ -6,7 +7,7 @@ using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ekranlar.StokVeUrunler;
 
-public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, IEkranKisayollari
+public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, IEkranKisayollari, IAltEkranIsteyen
 {
     private readonly TemaYoneticisi? _tema;
     private readonly CancellationTokenSource _iptal = new();
@@ -25,9 +26,12 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;
-            AnaDugmeBicimi.Uygula(yeniUrunDugmesi, _tema.Etkin);
+            RenkleriUygula();
         }
+        PartiPaneliniTemizle();
     }
+
+    public event EventHandler<AltEkranTuru>? AltEkranIstendi;
 
     public void SunucuBagla(StokVeUrunlerSunucusu sunucu)
     {
@@ -74,6 +78,50 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         urunKartiDugmesi.ToolTip = ipucu;
     }
 
+    public void AltEkranDugmeleriniAyarla(bool sayimVar, bool fiyatOnayiVar)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        sayimDugmesi.Visible = sayimVar;
+        bilgiSeridi.Visible = fiyatOnayiVar;
+    }
+
+    public void FiltreSec(StokFiltresi filtre)
+    {
+        var cip = filtre switch
+        {
+            StokFiltresi.MiadiYaklasan => miatCipi,
+            StokFiltresi.Kritik => kritikCipi,
+            StokFiltresi.Tukenen => tukenenCipi,
+            _ => tumuCipi
+        };
+        cip.Checked = true;
+    }
+
+    public void FiltreSayilariniGoster(int tumu, int miadiYaklasan, int kritik, int tukenen)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        tumuCipi.Text = $"Tümü  {tumu}";
+        miatCipi.Text = $"Miadı 60 gün içinde  {miadiYaklasan}";
+        kritikCipi.Text = $"Kritik seviyede  {kritik}";
+        tukenenCipi.Text = $"Tükenenler  {tukenen}";
+    }
+
+    public void UrunBilgisiniGoster(UrunSatiri urun)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        kartAdiEtiketi.Text = urun.Ad;
+        kartBarkodEtiketi.Text = $"Barkod {urun.Barkod}";
+    }
+
     public void BilgiGoster(string mesaj)
     {
         if (IsDisposed)
@@ -100,7 +148,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         }
     }
 
-    public void SatirlariGoster(IReadOnlyList<UrunSatiri> satirlar, int toplamUrunSayisi)
+    public void SatirlariGoster(IReadOnlyList<UrunSatiri> satirlar, int toplamUrunSayisi, decimal stokDegeri)
     {
         if (IsDisposed)
         {
@@ -109,8 +157,8 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         urunTablosu.DataSource = satirlar;
         ozetEtiketi.Appearance.ForeColor = Color.Empty;
         ozetEtiketi.Text = satirlar.Count == toplamUrunSayisi
-            ? $"{toplamUrunSayisi} ürün"
-            : $"{toplamUrunSayisi} üründen {satirlar.Count} tanesi gösteriliyor";
+            ? $"{toplamUrunSayisi} ürün, stok değeri {stokDegeri.ToString("C0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))}."
+            : $"{toplamUrunSayisi} üründen {satirlar.Count} tanesi gösteriliyor.";
         _ = SeciliUrunuBildirAsync();
     }
 
@@ -120,9 +168,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         {
             return;
         }
-        partiBasligi.Text = partiler.Count == 0
-            ? $"{urunAdi}: stokta parti yok"
-            : $"{urunAdi}: {partiler.Count} parti";
+        partiBasligi.Text = partiler.Count == 0 ? "Raftaki kutular: stokta parti yok" : "Raftaki kutular";
         partiTablosu.DataSource = partiler;
     }
 
@@ -132,7 +178,9 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         {
             return;
         }
-        partiBasligi.Text = "Partilerini görmek için listeden bir ürün seçin";
+        partiBasligi.Text = "Raftaki kutular";
+        kartAdiEtiketi.Text = "Listeden bir ürün seçin";
+        kartBarkodEtiketi.Text = string.Empty;
         partiTablosu.DataSource = null;
     }
 
@@ -193,10 +241,23 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
     {
         urunGorunumu.RefreshData();
         partiGorunumu.RefreshData();
-        if (_tema is not null)
+        RenkleriUygula();
+    }
+
+    private void RenkleriUygula()
+    {
+        if (_tema is null)
         {
-            AnaDugmeBicimi.Uygula(yeniUrunDugmesi, _tema.Etkin);
+            return;
         }
+        AnaDugmeBicimi.Uygula(yeniUrunDugmesi, _tema.Etkin);
+        var bilgi = _tema.DurumRenginiGetir(DurumRengi.Bilgi);
+        bilgiSeridi.Appearance.BackColor = bilgi.Zemin;
+        bilgiSeridi.Appearance.Options.UseBackColor = true;
+        bilgiEtiketi.Appearance.ForeColor = bilgi.Yazi;
+        bilgiEtiketi.Appearance.Options.UseForeColor = true;
+        kartBarkodEtiketi.Appearance.ForeColor = _tema.Etkin.IkincilMetin;
+        kartBarkodEtiketi.Appearance.Options.UseForeColor = true;
     }
 
     private async void YeniUrunDugmesiTiklandi(object? gonderen, EventArgs e)
@@ -248,9 +309,22 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         _sunucu?.TurDegistir(tur);
     }
 
-    private void KritikFiltresiDegisti(object? gonderen, EventArgs e) => _sunucu?.KritikFiltresiniDegistir(kritikKutusu.Checked);
+    private void FiltreCipiDegisti(object? gonderen, EventArgs e)
+    {
+        if (gonderen is not DevExpress.XtraEditors.CheckButton cip || !cip.Checked)
+        {
+            return;
+        }
+        var filtre = cip == miatCipi ? StokFiltresi.MiadiYaklasan
+            : cip == kritikCipi ? StokFiltresi.Kritik
+            : cip == tukenenCipi ? StokFiltresi.Tukenen
+            : StokFiltresi.Tumu;
+        _sunucu?.FiltreDegistir(filtre);
+    }
 
-    private void MiadiYaklasanFiltresiDegisti(object? gonderen, EventArgs e) => _sunucu?.MiadiYaklasanFiltresiniDegistir(miatKutusu.Checked);
+    private void SayimDugmesiTiklandi(object? gonderen, EventArgs e) => AltEkranIstendi?.Invoke(this, AltEkranTuru.StokSayimi);
+
+    private void FiyatGozdenGecirTiklandi(object? gonderen, EventArgs e) => AltEkranIstendi?.Invoke(this, AltEkranTuru.FiyatOnayi);
 
     private async void SeciliSatirDegisti(object? gonderen, FocusedRowChangedEventArgs e) => await SeciliUrunuBildirAsync();
 
@@ -285,20 +359,71 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
 
     private void SatirHucresiBoyaniyor(object? gonderen, RowCellStyleEventArgs e)
     {
-        if (_tema is null || e.Column != sutunDurum || urunGorunumu.GetRow(e.RowHandle) is not UrunSatiri satir)
+        if (_tema is null || urunGorunumu.GetRow(e.RowHandle) is not UrunSatiri satir)
         {
             return;
         }
-        var renk = satir.Durum switch
+        if (e.Column == sutunToplamStok && satir.Durum is StokDurumu.Tukendi or StokDurumu.KritikAltinda)
         {
-            StokDurumu.Tukendi => DurumRengi.Risk,
-            StokDurumu.KritikAltinda => DurumRengi.Uyari,
-            _ => DurumRengi.Uygun
-        };
-        var cift = _tema.DurumRenginiGetir(renk);
-        e.Appearance.BackColor = cift.Zemin;
-        e.Appearance.ForeColor = cift.Yazi;
-        e.Appearance.Options.UseBackColor = true;
-        e.Appearance.Options.UseForeColor = true;
+            e.Appearance.ForeColor = _tema.DurumRenginiGetir(DurumRengi.Risk).Yazi;
+            e.Appearance.FontStyleDelta = FontStyle.Bold;
+        }
+        else if (e.Column == sutunEnYakinMiad && satir.MiadiYaklasiyor)
+        {
+            e.Appearance.ForeColor = _tema.DurumRenginiGetir(DurumRengi.Uyari).Yazi;
+            e.Appearance.FontStyleDelta = FontStyle.Bold;
+        }
+    }
+
+    private void SatirHucresiCiziliyor(object? gonderen, RowCellCustomDrawEventArgs e)
+    {
+        if (_tema is null || urunGorunumu.GetRow(e.RowHandle) is not UrunSatiri satir)
+        {
+            return;
+        }
+        var palet = _tema.Etkin;
+        var bayrak = TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
+        if (e.Column == sutunAd)
+        {
+            e.Appearance.FillRectangle(e.Cache, e.Bounds);
+            using var kalin = new Font(e.Appearance.Font, FontStyle.Bold);
+            using var kucuk = new Font(e.Appearance.Font.FontFamily, e.Appearance.Font.Size * 0.9f, FontStyle.Regular);
+            var yarim = e.Bounds.Height / 2;
+            var ust = new Rectangle(e.Bounds.X + 10, e.Bounds.Y + 4, e.Bounds.Width - 16, yarim - 2);
+            var alt = new Rectangle(e.Bounds.X + 10, e.Bounds.Y + yarim, e.Bounds.Width - 16, yarim - 4);
+            TextRenderer.DrawText(e.Graphics, satir.Ad, kalin, ust, palet.Baslik, bayrak | TextFormatFlags.Bottom);
+            TextRenderer.DrawText(e.Graphics, satir.Aciklama, kucuk, alt, palet.IkincilMetin, bayrak | TextFormatFlags.Top);
+            e.Handled = true;
+        }
+        else if (e.Column == sutunDurum)
+        {
+            e.Appearance.FillRectangle(e.Cache, e.Bounds);
+            if (satir.Durum == StokDurumu.Normal)
+            {
+                TextRenderer.DrawText(e.Graphics, satir.DurumMetni, e.Appearance.Font, new Rectangle(e.Bounds.X + 8, e.Bounds.Y, e.Bounds.Width - 8, e.Bounds.Height), palet.IkincilMetin, bayrak);
+                e.Handled = true;
+                return;
+            }
+            var renk = satir.Durum == StokDurumu.MiadiYaklasiyor ? DurumRengi.Uyari : DurumRengi.Risk;
+            var cift = _tema.DurumRenginiGetir(renk);
+            using var rozetFontu = new Font(e.Appearance.Font.FontFamily, e.Appearance.Font.Size * 0.9f, FontStyle.Bold);
+            var olcu = TextRenderer.MeasureText(e.Graphics, satir.DurumMetni, rozetFontu, Size.Empty, TextFormatFlags.NoPadding);
+            var yukseklik = olcu.Height + 8;
+            var rozet = new Rectangle(e.Bounds.X + 8, e.Bounds.Y + (e.Bounds.Height - yukseklik) / 2, Math.Min(e.Bounds.Width - 12, olcu.Width + 20), yukseklik);
+            var onceki = e.Graphics.SmoothingMode;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var yol = new GraphicsPath())
+            using (var firca = new SolidBrush(cift.Zemin))
+            {
+                var cap = rozet.Height;
+                yol.AddArc(rozet.X, rozet.Y, cap, cap, 90, 180);
+                yol.AddArc(rozet.Right - cap, rozet.Y, cap, cap, 270, 180);
+                yol.CloseFigure();
+                e.Graphics.FillPath(firca, yol);
+            }
+            e.Graphics.SmoothingMode = onceki;
+            TextRenderer.DrawText(e.Graphics, satir.DurumMetni, rozetFontu, rozet, cift.Yazi, bayrak | TextFormatFlags.HorizontalCenter);
+            e.Handled = true;
+        }
     }
 }
