@@ -151,6 +151,7 @@ public sealed class KullaniciYonetimServisi : IKullaniciYonetimServisi
         }
 
         kullanici.Aktiflestir();
+        kullanici.KilidiAc();
         await _kullanicilar.GuncelleAsync(kullanici, iptal);
         await _kullanicilar.KaydetAsync(iptal);
         await _denetim.KaydetAsync(DenetimIslemi.KullaniciAktiflestirildi, $"{kullanici.AdSoyad} ({kullanici.KullaniciAdi}) yeniden aktifleştirildi.", iptal);
@@ -178,13 +179,14 @@ public sealed class KullaniciYonetimServisi : IKullaniciYonetimServisi
 
         var parolaOzeti = await Task.Run(() => _ozetleyici.Ozetle(yeniParola), iptal);
         kullanici.ParolaDegistir(parolaOzeti);
+        kullanici.KilidiAc();
         await _kullanicilar.GuncelleAsync(kullanici, iptal);
         await _kullanicilar.KaydetAsync(iptal);
         await _denetim.KaydetAsync(DenetimIslemi.ParolaSifirlandi, $"{kullanici.AdSoyad} ({kullanici.KullaniciAdi}) kullanıcısının parolası sıfırlandı.", iptal);
 
         return KullaniciIslemSonucu.Basariyla(
             kullanici.Id,
-            $"{kullanici.AdSoyad} için geçici parola kaydedildi. Parolayı kendisine söyleyin; girişten sonra Parola değiştir ile kendi parolasını belirlemesini isteyin.");
+            $"{kullanici.AdSoyad} için geçici parola kaydedildi; hesap kilitliyse kilidi de açıldı. Parolayı kendisine söyleyin; girişten sonra Parola değiştir ile kendi parolasını belirlemesini isteyin.");
     }
 
     private async Task<bool> SonAktifEczaciMi(Kullanici kullanici, CancellationToken iptal)

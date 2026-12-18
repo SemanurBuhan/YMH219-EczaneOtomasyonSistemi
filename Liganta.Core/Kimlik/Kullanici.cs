@@ -12,6 +12,12 @@ public class Kullanici
 
     public const int ParolaOzetiEnFazlaUzunluk = 200;
 
+    public const int EnFazlaHataliGiris = 5;
+
+    public const int KilitDakikasi = 5;
+
+    public static TimeSpan KilitSuresi { get; } = TimeSpan.FromMinutes(KilitDakikasi);
+
     public Guid Id { get; private set; }
 
     public string KullaniciAdi { get; private set; }
@@ -27,6 +33,10 @@ public class Kullanici
     public DateTime OlusturmaTarihi { get; private set; }
 
     public DateTime? SonGirisTarihi { get; private set; }
+
+    public int HataliGirisSayisi { get; private set; }
+
+    public DateTime? KilitBitisZamani { get; private set; }
 
     public string RolAdi => RolYetkileri.RolAdi(Rol);
 
@@ -66,8 +76,54 @@ public class Kullanici
         {
             throw new InvalidOperationException($"{KullaniciAdi} kullanıcısı pasif; giriş kaydedilemez.");
         }
+        if (KilitliMi(girisZamani))
+        {
+            throw new InvalidOperationException($"{KullaniciAdi} kullanıcısı {KilitBitisZamani:HH:mm} saatine kadar kilitli; giriş kaydedilemez.");
+        }
         SonGirisTarihi = girisZamani;
+        KilidiAc();
     }
+
+    public bool KilitliMi(DateTime simdi) => KilitBitisZamani is { } bitis && bitis > simdi;
+
+    public TimeSpan KalanKilitSuresi(DateTime simdi) =>
+        KilitBitisZamani is { } bitis && bitis > simdi ? bitis - simdi : TimeSpan.Zero;
+
+    public int KalanDenemeHakki(DateTime simdi)
+    {
+        if (KilitliMi(simdi))
+        {
+            return 0;
+        }
+        return KilitSuresiDolduMu(simdi) ? EnFazlaHataliGiris : Math.Max(0, EnFazlaHataliGiris - HataliGirisSayisi);
+    }
+
+    public bool HataliGirisKaydet(DateTime simdi)
+    {
+        if (KilitliMi(simdi))
+        {
+            return false;
+        }
+        if (KilitSuresiDolduMu(simdi))
+        {
+            KilidiAc();
+        }
+        HataliGirisSayisi++;
+        if (HataliGirisSayisi < EnFazlaHataliGiris)
+        {
+            return false;
+        }
+        KilitBitisZamani = simdi + KilitSuresi;
+        return true;
+    }
+
+    public void KilidiAc()
+    {
+        HataliGirisSayisi = 0;
+        KilitBitisZamani = null;
+    }
+
+    private bool KilitSuresiDolduMu(DateTime simdi) => KilitBitisZamani is { } bitis && bitis <= simdi;
 
     public override string ToString() => $"{AdSoyad} ({KullaniciAdi}, {RolAdi})";
 
