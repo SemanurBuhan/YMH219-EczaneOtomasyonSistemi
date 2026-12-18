@@ -58,6 +58,7 @@ partial class AnaPencere
         menu.TabIndex = 2;
         menu.OgeTiklandi += MenuOgesiTiklandi;
         menu.OturumuKapatTiklandi += OturumuKapatTiklandi;
+        menu.KullaniciTiklandi += KullaniciTiklandi;
         AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
         AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
         ClientSize = new System.Drawing.Size(1280, 800);

@@ -1,5 +1,7 @@
+using DevExpress.XtraEditors;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Kimlik;
+using Liganta.UI.Ekranlar.Ayarlar;
 using Liganta.UI.Ekranlar.SiparisVeAlim;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Kaynaklar;
@@ -119,11 +121,33 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
 
     public bool OturumKapatildi { get; private set; }
 
-    private void OturumuKapatTiklandi(object? gonderen, EventArgs e)
+    private async void OturumuKapatTiklandi(object? gonderen, EventArgs e)
     {
-        _hizmetler?.GetService<OturumYoneticisi>()?.Kapat();
+        if (_hizmetler is not null)
+        {
+            await using var kapsam = _hizmetler.CreateAsyncScope();
+            await kapsam.ServiceProvider.GetRequiredService<IHesapServisi>().OturumuKapatAsync();
+        }
         OturumKapatildi = true;
         Close();
+    }
+
+    private void KullaniciTiklandi(object? gonderen, EventArgs e)
+    {
+        if (_hizmetler is null)
+        {
+            return;
+        }
+        using var kapsam = _hizmetler.CreateScope();
+        var hizmetler = kapsam.ServiceProvider;
+        var pencereler = new KullaniciPencereleri(
+            hizmetler.GetRequiredService<TemaYoneticisi>(),
+            hizmetler.GetRequiredService<IKullaniciYonetimServisi>(),
+            hizmetler.GetRequiredService<IHesapServisi>());
+        if (pencereler.KendiParolamiDegistirGoster(this))
+        {
+            XtraMessageBox.Show(this, "Parolanız değiştirildi. Bir sonraki girişte yeni parolayı kullanın.", "Liganta", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
     }
 
     public void EkraniAc(EkranKaydi ekran) => IcerigiGoster(ekran, ekran.Fabrika);

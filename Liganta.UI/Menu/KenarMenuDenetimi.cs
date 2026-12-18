@@ -19,6 +19,7 @@ public sealed class KenarMenuDenetimi : Control
     private KenarMenuOgesi? _secili;
     private KenarMenuOgesi? _ustunde;
     private bool _cikisUstunde;
+    private bool _kullaniciUstunde;
     private string _markaAdi = "Liganta";
     private string _markaAciklamasi = string.Empty;
     private string _kullaniciAdi = string.Empty;
@@ -41,6 +42,8 @@ public sealed class KenarMenuDenetimi : Control
     public event EventHandler<KenarMenuOgesi>? OgeTiklandi;
 
     public event EventHandler? OturumuKapatTiklandi;
+
+    public event EventHandler? KullaniciTiklandi;
 
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public KenarMenuOgesi? SeciliOge
@@ -329,18 +332,23 @@ public sealed class KenarMenuDenetimi : Control
         return yol;
     }
 
+    private static Rectangle KullaniciAlani(Yerlesim yerlesim) =>
+        new(yerlesim.Avatar.Left, yerlesim.Avatar.Top, Math.Max(0, yerlesim.Cikis.Left - yerlesim.Avatar.Left), yerlesim.Avatar.Height);
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
         var yerlesim = YerlesimiHesapla();
         var yeniOge = yerlesim.Satirlar.FirstOrDefault(s => s.Oge is not null && s.Alan.Contains(e.Location))?.Oge;
         var cikis = yerlesim.Cikis.Contains(e.Location);
-        if (!ReferenceEquals(yeniOge, _ustunde) || cikis != _cikisUstunde)
+        var kullanici = KullaniciAlani(yerlesim).Contains(e.Location);
+        if (!ReferenceEquals(yeniOge, _ustunde) || cikis != _cikisUstunde || kullanici != _kullaniciUstunde)
         {
             _ustunde = yeniOge;
             _cikisUstunde = cikis;
-            Cursor = yeniOge is not null || cikis ? Cursors.Hand : Cursors.Default;
-            _ipucu.SetToolTip(this, cikis ? "Oturumu kapat" : string.Empty);
+            _kullaniciUstunde = kullanici;
+            Cursor = yeniOge is not null || cikis || kullanici ? Cursors.Hand : Cursors.Default;
+            _ipucu.SetToolTip(this, cikis ? "Oturumu kapat" : kullanici ? "Parolamı değiştir" : string.Empty);
             Invalidate();
         }
     }
@@ -348,10 +356,11 @@ public sealed class KenarMenuDenetimi : Control
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
-        if (_ustunde is not null || _cikisUstunde)
+        if (_ustunde is not null || _cikisUstunde || _kullaniciUstunde)
         {
             _ustunde = null;
             _cikisUstunde = false;
+            _kullaniciUstunde = false;
             Invalidate();
         }
     }
@@ -367,6 +376,11 @@ public sealed class KenarMenuDenetimi : Control
         if (yerlesim.Cikis.Contains(e.Location))
         {
             OturumuKapatTiklandi?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+        if (KullaniciAlani(yerlesim).Contains(e.Location))
+        {
+            KullaniciTiklandi?.Invoke(this, EventArgs.Empty);
             return;
         }
         if (yerlesim.Satirlar.FirstOrDefault(s => s.Oge is not null && s.Alan.Contains(e.Location))?.Oge is { } oge)
