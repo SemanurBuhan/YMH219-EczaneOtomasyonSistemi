@@ -2,14 +2,13 @@ using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Kimlik;
+using Liganta.Core.Urunler;
 
 namespace Liganta.Core.Fiyatlar;
 
 public sealed class FiyatListesiServisi : IFiyatListesiServisi
 {
     private static readonly StringComparer AdKarsilastirici = StringComparer.Create(CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
-
-    private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
     private readonly IUrunRepository _urunler;
     private readonly IYetkiDenetleyici _yetki;
@@ -106,7 +105,7 @@ public sealed class FiyatListesiServisi : IFiyatListesiServisi
     {
         var ozet = $"{uygulananlar.Count} ürünün fiyatı güncellendi, {atlananSayisi} ürün atlandı.";
         var ayrinti = string.Join("; ", uygulananlar.Select(d =>
-            $"{d.UrunAdi}: {d.EskiFiyat.ToString("N2", Turkce)} → {d.YeniFiyat.ToString("N2", Turkce)}"));
+            $"{d.UrunAdi}: {Para.Metin(d.EskiFiyat)} → {Para.Metin(d.YeniFiyat)}"));
         return $"{ozet} {ayrinti}";
     }
 }

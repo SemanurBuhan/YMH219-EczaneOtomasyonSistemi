@@ -292,7 +292,7 @@ partial class StokSayimiEkrani
         sutunTutarFarki.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunTutarFarki.AppearanceHeader.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunTutarFarki.Caption = "Tutar farkı";
-        sutunTutarFarki.DisplayFormat.FormatString = "+#,##0.00 ₺;-#,##0.00 ₺;0.00 ₺";
+        sutunTutarFarki.DisplayFormat.FormatString = Liganta.Core.Urunler.Para.IsaretliSutunBicimi;
         sutunTutarFarki.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
         sutunTutarFarki.FieldName = "TutarFarki";
         sutunTutarFarki.Name = "sutunTutarFarki";

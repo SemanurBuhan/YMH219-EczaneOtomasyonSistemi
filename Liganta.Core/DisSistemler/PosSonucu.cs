@@ -1,3 +1,4 @@
+using Liganta.Core.Urunler;
 namespace Liganta.Core.DisSistemler;
 
 public sealed record PosSonucu(PosSonucTuru Tur, string Mesaj, string? OnayKodu = null)
@@ -5,7 +6,7 @@ public sealed record PosSonucu(PosSonucTuru Tur, string Mesaj, string? OnayKodu 
     public bool OnaylandiMi => Tur == PosSonucTuru.Onaylandi;
 
     public static PosSonucu Onaylandi(string onayKodu, decimal tutar) =>
-        new(PosSonucTuru.Onaylandi, $"Kartla {tutar:N2} TL ödeme onaylandı. Onay kodu: {onayKodu}.", onayKodu);
+        new(PosSonucTuru.Onaylandi, $"Kartla {Para.Metin(tutar)} ödeme onaylandı. Onay kodu: {onayKodu}.", onayKodu);
 
     public static PosSonucu Reddedildi(string neden) =>
         new(PosSonucTuru.Reddedildi, $"Kart reddedildi: {neden}. Müşteriden başka bir kart isteyin ya da nakit alın.");

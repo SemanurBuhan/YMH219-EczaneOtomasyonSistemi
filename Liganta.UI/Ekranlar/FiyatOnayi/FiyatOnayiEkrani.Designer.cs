@@ -224,7 +224,7 @@ partial class FiyatOnayiEkrani
         sutunEskiFiyat.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunEskiFiyat.AppearanceHeader.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunEskiFiyat.Caption = "Eski fiyat";
-        sutunEskiFiyat.DisplayFormat.FormatString = "#,##0.00 ₺";
+        sutunEskiFiyat.DisplayFormat.FormatString = Liganta.Core.Urunler.Para.SutunBicimi;
         sutunEskiFiyat.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
         sutunEskiFiyat.FieldName = "EskiFiyat";
         sutunEskiFiyat.Name = "sutunEskiFiyat";
@@ -235,7 +235,7 @@ partial class FiyatOnayiEkrani
         sutunYeniFiyat.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunYeniFiyat.AppearanceHeader.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunYeniFiyat.Caption = "Yeni fiyat";
-        sutunYeniFiyat.DisplayFormat.FormatString = "#,##0.00 ₺";
+        sutunYeniFiyat.DisplayFormat.FormatString = Liganta.Core.Urunler.Para.SutunBicimi;
         sutunYeniFiyat.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
         sutunYeniFiyat.FieldName = "YeniFiyat";
         sutunYeniFiyat.Name = "sutunYeniFiyat";
@@ -246,7 +246,7 @@ partial class FiyatOnayiEkrani
         sutunFark.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunFark.AppearanceHeader.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunFark.Caption = "Fark";
-        sutunFark.DisplayFormat.FormatString = "+#,##0.00 ₺;-#,##0.00 ₺;0.00 ₺";
+        sutunFark.DisplayFormat.FormatString = Liganta.Core.Urunler.Para.IsaretliSutunBicimi;
         sutunFark.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
         sutunFark.FieldName = "Fark";
         sutunFark.Name = "sutunFark";
@@ -342,7 +342,7 @@ partial class FiyatOnayiEkrani
         sutunBulunamayanFiyat.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunBulunamayanFiyat.AppearanceHeader.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunBulunamayanFiyat.Caption = "Listedeki fiyat";
-        sutunBulunamayanFiyat.DisplayFormat.FormatString = "#,##0.00 ₺";
+        sutunBulunamayanFiyat.DisplayFormat.FormatString = Liganta.Core.Urunler.Para.SutunBicimi;
         sutunBulunamayanFiyat.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
         sutunBulunamayanFiyat.FieldName = "ListedekiFiyat";
         sutunBulunamayanFiyat.Name = "sutunBulunamayanFiyat";

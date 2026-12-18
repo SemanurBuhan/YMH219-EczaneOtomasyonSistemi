@@ -1,3 +1,4 @@
+using Liganta.Core.Urunler;
 namespace Liganta.Core.Satislar;
 
 public class SatisKalemi
@@ -87,7 +88,7 @@ public class SatisKalemi
         Miktar = MiktarDogrula(yeniMiktar);
     }
 
-    public override string ToString() => $"{UrunAdi} x{Miktar} = {Tutar:N2}";
+    public override string ToString() => $"{UrunAdi} x{Miktar} = {Para.Metin(Tutar)}";
 
     private static int MiktarDogrula(int miktar)
     {

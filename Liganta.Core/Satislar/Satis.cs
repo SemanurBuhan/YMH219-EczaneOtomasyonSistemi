@@ -1,3 +1,4 @@
+using Liganta.Core.Urunler;
 namespace Liganta.Core.Satislar;
 
 public class Satis
@@ -129,7 +130,7 @@ public class Satis
         }
         if (decimal.Round(tutar, 2, MidpointRounding.AwayFromZero) > KalanTutar)
         {
-            throw new SatisHatasi($"Ödeme kalan tutardan ({KalanTutar:N2} TL) fazla. Nakitte para üstünü verin ve ödeme olarak kalan tutarı girin.");
+            throw new SatisHatasi($"Ödeme kalan tutardan ({Para.Metin(KalanTutar)}) fazla. Nakitte para üstünü verin ve ödeme olarak kalan tutarı girin.");
         }
         if (tip == OdemeTipi.Veresiye && HastaId is null)
         {
@@ -165,7 +166,7 @@ public class Satis
         }
         if (!TamamenOdendiMi)
         {
-            throw new SatisHatasi($"Ödemesi tamamlanmadı. Kalan {KalanTutar:N2} TL için ödeme alın.");
+            throw new SatisHatasi($"Ödemesi tamamlanmadı. Kalan {Para.Metin(KalanTutar)} için ödeme alın.");
         }
     }
 
@@ -182,7 +183,7 @@ public class Satis
 
     public static decimal ParaUstu(decimal verilen, decimal odenecek) => Math.Max(0, verilen - odenecek);
 
-    public override string ToString() => $"{SatisNo} ({Durum}, {Toplam:N2})";
+    public override string ToString() => $"{SatisNo} ({Durum}, {Para.Metin(Toplam)})";
 
     private void ToplamiGuncelle() => Toplam = _kalemler.Sum(k => k.Tutar);
 

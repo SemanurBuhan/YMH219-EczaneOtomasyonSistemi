@@ -1,7 +1,7 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
-using Liganta.Core.Isler;
 using Liganta.Core.Denetim;
+using Liganta.Core.Isler;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok.Hatalar;
 using Liganta.Core.Stok;
@@ -147,7 +147,7 @@ public sealed class StokSayimServisi : IStokSayimServisi
     private static string SayimAciklamasi(StokSayimi sayim, SayimUygulamaSonucu sonuc) =>
         $"{TurkiyeSaati.Yerel(sayim.BaslamaZamani).ToString("dd.MM.yyyy HH:mm", Turkce)} tarihli sayım: {sayim.Satirlar.Count} parti listelendi, "
         + $"{sonuc.DuzeltilenPartiSayisi} parti düzeltildi, fazla {sonuc.ToplamFazla} adet, eksik {sonuc.ToplamEksik} adet, "
-        + $"tutar farkı {sonuc.TutarFarki.ToString("N2", Turkce)} TL, sayılmayan {sonuc.SayilmayanSatirSayisi} parti.";
+        + $"tutar farkı {Para.IsaretliMetin(sonuc.TutarFarki)}, sayılmayan {sonuc.SayilmayanSatirSayisi} parti.";
 
     private async Task<IReadOnlyList<Urun>> SayilacakUrunleriGetirAsync(IEnumerable<Guid>? urunIdler, CancellationToken iptal)
     {

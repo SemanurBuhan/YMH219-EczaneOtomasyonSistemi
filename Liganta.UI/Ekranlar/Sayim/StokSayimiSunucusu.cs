@@ -288,7 +288,7 @@ public sealed class StokSayimiSunucusu
         }
     }
 
-    public static string TutarMetni(decimal tutar) => tutar.ToString("+#,##0.00 ₺;-#,##0.00 ₺;0.00 ₺", Turkce);
+    public static string TutarMetni(decimal tutar) => Para.IsaretliMetin(tutar);
 
     public static string SonucMetniOlustur(SayimUygulamaSonucu sonuc)
     {

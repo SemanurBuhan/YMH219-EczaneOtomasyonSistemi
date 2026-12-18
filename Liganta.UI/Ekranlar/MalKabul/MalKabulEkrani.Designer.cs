@@ -270,7 +270,7 @@ partial class MalKabulEkrani
         sutunAlisFiyati.Width = 110;
         sutunAlisFiyati.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunAlisFiyati.AppearanceHeader.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
-        sutunAlisFiyati.DisplayFormat.FormatString = "#,##0.00 ₺";
+        sutunAlisFiyati.DisplayFormat.FormatString = Liganta.Core.Urunler.Para.SutunBicimi;
         sutunAlisFiyati.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
         sutunAciklama.Caption = "Açıklama";
         sutunAciklama.FieldName = "Aciklama";

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Dogrulama;
@@ -15,8 +14,6 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
     public const string UrunBulunamadiMesaji = "Ürün bulunamadı. Liste değişmiş olabilir; ürünü yeniden arayıp kartını açın.";
 
     public const string BaskasiDegistirdiMesaji = "Bu kartı siz açtıktan sonra başka biri değiştirdi; değişikliğiniz kaydedilmedi. Kartı kapatıp yeniden açın, son hâlini görüp tekrar düzenleyin.";
-
-    private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
     private readonly IUrunRepository _urunler;
     private readonly IYetkiDenetleyici _yetki;
@@ -88,7 +85,7 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
 
         await _urunler.EkleAsync(urun, iptal);
         await _urunler.KaydetAsync(iptal);
-        await _denetim.KaydetAsync(DenetimIslemi.UrunEklendi, $"{urun.TurAdi}: {urun}, satış fiyatı {urun.SatisFiyati.ToString("N2", Turkce)} TL.", iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.UrunEklendi, $"{urun.TurAdi}: {urun}, satış fiyatı {Para.Metin(urun.SatisFiyati)}.", iptal);
         return UrunKartiKayitSonucu.Kaydedildi(urun.Id);
     }
 
@@ -124,7 +121,7 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
         await _urunler.KaydetAsync(iptal);
         var fiyatNotu = eskiFiyat == urun.SatisFiyati
             ? string.Empty
-            : $" Satış fiyatı {eskiFiyat.ToString("N2", Turkce)} → {urun.SatisFiyati.ToString("N2", Turkce)} TL.";
+            : $" Satış fiyatı {Para.Metin(eskiFiyat)} → {Para.Metin(urun.SatisFiyati)}.";
         await _denetim.KaydetAsync(DenetimIslemi.UrunGuncellendi, $"{urun.TurAdi}: {urun} kartı güncellendi.{fiyatNotu}", iptal);
         return UrunKartiKayitSonucu.Kaydedildi(urun.Id);
     }

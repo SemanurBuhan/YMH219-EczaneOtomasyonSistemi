@@ -1,5 +1,5 @@
-using System.Globalization;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
 
 namespace Liganta.Core.AnaSayfa;
@@ -11,8 +11,6 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
     public const int AcilMiadGunu = 15;
 
     public const string ListeyiAcMetni = "Listeyi aç";
-
-    private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
     private readonly IStokServisi _stok;
     private readonly IUrunRepository _urunler;
@@ -84,7 +82,7 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
             onem,
             kutuSayisi,
             $"{kutuSayisi} kutunun miadı {MiadGunu} gün içinde doluyor",
-            $"Toplam satış değeri {toplamDeger.ToString("C2", Turkce)}. En yakını {enYakin.UrunAdi}, {kalanMetni}. Satışta önce bu kutular düşülür.",
+            $"Toplam satış değeri {Para.Metin(toplamDeger)}. En yakını {enYakin.UrunAdi}, {kalanMetni}. Satışta önce bu kutular düşülür.",
             ListeyiAcMetni);
     }
 

@@ -195,11 +195,11 @@ public sealed class SatisServisi : ISatisServisi
 
         if (!satis.TamamenOdendiMi)
         {
-            return OdemeSonucu.Alindi(odeme, satis.KalanTutar, false, $"{odeme.OdemeTipiAdi} {odeme.Tutar:N2} TL alındı. Kalan {satis.KalanTutar:N2} TL için ödeme alın.");
+            return OdemeSonucu.Alindi(odeme, satis.KalanTutar, false, $"{odeme.OdemeTipiAdi} {Para.Metin(odeme.Tutar)} alındı. Kalan {Para.Metin(satis.KalanTutar)} için ödeme alın.");
         }
 
         await TamamlaIcAsync(satis, iptal);
-        return OdemeSonucu.Alindi(odeme, 0, true, $"{odeme.OdemeTipiAdi} {odeme.Tutar:N2} TL alındı. {satis.SatisNo} numaralı satış tamamlandı, stoktan düşüldü.");
+        return OdemeSonucu.Alindi(odeme, 0, true, $"{odeme.OdemeTipiAdi} {Para.Metin(odeme.Tutar)} alındı. {satis.SatisNo} numaralı satış tamamlandı, stoktan düşüldü.");
     }
 
     public async Task<Satis> TamamlaAsync(Guid satisId, CancellationToken iptal = default)
@@ -217,7 +217,7 @@ public sealed class SatisServisi : ISatisServisi
         satis.IptalEt(Simdi);
         await _satislar.GuncelleAsync(satis, iptal);
         await _satislar.KaydetAsync(iptal);
-        await _denetim.KaydetAsync(DenetimIslemi.SatisIptalEdildi, $"{satis.SatisNo} iptal edildi ({satis.Toplam:N2} TL, {satis.Kalemler.Count} satır).", iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.SatisIptalEdildi, $"{satis.SatisNo} iptal edildi ({Para.Metin(satis.Toplam)}, {satis.Kalemler.Count} satır).", iptal);
     }
 
     private async Task TamamlaIcAsync(Satis satis, CancellationToken iptal)
@@ -249,7 +249,7 @@ public sealed class SatisServisi : ISatisServisi
         await _satislar.GuncelleAsync(satis, iptal);
         await _stok.KaydetAsync(iptal);
         await _satislar.KaydetAsync(iptal);
-        await _denetim.KaydetAsync(DenetimIslemi.SatisTamamlandi, $"{satis.SatisNo} tamamlandı: {satis.Toplam:N2} TL, {satis.Kalemler.Count} satır.", iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.SatisTamamlandi, $"{satis.SatisNo} tamamlandı: {Para.Metin(satis.Toplam)}, {satis.Kalemler.Count} satır.", iptal);
     }
 
     private async Task StokYeterliligiDenetleAsync(Satis satis, CancellationToken iptal)

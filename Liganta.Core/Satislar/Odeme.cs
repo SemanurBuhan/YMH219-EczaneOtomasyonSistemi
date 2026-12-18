@@ -1,3 +1,4 @@
+using Liganta.Core.Urunler;
 namespace Liganta.Core.Satislar;
 
 public class Odeme
@@ -59,5 +60,5 @@ public class Odeme
         _ => tip.ToString()
     };
 
-    public override string ToString() => $"{OdemeTipiAdi} {Tutar:N2}";
+    public override string ToString() => $"{OdemeTipiAdi} {Para.Metin(Tutar)}";
 }

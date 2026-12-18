@@ -1,6 +1,7 @@
 using System.Globalization;
 using Liganta.Core.AnaSayfa;
 using Liganta.Core.Isler;
+using Liganta.Core.Urunler;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
@@ -62,7 +63,7 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         kritikDeger.Text = stok.KritikStokUrunSayisi.ToString("N0", Turkce);
         kritikAlt.Text = "Siparişe ihtiyaç duyan ürün";
         miatDeger.Text = $"{stok.MiadiYaklasanKutuSayisi.ToString("N0", Turkce)} kutu";
-        miatAlt.Text = $"{stok.MiadiYaklasanPartiSayisi} parti, satış değeri {stok.MiadiYaklasanToplamDeger.ToString("C0", Turkce)}";
+        miatAlt.Text = $"{stok.MiadiYaklasanPartiSayisi} parti, satış değeri {Para.Metin(stok.MiadiYaklasanToplamDeger)}";
     }
 
     public void IsleriGoster(IReadOnlyList<IlgilenilecekIs> isler)

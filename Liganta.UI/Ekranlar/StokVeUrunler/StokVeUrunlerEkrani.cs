@@ -165,7 +165,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         urunTablosu.DataSource = satirlar;
         ozetEtiketi.Appearance.ForeColor = Color.Empty;
         ozetEtiketi.Text = satirlar.Count == toplamUrunSayisi
-            ? $"{toplamUrunSayisi} ürün, stok değeri {stokDegeri.ToString("C0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))}."
+            ? $"{toplamUrunSayisi} ürün, stok değeri {Liganta.Core.Urunler.Para.Metin(stokDegeri)}."
             : $"{toplamUrunSayisi} üründen {satirlar.Count} tanesi gösteriliyor.";
         SeciliUrunuBildir();
     }
