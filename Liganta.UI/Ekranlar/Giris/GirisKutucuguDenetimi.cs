@@ -13,7 +13,7 @@ public sealed class GirisKutucuguDenetimi : Control
     public GirisKutucuguDenetimi()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        Size = new Size(124, 108);
+        Size = new Size(124, 122);
         Cursor = Cursors.Hand;
     }
 
@@ -83,8 +83,10 @@ public sealed class GirisKutucuguDenetimi : Control
         using var kucuk = new Font(yaziTipi.FontFamily, yaziTipi.Size * 0.85f);
         var bayrak = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
         TextRenderer.DrawText(g, BasHarfler, kalin, avatar, _secili ? Color.White : _palet.Baslik, bayrak);
-        TextRenderer.DrawText(g, Ad, kalin, new Rectangle(6, 60, Width - 12, 20), _palet.Baslik, bayrak);
-        TextRenderer.DrawText(g, Alt, kucuk, new Rectangle(6, 80, Width - 12, 18), _palet.IkincilMetin, bayrak);
+        var adYuksekligi = kalin.Height + 6;
+        var altYuksekligi = kucuk.Height + 6;
+        TextRenderer.DrawText(g, Ad, kalin, new Rectangle(6, 58, Width - 12, adYuksekligi), _palet.Baslik, bayrak);
+        TextRenderer.DrawText(g, Alt, kucuk, new Rectangle(6, 58 + adYuksekligi, Width - 12, altYuksekligi), _palet.IkincilMetin, bayrak);
     }
 
     private static GraphicsPath Yuvarlak(Rectangle alan, int yaricap)
