@@ -90,7 +90,7 @@ partial class DenetimKaydiEkrani
         baslikEtiketi.Name = "baslikEtiketi";
         baslikEtiketi.Size = new System.Drawing.Size(400, 36);
         baslikEtiketi.TabIndex = 0;
-        baslikEtiketi.Text = "Denetim kaydı";
+        baslikEtiketi.Text = "Kullanıcı işlem kaydı";
         ozetEtiketi.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
         ozetEtiketi.Dock = System.Windows.Forms.DockStyle.Fill;
         ozetEtiketi.Name = "ozetEtiketi";
@@ -232,7 +232,7 @@ partial class DenetimKaydiEkrani
         sutunAciklama.VisibleIndex = 3;
         sutunAciklama.Width = 520;
         disaAktarma.Dock = System.Windows.Forms.DockStyle.Bottom;
-        disaAktarma.EkranAdi = "Denetim kaydı";
+        disaAktarma.EkranAdi = "Kullanıcı işlem kaydı";
         disaAktarma.Name = "disaAktarma";
         disaAktarma.Size = new System.Drawing.Size(1000, 48);
         disaAktarma.Tablo = kayitTablosu;

@@ -18,6 +18,9 @@ public static class MenuSimgeleri
     public static string SayimListesi { get; } = Baslangic +
         "<rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"2\"/><path d=\"M9 4V3h6v1\"/><path d=\"m8.5 12.5 2 2 4-4\"/><path d=\"M8.5 18h7\"/>" + Bitis;
 
+    public static string Raporlar { get; } = Baslangic +
+        "<path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/>" + Bitis;
+
     public static string DenetimKalkani { get; } = Baslangic +
         "<path d=\"M12 3 4.5 6v5.5c0 4.6 3.1 8.1 7.5 9.5 4.4-1.4 7.5-4.9 7.5-9.5V6z\"/><path d=\"m9 12 2.2 2.2L15.5 10\"/>" + Bitis;
 

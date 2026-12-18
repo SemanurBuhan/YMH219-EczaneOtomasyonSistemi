@@ -5,6 +5,7 @@ using Liganta.Core.Kimlik;
 using Liganta.UI.Ekranlar.Denetim;
 using Liganta.UI.Ekranlar.FiyatOnayi;
 using Liganta.UI.Ekranlar.MalKabul;
+using Liganta.UI.Ekranlar.Raporlar;
 using Liganta.UI.Ekranlar.Sayim;
 using Liganta.UI.Ekranlar.SiparisVeAlim;
 using Liganta.UI.Ekranlar.StokVeUrunler;
@@ -21,7 +22,7 @@ public static class EkranKatalogu
     [
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
-        new EkranKaydi(EkranGrubu.Yonetim, "Denetim kaydı", Keys.None, MenuSimgeleri.DenetimKalkani, DenetimKaydiOlustur, Yetki.DenetimKaydi)
+        new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi)
     ];
 
     public static Control AltEkranOlustur(AltEkranTuru tur, IServiceProvider hizmetler) => tur switch
@@ -42,16 +43,11 @@ public static class EkranKatalogu
         return ekran;
     }
 
-    private static Control DenetimKaydiOlustur(IServiceProvider hizmetler)
+    private static Control RaporlarOlustur(IServiceProvider hizmetler)
     {
-        var ekran = new DenetimKaydiEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
-        ekran.SunucuBagla(new DenetimKaydiSunucusu(
-            ekran,
-            hizmetler.GetRequiredService<IDenetimKaydiRepository>(),
-            hizmetler.GetRequiredService<IKullaniciRepository>(),
-            hizmetler.GetRequiredService<TimeProvider>(),
-            hizmetler.GetRequiredService<IYetkiDenetleyici>(),
-            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
+        var yetki = hizmetler.GetRequiredService<IYetkiDenetleyici>();
+        var ekran = new RaporlarEkrani();
+        ekran.RaporlariBagla(RaporKatalogu.Raporlar.Where(r => yetki.YetkisiVarMi(r.GerekliYetki)).ToList(), hizmetler);
         return ekran;
     }
 
