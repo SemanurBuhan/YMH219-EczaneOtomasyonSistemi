@@ -25,7 +25,18 @@ public sealed class EszamanlilikTestleri : IAsyncLifetime
         _vt = vt;
     }
 
-    public Task InitializeAsync() => _vt.TemizleAsync();
+    public async Task InitializeAsync()
+    {
+        await _vt.TemizleAsync();
+        await KullaniciEkleAsync("kasa", Rol.Kalfa);
+    }
+
+    private async Task<Bilgisayar> KasaAsync()
+    {
+        var kasa = new Bilgisayar(_vt);
+        await kasa.GirisAsync("kasa", Parola);
+        return kasa;
+    }
 
     public Task DisposeAsync() => Task.CompletedTask;
 
@@ -93,8 +104,8 @@ public sealed class EszamanlilikTestleri : IAsyncLifetime
     public async Task Iki_Kasada_Ayni_Karekod_Ayni_Anda_Okutulunca_Bir_Kutu_Girer_Digeri_Tekrar_Uyarisi_Alir()
     {
         await UrunEkleAsync();
-        await using var kasa1 = new Bilgisayar(_vt);
-        await using var kasa2 = new Bilgisayar(_vt);
+        await using var kasa1 = await KasaAsync();
+        await using var kasa2 = await KasaAsync();
 
         for (var i = 0; i < Tur; i++)
         {
@@ -116,8 +127,8 @@ public sealed class EszamanlilikTestleri : IAsyncLifetime
     public async Task Ayni_Yeni_Partinin_Iki_Farkli_Kutusu_Ayni_Anda_Okutulunca_Ikisi_De_Tek_Partiye_Girer()
     {
         await UrunEkleAsync();
-        await using var kasa1 = new Bilgisayar(_vt);
-        await using var kasa2 = new Bilgisayar(_vt);
+        await using var kasa1 = await KasaAsync();
+        await using var kasa2 = await KasaAsync();
 
         for (var i = 0; i < Tur; i++)
         {
@@ -138,8 +149,8 @@ public sealed class EszamanlilikTestleri : IAsyncLifetime
     {
         await UrunEkleAsync(partiMiktari: 100);
         var urunId = await _vt.TekDegerAsync<Guid>("SELECT id FROM katalog.urunler");
-        await using var kasa1 = new Bilgisayar(_vt);
-        await using var kasa2 = new Bilgisayar(_vt);
+        await using var kasa1 = await KasaAsync();
+        await using var kasa2 = await KasaAsync();
 
         for (var i = 0; i < Tur; i++)
         {
@@ -159,7 +170,7 @@ public sealed class EszamanlilikTestleri : IAsyncLifetime
         var urunId = await _vt.TekDegerAsync<Guid>("SELECT id FROM katalog.urunler");
         await KullaniciEkleAsync("eczaci", Rol.Eczaci);
         await using var depo = new Bilgisayar(_vt);
-        await using var kasa = new Bilgisayar(_vt);
+        await using var kasa = await KasaAsync();
         await depo.GirisAsync("eczaci", Parola);
 
         var beklenen = 200;
@@ -274,7 +285,7 @@ public sealed class EszamanlilikTestleri : IAsyncLifetime
             Assert.All(sonuclar, s => Assert.False(s.Basarili));
             Assert.Equal(
                 [$"{Core.Kimlik.Kullanici.EnFazlaHataliGiris}|true"],
-                await _vt.SatirlarAsync("SELECT hatali_giris_sayisi || '|' || (kilit_bitis_zamani > now())::text FROM kimlik.kullanicilar"));
+                await _vt.SatirlarAsync("SELECT hatali_giris_sayisi || '|' || (kilit_bitis_zamani > now())::text FROM kimlik.kullanicilar WHERE kullanici_adi = 'kalfa'"));
             var dogruParolaIle = await bilgisayarlar[0].CalistirAsync<IGirisServisi, GirisSonucu>(s => s.GirisYapAsync("kalfa", Parola));
             Assert.False(dogruParolaIle.Basarili);
             Assert.Equal(GirisHataTuru.HesapKilitli, dogruParolaIle.HataTuru);

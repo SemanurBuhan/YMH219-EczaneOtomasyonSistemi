@@ -58,7 +58,7 @@ public sealed class GirisServisi : IGirisServisi
             return GirisSonucu.Basarisiz(GirisHataTuru.BosAlan, BosAlanMesaji);
         }
 
-        return await _sira.SiraylaAsync(SiraAnahtarlari.Giris(ad), t => GirisiDenetleAsync(ad, parola, t), iptal);
+        return await _sira.OturumsuzSiraylaAsync([SiraAnahtarlari.Giris(ad)], t => GirisiDenetleAsync(ad, parola, t), iptal);
     }
 
     private async Task<GirisSonucu> GirisiDenetleAsync(string ad, string parola, CancellationToken iptal)

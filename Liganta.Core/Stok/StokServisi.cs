@@ -2,6 +2,7 @@ using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Isler;
 using Liganta.Core.Karekod;
+using Liganta.Core.Kimlik;
 using Liganta.Core.Stok.Hatalar;
 using Liganta.Core.Zaman;
 
@@ -18,14 +19,17 @@ public sealed class StokServisi : IStokServisi
     private readonly IKarekodCozucu _cozucu;
     private readonly TimeProvider _saat;
     private readonly ISiraliIslem _sira;
+    private readonly IYetkiDenetleyici _yetki;
 
     public StokServisi(IUrunRepository urunler, IStokRepository stok, IKarekodCozucu cozucu, TimeProvider saat)
-        : this(urunler, stok, cozucu, saat, DogrudanSiraliIslem.Ornek)
+        : this(urunler, stok, cozucu, saat, DogrudanSiraliIslem.Ornek, HerkeseIzinVerenYetkiDenetleyici.Ornek)
     {
     }
 
-    public StokServisi(IUrunRepository urunler, IStokRepository stok, IKarekodCozucu cozucu, TimeProvider saat, ISiraliIslem sira)
+    public StokServisi(IUrunRepository urunler, IStokRepository stok, IKarekodCozucu cozucu, TimeProvider saat, ISiraliIslem sira, IYetkiDenetleyici yetki)
     {
+        ArgumentNullException.ThrowIfNull(yetki);
+        _yetki = yetki;
         ArgumentNullException.ThrowIfNull(urunler);
         ArgumentNullException.ThrowIfNull(stok);
         ArgumentNullException.ThrowIfNull(cozucu);
@@ -46,6 +50,7 @@ public sealed class StokServisi : IStokServisi
         {
             throw new ArgumentOutOfRangeException(nameof(alisFiyati), alisFiyati, "Alış fiyatı negatif olamaz.");
         }
+        _yetki.Gerektir(Yetki.MalKabul);
 
         var bilgi = _cozucu.Coz(hamKarekod);
         var bulunan = await _urunler.GtinIleBulAsync(bilgi.Gtin, iptal)
@@ -113,6 +118,7 @@ public sealed class StokServisi : IStokServisi
             throw new ArgumentOutOfRangeException(nameof(adet), adet, "Düşülecek adet sıfırdan büyük olmalıdır.");
         }
 
+        _yetki.Gerektir(Yetki.Satis);
         return await _sira.SiraylaAsync(SiraAnahtarlari.UrunStogu(urunId), t => StoktanDusAsync(urunId, adet, aciklama, t), iptal);
     }
 

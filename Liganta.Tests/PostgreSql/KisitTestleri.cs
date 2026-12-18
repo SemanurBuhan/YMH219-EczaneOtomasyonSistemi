@@ -106,7 +106,7 @@ public sealed class KisitTestleri : IAsyncLifetime
     [Fact]
     public async Task Ayni_Karekod_Serviste_Ikinci_Kez_Okutulunca_Tekrar_Uyarisi_Verir_Ve_Stok_Artmaz()
     {
-        await using var kasa = new Bilgisayar(_vt);
+        await using var kasa = await EczaciGirmisBilgisayarAsync();
         var karekod = "01086995040100151728013110LOT1\u001D21SN1";
 
         await Assert.ThrowsAsync<Core.Stok.Hatalar.KarekodTekrarHatasi>(() => kasa.CalistirAsync<IStokServisi, StokGirisSonucu>(s => s.KarekodlaGirisYapAsync(karekod, 90m)));

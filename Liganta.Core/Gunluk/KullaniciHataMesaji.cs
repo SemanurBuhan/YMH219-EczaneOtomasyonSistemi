@@ -29,6 +29,8 @@ public static class KullaniciHataMesaji
             {
                 case YetkisizIslemHatasi yetki:
                     return yetki.Message;
+                case OturumGecersizHatasi oturum:
+                    return oturum.Message;
                 case TimeoutException:
                 case SocketException:
                 case IOException:

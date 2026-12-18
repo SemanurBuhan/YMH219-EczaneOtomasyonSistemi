@@ -63,7 +63,7 @@ public sealed class IlkKurulumServisi : IIlkKurulumServisi
     public async Task<IlkKurulumSonucu> KurAsync(IlkKurulumBilgisi bilgi, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(bilgi);
-        return await _sira.SiraylaAsync(SiraAnahtarlari.KullaniciYonetimi, t => KurIcAsync(bilgi, t), iptal);
+        return await _sira.OturumsuzSiraylaAsync([SiraAnahtarlari.KullaniciYonetimi], t => KurIcAsync(bilgi, t), iptal);
     }
 
     private async Task<IlkKurulumSonucu> KurIcAsync(IlkKurulumBilgisi bilgi, CancellationToken iptal)

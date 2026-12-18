@@ -16,4 +16,7 @@ public sealed class DogrudanSiraliIslem : ISiraliIslem
         ArgumentNullException.ThrowIfNull(islem);
         return islem(iptal);
     }
+
+    public Task<T> OturumsuzSiraylaAsync<T>(IReadOnlyCollection<string> anahtarlar, Func<CancellationToken, Task<T>> islem, CancellationToken iptal = default) =>
+        SiraylaAsync(anahtarlar, islem, iptal);
 }

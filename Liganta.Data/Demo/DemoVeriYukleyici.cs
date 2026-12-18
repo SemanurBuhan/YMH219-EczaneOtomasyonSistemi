@@ -5,6 +5,7 @@ using Liganta.Core.Eczane;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
+using Liganta.Data.Isler;
 using Microsoft.EntityFrameworkCore;
 
 namespace Liganta.Data.Demo;
@@ -138,6 +139,10 @@ public sealed class DemoVeriYukleyici
         ArgumentNullException.ThrowIfNull(baglam);
 
         await using var islem = await baglam.Database.BeginTransactionAsync(iptal);
+        if (baglam.Database.IsNpgsql())
+        {
+            await PostgreSqlSiraliIslem.VeriKilidiniTekBasinaAlAsync(baglam, iptal);
+        }
 
         await TumVeriyiSilAsync(baglam, iptal);
         baglam.ChangeTracker.Clear();
