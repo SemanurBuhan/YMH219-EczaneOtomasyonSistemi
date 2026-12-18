@@ -203,8 +203,8 @@ public class StokRepositoryTestleri : IDisposable
         await using (var baglam = _veri.YeniBaglam())
         {
             var repo = new StokRepository(baglam);
-            await repo.HareketEkleAsync(new StokHareketi(ilac.Id, parti.Id, StokHareketTuru.Giris, 10, new DateTime(2026, 12, 1)));
-            await repo.HareketEkleAsync(new StokHareketi(ilac.Id, parti.Id, StokHareketTuru.Satis, -2, new DateTime(2026, 12, 10)));
+            await repo.HareketEkleAsync(new StokHareketi(ilac.Id, parti.Id, StokHareketTuru.MalKabul, 10, new DateTime(2026, 12, 1)));
+            await repo.HareketEkleAsync(new StokHareketi(ilac.Id, parti.Id, StokHareketTuru.Satis, 2, new DateTime(2026, 12, 10)));
             await repo.KaydetAsync();
         }
 
@@ -213,7 +213,7 @@ public class StokRepositoryTestleri : IDisposable
 
         Assert.Equal(2, (await yeniRepo.HareketleriGetirAsync(ilac.Id)).Count);
         var aralik = await yeniRepo.HareketleriGetirAsync(ilac.Id, new DateTime(2026, 12, 5), new DateTime(2026, 12, 20));
-        Assert.Equal(-2, Assert.Single(aralik).Miktar);
+        Assert.Equal(2, Assert.Single(aralik).Miktar);
     }
 
     [Fact]
@@ -254,8 +254,8 @@ public class StokRepositoryTestleri : IDisposable
         var kalan = Assert.Single(partiler);
         Assert.Equal("GEC", kalan.PartiNo);
         var hareketler = await kontrolStok.HareketleriGetirAsync(ilac.Id);
-        Assert.Equal(4, hareketler.Count(h => h.Tur == StokHareketTuru.Giris));
-        Assert.Equal(-3, hareketler.Where(h => h.Tur == StokHareketTuru.Satis).Sum(h => h.Miktar));
+        Assert.Equal(4, hareketler.Count(h => h.Tur == StokHareketTuru.MalKabul));
+        Assert.Equal(3, hareketler.Where(h => h.Tur == StokHareketTuru.Satis).Sum(h => h.Miktar));
     }
 
     [Fact]

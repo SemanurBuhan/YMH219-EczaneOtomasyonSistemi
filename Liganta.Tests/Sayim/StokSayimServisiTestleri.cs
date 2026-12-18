@@ -65,7 +65,7 @@ public class StokSayimServisiTestleri
 
         Assert.Equal(13, parti.Miktar);
         var hareket = Assert.Single(_stok.Hareketler);
-        Assert.Equal(StokHareketTuru.SayimFarki, hareket.Tur);
+        Assert.Equal(StokHareketTuru.SayimFazlasi, hareket.Tur);
         Assert.Equal(3, hareket.Miktar);
         Assert.Equal(parti.Id, hareket.StokPartisiId);
         Assert.Equal(new SayimUygulamaSonucu(1, 3, 0, 150m, 0), sonuc);
@@ -75,7 +75,7 @@ public class StokSayimServisiTestleri
     }
 
     [Fact]
-    public async Task E21_Eksik_Cikan_Parti_Azaltilir_Ve_Hareket_Negatif_Yazilir()
+    public async Task E21_Eksik_Cikan_Parti_Azaltilir_Ve_Hareket_SayimEksigi_Olarak_Yazilir()
     {
         var urun = UrunEkle("Alfa", "869950401001");
         var parti = PartiEkle(urun, "L1", 10, 50m);
@@ -87,7 +87,9 @@ public class StokSayimServisiTestleri
 
         Assert.Equal(6, parti.Miktar);
         var hareket = Assert.Single(_stok.Hareketler);
-        Assert.Equal(-4, hareket.Miktar);
+        Assert.Equal(StokHareketTuru.SayimEksigi, hareket.Tur);
+        Assert.Equal(4, hareket.Miktar);
+        Assert.Equal(-4, hareket.IsaretliMiktar);
         Assert.Equal(-200m, sonuc.TutarFarki);
         Assert.Equal(4, sonuc.ToplamEksik);
     }

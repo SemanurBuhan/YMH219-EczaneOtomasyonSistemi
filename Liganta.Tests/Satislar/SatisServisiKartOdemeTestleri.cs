@@ -75,7 +75,7 @@ public class SatisServisiKartOdemeTestleri
         var odeme = Assert.Single(satis.Odemeler);
         Assert.Equal(OdemeTipi.Kart, odeme.OdemeTipi);
         Assert.False(string.IsNullOrWhiteSpace(odeme.PosOnayKodu));
-        Assert.Contains(_stok.Hareketler, h => h.Tur == StokHareketTuru.Satis && h.Miktar == -2);
+        Assert.Contains(_stok.Hareketler, h => h.Tur == StokHareketTuru.Satis && h.Miktar == 2);
     }
 
     [Fact]

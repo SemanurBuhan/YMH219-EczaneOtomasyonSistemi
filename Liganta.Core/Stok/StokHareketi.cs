@@ -18,7 +18,11 @@ public class StokHareketi
 
     public string? Aciklama { get; private set; }
 
-    public bool GirisMi => Miktar > 0;
+    public HareketYonu Yon => Tur.Yon();
+
+    public bool GirisMi => Yon == HareketYonu.Giris;
+
+    public int IsaretliMiktar => Tur.Isaret() * Miktar;
 
     protected StokHareketi()
     {
@@ -38,15 +42,9 @@ public class StokHareketi
         {
             throw new ArgumentOutOfRangeException(nameof(tur), tur, "Tanımsız stok hareket türü.");
         }
-        if (miktar == 0)
+        if (miktar <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(miktar), miktar, "Stok hareketinin miktarı sıfır olamaz.");
-        }
-        var isaret = BeklenenIsaret(tur);
-        if (isaret != 0 && Math.Sign(miktar) != isaret)
-        {
-            var yon = isaret > 0 ? "artı (stoğa giren)" : "eksi (stoktan çıkan)";
-            throw new ArgumentException($"{tur} hareketinin miktarı {yon} olmalıdır.", nameof(miktar));
+            throw new ArgumentOutOfRangeException(nameof(miktar), miktar, "Stok hareketinin miktarı sıfırdan büyük olmalıdır. Yön hareket türünden çıkar; çıkışlar da artı miktarla yazılır.");
         }
         string? temizAciklama = null;
         if (!string.IsNullOrWhiteSpace(aciklama))
@@ -66,11 +64,4 @@ public class StokHareketi
         Tarih = tarih;
         Aciklama = temizAciklama;
     }
-
-    public static int BeklenenIsaret(StokHareketTuru tur) => tur switch
-    {
-        StokHareketTuru.Giris or StokHareketTuru.Iade => 1,
-        StokHareketTuru.Satis or StokHareketTuru.Fire or StokHareketTuru.MiadImha => -1,
-        _ => 0
-    };
 }

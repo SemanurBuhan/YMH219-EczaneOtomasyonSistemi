@@ -112,7 +112,7 @@ public sealed class StokSayimServisi : IStokSayimServisi
             tutarFarki += fark * parti.AlisFiyati;
 
             await _stok.PartiGuncelleAsync(parti, iptal);
-            await _stok.HareketEkleAsync(new StokHareketi(parti.UrunId, parti.Id, StokHareketTuru.SayimFarki, fark, simdi, HareketAciklamasi), iptal);
+            await _stok.HareketEkleAsync(new StokHareketi(parti.UrunId, parti.Id, StokHareketTuruUzantilari.SayimFarkiTuru(fark), Math.Abs(fark), simdi, HareketAciklamasi), iptal);
         }
 
         if (duzeltmeler.Count > 0)

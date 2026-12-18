@@ -303,7 +303,7 @@ public sealed class DemoVeriYukleyici
                 }
             }
 
-            baglam.StokHareketleri.Add(new StokHareketi(urun.Id, parti.Id, StokHareketTuru.Giris, miktar, girisTarihi, GirisAciklamasi));
+            baglam.StokHareketleri.Add(new StokHareketi(urun.Id, parti.Id, StokHareketTuru.MalKabul, miktar, girisTarihi, GirisAciklamasi));
         }
     }
 

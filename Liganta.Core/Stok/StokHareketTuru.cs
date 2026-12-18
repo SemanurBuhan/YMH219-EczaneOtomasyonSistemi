@@ -2,10 +2,12 @@ namespace Liganta.Core.Stok;
 
 public enum StokHareketTuru
 {
-    Giris = 0,
+    MalKabul = 0,
     Satis = 1,
-    Iade = 2,
-    SayimFarki = 3,
-    Fire = 4,
-    MiadImha = 5
+    IadeAlma = 2,
+    SayimFazlasi = 3,
+    Imha = 4,
+    TakasGirisi = 6,
+    TakasCikisi = 7,
+    SayimEksigi = 8
 }

@@ -62,7 +62,7 @@ public class StokServisiTestleri
         Assert.Equal(parti.Id, kutu.StokPartisiId);
         Assert.True(kutu.StoktaMi);
         var hareket = Assert.Single(_stok.Hareketler);
-        Assert.Equal(StokHareketTuru.Giris, hareket.Tur);
+        Assert.Equal(StokHareketTuru.MalKabul, hareket.Tur);
         Assert.Equal(1, hareket.Miktar);
         Assert.Equal(1, _stok.KaydetSayisi);
     }
@@ -312,7 +312,7 @@ public class StokServisiTestleri
     }
 
     [Fact]
-    public async Task F03_Her_Parti_Icin_Eksi_Miktarli_Satis_Hareketi_Yazilir()
+    public async Task F03_Her_Parti_Icin_Arti_Miktarli_Cikis_Yonlu_Satis_Hareketi_Yazilir()
     {
         var urun = UrunEkle();
         var birinci = PartiEkle(urun, "A", new DateOnly(2027, 1, 1), 4);
@@ -322,8 +322,13 @@ public class StokServisiTestleri
 
         Assert.Equal(2, _stok.Hareketler.Count);
         Assert.All(_stok.Hareketler, h => Assert.Equal(StokHareketTuru.Satis, h.Tur));
-        Assert.Equal(-4, _stok.Hareketler.Single(h => h.StokPartisiId == birinci.Id).Miktar);
-        Assert.Equal(-2, _stok.Hareketler.Single(h => h.StokPartisiId == ikinci.Id).Miktar);
+        var ilk = _stok.Hareketler.Single(h => h.StokPartisiId == birinci.Id);
+        var son = _stok.Hareketler.Single(h => h.StokPartisiId == ikinci.Id);
+        Assert.Equal(4, ilk.Miktar);
+        Assert.Equal(-4, ilk.IsaretliMiktar);
+        Assert.Equal(2, son.Miktar);
+        Assert.Equal(-2, son.IsaretliMiktar);
+        Assert.All(_stok.Hareketler, h => Assert.Equal(HareketYonu.Cikis, h.Yon));
         Assert.All(_stok.Hareketler, h => Assert.Equal("Satış no 1", h.Aciklama));
         Assert.Equal(1, _stok.KaydetSayisi);
     }

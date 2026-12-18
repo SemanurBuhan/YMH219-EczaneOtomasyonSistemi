@@ -76,7 +76,7 @@ public sealed class StokServisi : IStokServisi
         var kutu = new KarekodKutu(bilgi.Gtin, bilgi.SeriNo, bilgi.PartiNo, bilgi.SonKullanmaTarihi, parti.Id);
         await _stok.KutuEkleAsync(kutu, iptal);
 
-        var hareket = new StokHareketi(urun.Id, parti.Id, StokHareketTuru.Giris, 1, simdi, $"Karekod {bilgi.Gtin.Gtin14} / {bilgi.SeriNo}");
+        var hareket = new StokHareketi(urun.Id, parti.Id, StokHareketTuru.MalKabul, 1, simdi, $"Karekod {bilgi.Gtin.Gtin14} / {bilgi.SeriNo}");
         await _stok.HareketEkleAsync(hareket, iptal);
 
         await _stok.KaydetAsync(iptal);
@@ -128,7 +128,7 @@ public sealed class StokServisi : IStokServisi
             var dusulecek = Math.Min(kalan, parti.Miktar);
             parti.Dus(dusulecek);
             await _stok.PartiGuncelleAsync(parti, iptal);
-            await _stok.HareketEkleAsync(new StokHareketi(urun.Id, parti.Id, StokHareketTuru.Satis, -dusulecek, simdi, aciklama), iptal);
+            await _stok.HareketEkleAsync(new StokHareketi(urun.Id, parti.Id, StokHareketTuru.Satis, dusulecek, simdi, aciklama), iptal);
             dusumler.Add(new StokDusumu(parti.Id, parti.PartiNo, parti.SonKullanmaTarihi, dusulecek));
             kalan -= dusulecek;
         }

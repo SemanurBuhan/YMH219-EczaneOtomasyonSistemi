@@ -237,7 +237,7 @@ public sealed class SatisServisi : ISatisServisi
             parti.Dus(1);
             await _stok.KutuGuncelleAsync(kutu, iptal);
             await _stok.PartiGuncelleAsync(parti, iptal);
-            await _stok.HareketEkleAsync(new StokHareketi(kalem.UrunId, parti.Id, StokHareketTuru.Satis, -1, simdi, $"{aciklama}, karekod"), iptal);
+            await _stok.HareketEkleAsync(new StokHareketi(kalem.UrunId, parti.Id, StokHareketTuru.Satis, 1, simdi, $"{aciklama}, karekod"), iptal);
         }
 
         foreach (var grup in satis.Kalemler.Where(k => !k.KarekodluMu).GroupBy(k => k.UrunId))
