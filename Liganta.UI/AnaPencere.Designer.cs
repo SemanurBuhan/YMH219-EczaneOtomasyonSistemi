@@ -41,6 +41,7 @@ partial class AnaPencere
         fluentDesignFormContainer.Name = "fluentDesignFormContainer";
         fluentDesignFormContainer.Size = new System.Drawing.Size(1032, 769);
         fluentDesignFormContainer.TabIndex = 1;
+        ustCubuk.AutoScroll = false;
         ustCubuk.Dock = System.Windows.Forms.DockStyle.Top;
         ustCubuk.Name = "ustCubuk";
         ustCubuk.Size = new System.Drawing.Size(1032, 72);

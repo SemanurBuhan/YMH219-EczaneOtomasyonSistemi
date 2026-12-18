@@ -21,6 +21,6 @@ public static class MenuSimgeleri
     public static string DenetimKalkani { get; } = Baslangic +
         "<path d=\"M12 3 4.5 6v5.5c0 4.6 3.1 8.1 7.5 9.5 4.4-1.4 7.5-4.9 7.5-9.5V6z\"/><path d=\"m9 12 2.2 2.2L15.5 10\"/>" + Bitis;
 
-    public static string MalKabul { get; } = Baslangic +
-        "<path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"M12 12v5\"/><path d=\"M9.5 14.5 12 17l2.5-2.5\"/><path d=\"M3 7.5 12 12l9-4.5\"/>" + Bitis;
+    public static string SiparisVeAlim { get; } = Baslangic +
+        "<path d=\"M3 6h11v9H3zM14 9h4l3 3v3h-7zM7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z\"/>" + Bitis;
 }

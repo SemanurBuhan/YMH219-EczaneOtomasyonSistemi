@@ -33,6 +33,8 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
         }
     }
 
+    public void SekmeIciGorunumunuAyarla() => baslikPaneli.Visible = false;
+
     public void SunucuBagla(MalKabulSunucusu sunucu)
     {
         ArgumentNullException.ThrowIfNull(sunucu);

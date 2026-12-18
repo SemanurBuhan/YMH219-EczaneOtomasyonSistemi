@@ -6,6 +6,7 @@ using Liganta.UI.Ekranlar.Denetim;
 using Liganta.UI.Ekranlar.FiyatOnayi;
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Ekranlar.Sayim;
+using Liganta.UI.Ekranlar.SiparisVeAlim;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Ekranlar.UrunKarti;
 using Liganta.UI.Tema;
@@ -19,7 +20,7 @@ public static class EkranKatalogu
     public static IReadOnlyList<EkranKaydi> Ekranlar { get; } =
     [
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
-        new EkranKaydi(EkranGrubu.Urunler, "Mal kabul", Keys.F7, MenuSimgeleri.MalKabul, MalKabulOlustur, Yetki.MalKabul),
+        new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.Urunler, "Fiyat listesi onayı", Keys.None, MenuSimgeleri.FiyatEtiketi, FiyatOnayiOlustur, Yetki.FiyatOnayi),
         new EkranKaydi(EkranGrubu.Urunler, "Stok sayımı", Keys.None, MenuSimgeleri.SayimListesi, StokSayimiOlustur, Yetki.StokSayimi),
         new EkranKaydi(EkranGrubu.Yonetim, "Denetim kaydı", Keys.None, MenuSimgeleri.DenetimKalkani, DenetimKaydiOlustur, Yetki.DenetimKaydi)
@@ -61,10 +62,12 @@ public static class EkranKatalogu
         return ekran;
     }
 
-    private static Control MalKabulOlustur(IServiceProvider hizmetler)
+    private static Control SiparisVeAlimOlustur(IServiceProvider hizmetler)
     {
-        var ekran = new MalKabulEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
-        ekran.SunucuBagla(new MalKabulSunucusu(ekran, hizmetler.GetRequiredService<IMalKabulOturumUretici>()));
+        var malKabul = new MalKabulEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        malKabul.SunucuBagla(new MalKabulSunucusu(malKabul, hizmetler.GetRequiredService<IMalKabulOturumUretici>()));
+        var ekran = new SiparisVeAlimEkrani();
+        ekran.MalKabulBagla(malKabul);
         return ekran;
     }
 

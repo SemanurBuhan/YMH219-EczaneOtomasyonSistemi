@@ -1,5 +1,6 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Kimlik;
+using Liganta.UI.Ekranlar.SiparisVeAlim;
 using Liganta.UI.Kaynaklar;
 using Liganta.UI.Menu;
 using Liganta.UI.Ortak;
@@ -147,6 +148,10 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         ekranKontrolu.Dock = DockStyle.Fill;
         icerikAlani.Controls.Add(ekranKontrolu);
         ekranKontrolu.Focus();
+        if (ekranKontrolu is SiparisVeAlimEkrani siparisVeAlim)
+        {
+            siparisVeAlim.MalKabulSekmesiniAc();
+        }
     }
 
     private void EtkinEkraniKapat()
