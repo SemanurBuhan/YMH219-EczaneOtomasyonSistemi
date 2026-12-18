@@ -43,7 +43,7 @@ partial class AnaPencere
         fluentDesignFormContainer.TabIndex = 1;
         ustCubuk.Dock = System.Windows.Forms.DockStyle.Top;
         ustCubuk.Name = "ustCubuk";
-        ustCubuk.Size = new System.Drawing.Size(1032, 56);
+        ustCubuk.Size = new System.Drawing.Size(1032, 72);
         ustCubuk.TabIndex = 1;
         ustCubuk.ElementMouseClick += UstCubukElemanTiklandi;
         icerikAlani.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;

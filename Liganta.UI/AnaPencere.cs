@@ -41,7 +41,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
             _tema.TemaDegisti += (_, _) => MenuRenkleriniUygula();
             MenuRenkleriniUygula();
             _ustCubuk = new UstCubukSunucusu(this, hizmetler!.GetRequiredService<IDurumKaynagi>(), _tema);
-            _ustCubuk.KullaniciAdi = KullaniciMetni(hizmetler!.GetService<IOturum>());
+            _ustCubuk.Yenile();
         }
     }
 
@@ -55,11 +55,14 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         return oturum is null || oturum.YetkisiVarMi(yetki);
     }
 
-    private static string? KullaniciMetni(IOturum? oturum) =>
-        oturum?.Bilgi is { } bilgi ? $"{bilgi.AdSoyad} ({bilgi.RolAdi})" : null;
-
-    public void SablonuUygula(string html, string css)
+    public void SablonuUygula(string html, string css, IReadOnlyDictionary<string, string> simgeler)
     {
+        var koleksiyon = new DevExpress.Utils.SvgImageCollection();
+        foreach (var (ad, svg) in simgeler)
+        {
+            koleksiyon.Add(ad, Simgeler.MetindenSvg(svg));
+        }
+        ustCubuk.HtmlImages = koleksiyon;
         ustCubuk.HtmlTemplate.Template = html;
         ustCubuk.HtmlTemplate.Styles = css;
     }

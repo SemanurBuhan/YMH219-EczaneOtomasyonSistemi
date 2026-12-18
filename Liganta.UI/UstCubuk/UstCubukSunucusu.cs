@@ -7,7 +7,6 @@ public sealed class UstCubukSunucusu
     private readonly IUstCubukGorunumu _gorunum;
     private readonly IDurumKaynagi _durumKaynagi;
     private readonly TemaYoneticisi _tema;
-    private string? _kullaniciAdi;
 
     public UstCubukSunucusu(IUstCubukGorunumu gorunum, IDurumKaynagi durumKaynagi, TemaYoneticisi tema)
     {
@@ -21,20 +20,10 @@ public sealed class UstCubukSunucusu
         _tema.TemaDegisti += (_, _) => Yenile();
     }
 
-    public string? KullaniciAdi
-    {
-        get => _kullaniciAdi;
-        set
-        {
-            _kullaniciAdi = value;
-            Yenile();
-        }
-    }
-
     public void Yenile()
     {
         var etkin = _tema.Etkin;
-        _gorunum.SablonuUygula(UstCubukSablonu.Html(_durumKaynagi.Durumlar, etkin, _kullaniciAdi), UstCubukSablonu.Css(etkin));
+        _gorunum.SablonuUygula(UstCubukSablonu.Html(_durumKaynagi.Durumlar, etkin), UstCubukSablonu.Css(etkin), UstCubukSablonu.Simgeler(etkin));
     }
 
     public void ElemanTiklandi(string? elemanKimligi)
