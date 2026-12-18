@@ -28,12 +28,12 @@ public sealed class DemoVeriYukleyici
 
     public static readonly IReadOnlyList<DemoHesabi> DemoHesaplari =
     [
-        new("eczaci", "Nurten Kayalıoğlu", Rol.Eczaci, "Eczaci2026"),
+        new("eczaci", "Yakup Buhan", Rol.Eczaci, "Eczaci2026"),
         new("kalfa", "Oğuzhan Dereköylü", Rol.Kalfa, "Kalfa2026"),
         new("muhasebeci", "Sevgül Ilgaztepe", Rol.Muhasebeci, "Muhasebe2026")
     ];
 
-    public static readonly DemoEczaneTanimi DemoEczane = new("Yıldız Eczanesi", "Elazığ", "Merkez");
+    public static readonly DemoEczaneTanimi DemoEczane = new("Kapitol Eczanesi", "Diyarbakır", "Bismil");
 
     private static readonly IReadOnlyList<IlacTanimi> Ilaclar =
     [

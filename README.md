@@ -25,13 +25,13 @@ YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. E
 
 ## Demo hesapları
 
-Demo veritabanı ilk açılışta bu üç kullanıcıyı ekler. Bunlar yalnızca deneme içindir.
+Demo veritabanı ilk açılışta Kapitol Eczanesi'ni (Bismil/Diyarbakır) ve bu üç kullanıcıyı ekler. Bunlar yalnızca deneme içindir.
 
-| Kullanıcı adı | Parola | Rol |
-|---|---|---|
-| eczaci | Eczaci2026 | Eczacı: her şeyi yapar |
-| kalfa | Kalfa2026 | Kalfa: satış, reçete, mal kabul, stok |
-| muhasebeci | Muhasebe2026 | Muhasebeci: fatura, cari, kasa raporları, dışa aktarma |
+| Kullanıcı adı | Parola | Ad soyad | Rol |
+|---|---|---|---|
+| eczaci | Eczaci2026 | Yakup Buhan | Eczacı: her şeyi yapar |
+| kalfa | Kalfa2026 | Oğuzhan Dereköylü | Kalfa: satış, reçete, mal kabul, stok |
+| muhasebeci | Muhasebe2026 | Sevgül Ilgaztepe | Muhasebeci: fatura, cari, kasa raporları, dışa aktarma |
 
 ## Not
 

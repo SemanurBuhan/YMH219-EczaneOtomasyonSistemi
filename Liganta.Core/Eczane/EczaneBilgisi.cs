@@ -28,7 +28,7 @@ public class EczaneBilgisi
 
     public DateTime OlusturmaTarihi { get; private set; }
 
-    public string KonumMetni => $"{Il}, {Ilce}";
+    public string KonumMetni => $"{Ilce}, {Il}";
 
     protected EczaneBilgisi()
     {

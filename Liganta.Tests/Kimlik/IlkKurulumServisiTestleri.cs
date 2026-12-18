@@ -83,7 +83,7 @@ public class IlkKurulumServisiTestleri
         Assert.Equal("zeynep.kaya", eczaci.KullaniciAdi);
         Assert.Equal(Simdi, eczaci.SonGirisTarihi);
         Assert.Equal("Çam Eczanesi", _eczane.Bilgi!.Ad);
-        Assert.Equal("Ankara, Çankaya", _eczane.Bilgi.KonumMetni);
+        Assert.Equal("Çankaya, Ankara", _eczane.Bilgi.KonumMetni);
         Assert.True(_oturum.AcikMi);
         Assert.Equal(Rol.Eczaci, _oturum.Rol);
         Assert.Equal(eczaci.Id, sonuc.Oturum!.KullaniciId);

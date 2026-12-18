@@ -62,7 +62,7 @@ public class EczaneBilgisiRepositoryTestleri : IDisposable
         await using var kontrol = _veri.YeniBaglam();
         var sonra = (await new EczaneBilgisiRepository(kontrol).GetirAsync())!;
         Assert.Equal("Yeni Ad", sonra.Ad);
-        Assert.Equal("Ankara, Çankaya", sonra.KonumMetni);
+        Assert.Equal("Çankaya, Ankara", sonra.KonumMetni);
         Assert.Equal(1, await kontrol.EczaneBilgileri.CountAsync());
     }
 
