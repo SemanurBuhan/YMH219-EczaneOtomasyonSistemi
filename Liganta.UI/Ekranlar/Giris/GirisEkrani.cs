@@ -42,6 +42,10 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
             simgeResmi.EditValue = Simgeler.LigantaSimgesi(48);
             surumEtiketi.Text = $"Sürüm {SurumMetni()}";
         }
+        sagPanel.Resize += (_, _) => DuzeniOrtala();
+        girisDuzeni.SizeChanged += (_, _) => DuzeniOrtala();
+        kurulumDuzeni.SizeChanged += (_, _) => DuzeniOrtala();
+        girisDuzeni.VisibleChanged += (_, _) => DuzeniOrtala();
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;
@@ -226,6 +230,14 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
             components?.Dispose();
         }
         base.Dispose(disposing);
+    }
+
+    private void DuzeniOrtala()
+    {
+        TableLayoutPanel etkin = _kurulumModu ? kurulumDuzeni : girisDuzeni;
+        var x = Math.Max(0, (sagPanel.ClientSize.Width - etkin.Width) / 2);
+        var y = Math.Max(0, (sagPanel.ClientSize.Height - etkin.Height) / 2);
+        etkin.Location = new Point(x, y);
     }
 
     private static string SurumMetni()
