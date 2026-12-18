@@ -1,6 +1,7 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Kimlik;
 using Liganta.UI.Ekranlar.SiparisVeAlim;
+using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Kaynaklar;
 using Liganta.UI.Menu;
 using Liganta.UI.Ortak;
@@ -36,6 +37,7 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? Icon;
         KeyPreview = true;
         MenuyuKur();
+        _ = EczaneBilgisiniYukleAsync();
         _tema = hizmetler?.GetService<TemaYoneticisi>();
         if (_tema is not null)
         {
@@ -126,6 +128,49 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
 
     public void EkraniAc(EkranKaydi ekran) => IcerigiGoster(ekran, ekran.Fabrika);
 
+    private void StokEkraniniAc(StokFiltresi filtre)
+    {
+        var stok = _ekranlar.FirstOrDefault(e => e.Baslik == "Stok ve ürünler" && YetkisiVarMi(e));
+        if (stok is null)
+        {
+            return;
+        }
+        EkraniAc(stok);
+        if (icerikAlani.Controls.Count > 0 && icerikAlani.Controls[0] is StokVeUrunlerEkrani stokEkrani)
+        {
+            stokEkrani.FiltreSec(filtre);
+        }
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        if (_ekranlar.FirstOrDefault(k => k.Baslik == "Ana sayfa" && YetkisiVarMi(k)) is { } anaSayfa)
+        {
+            EkraniAc(anaSayfa);
+        }
+    }
+
+    private async Task EczaneBilgisiniYukleAsync()
+    {
+        if (_hizmetler is null)
+        {
+            return;
+        }
+        try
+        {
+            await using var kapsam = _hizmetler.CreateAsyncScope();
+            var eczane = await kapsam.ServiceProvider.GetRequiredService<IEczaneBilgisiRepository>().GetirAsync();
+            if (eczane is not null && !IsDisposed)
+            {
+                menu.MarkaBilgisiniAyarla(eczane.Ad, eczane.KonumMetni);
+            }
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     private void AltEkraniAc(AltEkranTuru tur, EkranKaydi geriDonulecek) =>
         IcerigiGoster(geriDonulecek, hizmetler =>
         {
@@ -161,6 +206,10 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
 
         _etkinKapsam = kapsam;
         menu.SeciliOge = menu.OgeBul(menudekiKayit);
+        if (ekranKontrolu is IYonlendirmeIsteyen yonlendirme)
+        {
+            yonlendirme.StokAcilmasiIstendi += (_, filtre) => BeginInvoke(() => StokEkraniniAc(filtre));
+        }
         if (ekranKontrolu is IAltEkranIsteyen altEkranIsteyen)
         {
             altEkranIsteyen.AltEkranIstendi += (_, tur) => BeginInvoke(() => AltEkraniAc(tur, menudekiKayit));

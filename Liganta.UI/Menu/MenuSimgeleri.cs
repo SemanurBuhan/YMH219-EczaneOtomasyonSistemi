@@ -9,6 +9,9 @@ public static class MenuSimgeleri
     public static string OturumuKapat { get; } = Baslangic +
         "<path d=\"M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10\"/>" + Bitis;
 
+    public static string AnaSayfa { get; } = Baslangic +
+        "<path d=\"M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z\"/>" + Bitis;
+
     public static string StokKutusu { get; } = Baslangic +
         "<path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"M3 7.5 12 12l9-4.5\"/><path d=\"M12 12v9\"/>" + Bitis;
 

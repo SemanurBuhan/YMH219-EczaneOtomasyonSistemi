@@ -2,7 +2,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.Fiyatlar;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
-using Liganta.UI.Ekranlar.Denetim;
+using Liganta.UI.Ekranlar.AnaSayfa;
 using Liganta.UI.Ekranlar.FiyatOnayi;
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Ekranlar.Raporlar;
@@ -20,6 +20,7 @@ public static class EkranKatalogu
 {
     public static IReadOnlyList<EkranKaydi> Ekranlar { get; } =
     [
+        new EkranKaydi(EkranGrubu.GunIci, "Ana sayfa", Keys.None, MenuSimgeleri.AnaSayfa, AnaSayfaOlustur),
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi)
@@ -40,6 +41,16 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<IFiyatListesiServisi>(),
             hizmetler.GetRequiredService<FiyatListesiOkuyucu>(),
             hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
+        return ekran;
+    }
+
+    private static Control AnaSayfaOlustur(IServiceProvider hizmetler)
+    {
+        var ekran = new AnaSayfaEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        ekran.SunucuBagla(new AnaSayfaSunucusu(
+            ekran,
+            hizmetler.GetRequiredService<IAnaSayfaOzetServisi>(),
+            hizmetler.GetRequiredService<IOturum>()));
         return ekran;
     }
 
