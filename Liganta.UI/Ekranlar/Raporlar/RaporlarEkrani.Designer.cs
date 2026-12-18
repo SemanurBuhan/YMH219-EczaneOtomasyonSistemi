@@ -36,7 +36,7 @@ partial class RaporlarEkrani
         baslikPaneli.Dock = System.Windows.Forms.DockStyle.Top;
         baslikPaneli.Name = "baslikPaneli";
         baslikPaneli.Padding = new System.Windows.Forms.Padding(32, 24, 32, 8);
-        baslikPaneli.Size = new System.Drawing.Size(1000, 88);
+        baslikPaneli.Size = new System.Drawing.Size(1000, 100);
         baslikPaneli.TabIndex = 0;
         baslikEtiketi.Appearance.Font = new System.Drawing.Font("Segoe UI Variable Display", 18F, System.Drawing.FontStyle.Bold);
         baslikEtiketi.Appearance.Options.UseFont = true;

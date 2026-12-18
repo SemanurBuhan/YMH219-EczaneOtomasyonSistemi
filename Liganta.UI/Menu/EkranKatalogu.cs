@@ -2,6 +2,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.Fiyatlar;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
+using Liganta.UI.Ekranlar.Ayarlar;
 using Liganta.UI.Ekranlar.AnaSayfa;
 using Liganta.UI.Ekranlar.FiyatOnayi;
 using Liganta.UI.Ekranlar.MalKabul;
@@ -23,7 +24,8 @@ public static class EkranKatalogu
         new EkranKaydi(EkranGrubu.GunIci, "Ana sayfa", Keys.None, MenuSimgeleri.AnaSayfa, AnaSayfaOlustur),
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
-        new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi)
+        new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi),
+        new EkranKaydi(EkranGrubu.Yonetim, "Ayarlar", Keys.None, MenuSimgeleri.Ayarlar, AyarlarOlustur, Yetki.Ayarlar)
     ];
 
     public static Control AltEkranOlustur(AltEkranTuru tur, IServiceProvider hizmetler) => tur switch
@@ -52,6 +54,34 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<IAnaSayfaOzetServisi>(),
             hizmetler.GetRequiredService<IOturum>()));
         return ekran;
+    }
+
+    private static Control AyarlarOlustur(IServiceProvider hizmetler)
+    {
+        var yetki = hizmetler.GetRequiredService<IYetkiDenetleyici>();
+        var ekran = new AyarlarEkrani();
+        ekran.BolumleriBagla(AyarBolumleri.Where(b => yetki.YetkisiVarMi(b.GerekliYetki)).ToList(), hizmetler);
+        return ekran;
+    }
+
+    private static IReadOnlyList<AyarBolumu> AyarBolumleri { get; } =
+    [
+        new AyarBolumu("Kullanıcılar ve yetkiler", KullanicilarBolumuOlustur, Yetki.KullaniciYonetimi),
+        new AyarBolumu("Görünüm", h => new GorunumBolumu(h.GetRequiredService<TemaYoneticisi>()), Yetki.Ayarlar)
+    ];
+
+    private static Control KullanicilarBolumuOlustur(IServiceProvider hizmetler)
+    {
+        var tema = hizmetler.GetRequiredService<TemaYoneticisi>();
+        var bolum = new KullanicilarBolumu(tema);
+        bolum.SunucuBagla(new KullanicilarSunucusu(
+            bolum,
+            hizmetler.GetRequiredService<IKullaniciYonetimServisi>(),
+            new KullaniciPencereleri(tema, hizmetler.GetRequiredService<IKullaniciYonetimServisi>(), hizmetler.GetRequiredService<IHesapServisi>()),
+            hizmetler.GetRequiredService<TimeProvider>(),
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit,
+            () => bolum.FindForm()));
+        return bolum;
     }
 
     private static Control RaporlarOlustur(IServiceProvider hizmetler)
