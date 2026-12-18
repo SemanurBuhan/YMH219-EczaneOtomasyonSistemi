@@ -1,5 +1,6 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Isler;
 using Liganta.Core.Karekod;
 using Liganta.Core.Stok.Hatalar;
 using Liganta.Core.Zaman;
@@ -16,17 +17,25 @@ public sealed class StokServisi : IStokServisi
     private readonly IStokRepository _stok;
     private readonly IKarekodCozucu _cozucu;
     private readonly TimeProvider _saat;
+    private readonly ISiraliIslem _sira;
 
     public StokServisi(IUrunRepository urunler, IStokRepository stok, IKarekodCozucu cozucu, TimeProvider saat)
+        : this(urunler, stok, cozucu, saat, DogrudanSiraliIslem.Ornek)
+    {
+    }
+
+    public StokServisi(IUrunRepository urunler, IStokRepository stok, IKarekodCozucu cozucu, TimeProvider saat, ISiraliIslem sira)
     {
         ArgumentNullException.ThrowIfNull(urunler);
         ArgumentNullException.ThrowIfNull(stok);
         ArgumentNullException.ThrowIfNull(cozucu);
         ArgumentNullException.ThrowIfNull(saat);
+        ArgumentNullException.ThrowIfNull(sira);
         _urunler = urunler;
         _stok = stok;
         _cozucu = cozucu;
         _saat = saat;
+        _sira = sira;
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
@@ -39,14 +48,19 @@ public sealed class StokServisi : IStokServisi
         }
 
         var bilgi = _cozucu.Coz(hamKarekod);
-        var urun = await _urunler.GtinIleBulAsync(bilgi.Gtin, iptal)
+        var bulunan = await _urunler.GtinIleBulAsync(bilgi.Gtin, iptal)
             ?? throw new UrunBulunamadiHatasi(bilgi.Gtin.Deger);
 
+        return await _sira.SiraylaAsync(SiraAnahtarlari.UrunStogu(bulunan.Id), t => KarekodluKutuyuGirAsync(bilgi, bulunan.Id, bulunan.Ad, alisFiyati, t), iptal);
+    }
+
+    private async Task<StokGirisSonucu> KarekodluKutuyuGirAsync(KarekodBilgisi bilgi, Guid urunId, string urunAdi, decimal alisFiyati, CancellationToken iptal)
+    {
         var simdi = Simdi;
         var bugun = TurkiyeSaati.Gun(simdi);
         if (bilgi.MiadiDolmusMu(bugun))
         {
-            throw new MiadiGecmisUrunHatasi(bilgi.SonKullanmaTarihi, urun.Ad);
+            throw new MiadiGecmisUrunHatasi(bilgi.SonKullanmaTarihi, urunAdi);
         }
 
         var mevcutKutu = await _stok.KutuBulAsync(bilgi.Gtin, bilgi.SeriNo, iptal);
@@ -60,11 +74,11 @@ public sealed class StokServisi : IStokServisi
                 $"{bilgi.Gtin.Gtin14} / {bilgi.SeriNo} karekodlu kutu daha önce {mevcutKutu.Durum} olarak kaydedildi; müşteri iadesi satış iadesinden yapılır.");
         }
 
-        var parti = await _stok.PartiBulAsync(urun.Id, bilgi.PartiNo, bilgi.SonKullanmaTarihi, iptal);
+        var parti = await _stok.PartiBulAsync(urunId, bilgi.PartiNo, bilgi.SonKullanmaTarihi, iptal);
         var yeniParti = parti is null;
         if (parti is null)
         {
-            parti = new StokPartisi(urun.Id, bilgi.PartiNo, bilgi.SonKullanmaTarihi, 1, alisFiyati, simdi);
+            parti = new StokPartisi(urunId, bilgi.PartiNo, bilgi.SonKullanmaTarihi, 1, alisFiyati, simdi);
             await _stok.PartiEkleAsync(parti, iptal);
         }
         else
@@ -76,14 +90,14 @@ public sealed class StokServisi : IStokServisi
         var kutu = new KarekodKutu(bilgi.Gtin, bilgi.SeriNo, bilgi.PartiNo, bilgi.SonKullanmaTarihi, parti.Id);
         await _stok.KutuEkleAsync(kutu, iptal);
 
-        var hareket = new StokHareketi(urun.Id, parti.Id, StokHareketTuru.MalKabul, 1, simdi, $"Karekod {bilgi.Gtin.Gtin14} / {bilgi.SeriNo}");
+        var hareket = new StokHareketi(urunId, parti.Id, StokHareketTuru.MalKabul, 1, simdi, $"Karekod {bilgi.Gtin.Gtin14} / {bilgi.SeriNo}");
         await _stok.HareketEkleAsync(hareket, iptal);
 
         await _stok.KaydetAsync(iptal);
 
         return new StokGirisSonucu(
-            urun.Id,
-            urun.Ad,
+            urunId,
+            urunAdi,
             parti.Id,
             kutu.Id,
             parti.PartiNo,
@@ -99,6 +113,11 @@ public sealed class StokServisi : IStokServisi
             throw new ArgumentOutOfRangeException(nameof(adet), adet, "Düşülecek adet sıfırdan büyük olmalıdır.");
         }
 
+        return await _sira.SiraylaAsync(SiraAnahtarlari.UrunStogu(urunId), t => StoktanDusAsync(urunId, adet, aciklama, t), iptal);
+    }
+
+    private async Task<IReadOnlyList<StokDusumu>> StoktanDusAsync(Guid urunId, int adet, string? aciklama, CancellationToken iptal)
+    {
         var urun = await _urunler.GetirAsync(urunId, iptal)
             ?? throw new UrunBulunamadiHatasi(urunId);
 

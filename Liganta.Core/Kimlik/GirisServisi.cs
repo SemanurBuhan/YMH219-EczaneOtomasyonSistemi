@@ -1,5 +1,6 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
+using Liganta.Core.Isler;
 using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Kimlik;
@@ -18,6 +19,7 @@ public sealed class GirisServisi : IGirisServisi
     private readonly TimeProvider _saat;
     private readonly IDenetimKaydedici _denetim;
     private readonly Lazy<string> _sahteOzet;
+    private readonly ISiraliIslem _sira;
 
     public GirisServisi(IKullaniciRepository kullanicilar, IParolaOzetleyici ozetleyici, OturumYoneticisi oturum, TimeProvider saat)
         : this(kullanicilar, ozetleyici, oturum, saat, KaydetmeyenDenetimKaydedici.Ornek)
@@ -25,7 +27,14 @@ public sealed class GirisServisi : IGirisServisi
     }
 
     public GirisServisi(IKullaniciRepository kullanicilar, IParolaOzetleyici ozetleyici, OturumYoneticisi oturum, TimeProvider saat, IDenetimKaydedici denetim)
+        : this(kullanicilar, ozetleyici, oturum, saat, denetim, DogrudanSiraliIslem.Ornek)
     {
+    }
+
+    public GirisServisi(IKullaniciRepository kullanicilar, IParolaOzetleyici ozetleyici, OturumYoneticisi oturum, TimeProvider saat, IDenetimKaydedici denetim, ISiraliIslem sira)
+    {
+        ArgumentNullException.ThrowIfNull(sira);
+        _sira = sira;
         ArgumentNullException.ThrowIfNull(kullanicilar);
         ArgumentNullException.ThrowIfNull(ozetleyici);
         ArgumentNullException.ThrowIfNull(oturum);
@@ -49,6 +58,11 @@ public sealed class GirisServisi : IGirisServisi
             return GirisSonucu.Basarisiz(GirisHataTuru.BosAlan, BosAlanMesaji);
         }
 
+        return await _sira.SiraylaAsync(SiraAnahtarlari.Giris(ad), t => GirisiDenetleAsync(ad, parola, t), iptal);
+    }
+
+    private async Task<GirisSonucu> GirisiDenetleAsync(string ad, string parola, CancellationToken iptal)
+    {
         var kullanici = await _kullanicilar.KullaniciAdiylaBulAsync(ad, iptal);
         var simdi = Simdi;
 

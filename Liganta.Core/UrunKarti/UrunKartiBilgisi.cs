@@ -28,6 +28,8 @@ public sealed class UrunKartiBilgisi
 
     public string? Marka { get; set; }
 
+    public uint? Surum { get; set; }
+
     public bool IlacMi => Tur == UrunKartiTuru.Ilac;
 
     public static UrunKartiTuru TurBul(Urun urun)
@@ -46,7 +48,8 @@ public sealed class UrunKartiBilgisi
             BarkodMetni = urun.Barkod.Deger,
             SatisFiyati = urun.SatisFiyati,
             KdvOrani = urun.KdvOrani,
-            KritikStokSeviyesi = urun.KritikStokSeviyesi
+            KritikStokSeviyesi = urun.KritikStokSeviyesi,
+            Surum = urun.Surum
         };
 
         switch (urun)

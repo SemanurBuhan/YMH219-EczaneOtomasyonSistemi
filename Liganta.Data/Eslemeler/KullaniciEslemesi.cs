@@ -6,6 +6,10 @@ namespace Liganta.Data.Eslemeler;
 
 internal sealed class KullaniciEslemesi : IEntityTypeConfiguration<Kullanici>
 {
+    public const string KullaniciAdiKuraliAdi = "ck_kullanicilar_kullanici_adi_kucuk_harf";
+
+    public const string KullaniciAdiKurali = "kullanici_adi ~ '^[a-z0-9]+(\\.[a-z0-9]+)*$'";
+
     public void Configure(EntityTypeBuilder<Kullanici> kullanici)
     {
         kullanici.ToTable("kullanicilar", EslemeSabitleri.KimlikSemasi);

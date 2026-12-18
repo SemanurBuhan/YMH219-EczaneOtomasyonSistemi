@@ -2,6 +2,7 @@ using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Dogrulama;
+using Liganta.Core.Isler;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Urunler;
 
@@ -13,11 +14,14 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
 
     public const string UrunBulunamadiMesaji = "Ürün bulunamadı. Liste değişmiş olabilir; ürünü yeniden arayıp kartını açın.";
 
+    public const string BaskasiDegistirdiMesaji = "Bu kartı siz açtıktan sonra başka biri değiştirdi; değişikliğiniz kaydedilmedi. Kartı kapatıp yeniden açın, son hâlini görüp tekrar düzenleyin.";
+
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
     private readonly IUrunRepository _urunler;
     private readonly IYetkiDenetleyici _yetki;
     private readonly IDenetimKaydedici _denetim;
+    private readonly ISiraliIslem _sira;
 
     public UrunKartiServisi(IUrunRepository urunler)
         : this(urunler, HerkeseIzinVerenYetkiDenetleyici.Ornek, KaydetmeyenDenetimKaydedici.Ornek)
@@ -30,7 +34,14 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
     }
 
     public UrunKartiServisi(IUrunRepository urunler, IYetkiDenetleyici yetki, IDenetimKaydedici denetim)
+        : this(urunler, yetki, denetim, DogrudanSiraliIslem.Ornek)
     {
+    }
+
+    public UrunKartiServisi(IUrunRepository urunler, IYetkiDenetleyici yetki, IDenetimKaydedici denetim, ISiraliIslem sira)
+    {
+        ArgumentNullException.ThrowIfNull(sira);
+        _sira = sira;
         ArgumentNullException.ThrowIfNull(urunler);
         ArgumentNullException.ThrowIfNull(yetki);
         ArgumentNullException.ThrowIfNull(denetim);
@@ -54,6 +65,11 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
     public async Task<UrunKartiKayitSonucu> YeniUrunEkleAsync(UrunKartiBilgisi bilgi, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.UrunKarti);
+        return await _sira.SiraylaAsync(SiraAnahtarlari.UrunKartlari, t => YeniUrunuKaydetAsync(bilgi, t), iptal);
+    }
+
+    private async Task<UrunKartiKayitSonucu> YeniUrunuKaydetAsync(UrunKartiBilgisi bilgi, CancellationToken iptal)
+    {
         var (sonuc, _) = await DogrulaVeGetirAsync(bilgi, null, iptal);
         if (!sonuc.GecerliMi)
         {
@@ -79,7 +95,16 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
     public async Task<UrunKartiKayitSonucu> GuncelleAsync(Guid urunId, UrunKartiBilgisi bilgi, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.UrunKarti);
+        return await _sira.SiraylaAsync(SiraAnahtarlari.UrunKartlari, t => GuncellemeyiKaydetAsync(urunId, bilgi, t), iptal);
+    }
+
+    private async Task<UrunKartiKayitSonucu> GuncellemeyiKaydetAsync(Guid urunId, UrunKartiBilgisi bilgi, CancellationToken iptal)
+    {
         var (sonuc, urun) = await DogrulaVeGetirAsync(bilgi, urunId, iptal);
+        if (urun is not null && bilgi.Surum is { } acilanSurum && acilanSurum != urun.Surum)
+        {
+            return UrunKartiKayitSonucu.Kaydedilmedi(DogrulamaSonucu.TekHata(DogrulamaSonucu.GenelAlan, BaskasiDegistirdiMesaji));
+        }
         if (!sonuc.GecerliMi || urun is null)
         {
             return UrunKartiKayitSonucu.Kaydedilmedi(sonuc);

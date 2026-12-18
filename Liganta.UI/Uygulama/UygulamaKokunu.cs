@@ -12,6 +12,7 @@ using Liganta.Core.Stok;
 using Liganta.Core.UrunKarti;
 using Liganta.Data;
 using Liganta.Data.Demo;
+using Liganta.Data.Isler;
 using Liganta.Data.Repolar;
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Tema;
@@ -51,6 +52,7 @@ public sealed class UygulamaKokunu : IDisposable
         var baglantiCumlesi = ayarlar.BaglantiCumlesi;
         hizmetler.AddDbContextFactory<LigantaDbContext>(secenek => secenek.UseNpgsql(baglantiCumlesi));
         hizmetler.AddScoped<IsTakipcisi>();
+        hizmetler.AddScoped<ISiraliIslem, PostgreSqlSiraliIslem>();
 
         hizmetler.AddSingleton<OturumYoneticisi>();
         hizmetler.AddSingleton<IOturum>(sp => sp.GetRequiredService<OturumYoneticisi>());

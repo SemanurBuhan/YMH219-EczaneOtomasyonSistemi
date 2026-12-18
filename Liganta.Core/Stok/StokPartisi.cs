@@ -9,6 +9,8 @@ public class StokPartisi
 
     public Guid Id { get; private set; }
 
+    public uint Surum { get; private set; }
+
     public Guid UrunId { get; private set; }
 
     public string PartiNo { get; private set; }

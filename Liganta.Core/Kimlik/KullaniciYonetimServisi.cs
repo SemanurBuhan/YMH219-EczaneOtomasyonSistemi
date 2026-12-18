@@ -1,6 +1,7 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
+using Liganta.Core.Isler;
 using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Kimlik;
@@ -18,6 +19,7 @@ public sealed class KullaniciYonetimServisi : IKullaniciYonetimServisi
     private readonly IOturum _oturum;
     private readonly TimeProvider _saat;
     private readonly IDenetimKaydedici _denetim;
+    private readonly ISiraliIslem _sira;
 
     public KullaniciYonetimServisi(
         IKullaniciRepository kullanicilar,
@@ -27,7 +29,22 @@ public sealed class KullaniciYonetimServisi : IKullaniciYonetimServisi
         IOturum oturum,
         TimeProvider saat,
         IDenetimKaydedici denetim)
+        : this(kullanicilar, yonetim, ozetleyici, yetki, oturum, saat, denetim, DogrudanSiraliIslem.Ornek)
     {
+    }
+
+    public KullaniciYonetimServisi(
+        IKullaniciRepository kullanicilar,
+        IKullaniciYonetimRepository yonetim,
+        IParolaOzetleyici ozetleyici,
+        IYetkiDenetleyici yetki,
+        IOturum oturum,
+        TimeProvider saat,
+        IDenetimKaydedici denetim,
+        ISiraliIslem sira)
+    {
+        ArgumentNullException.ThrowIfNull(sira);
+        _sira = sira;
         ArgumentNullException.ThrowIfNull(kullanicilar);
         ArgumentNullException.ThrowIfNull(yonetim);
         ArgumentNullException.ThrowIfNull(ozetleyici);
@@ -62,6 +79,11 @@ public sealed class KullaniciYonetimServisi : IKullaniciYonetimServisi
     public async Task<KullaniciIslemSonucu> EkleAsync(YeniKullaniciBilgisi bilgi, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.KullaniciYonetimi);
+        return await _sira.SiraylaAsync(SiraAnahtarlari.KullaniciYonetimi, t => EkleIcAsync(bilgi, t), iptal);
+    }
+
+    private async Task<KullaniciIslemSonucu> EkleIcAsync(YeniKullaniciBilgisi bilgi, CancellationToken iptal)
+    {
         ArgumentNullException.ThrowIfNull(bilgi);
 
         var hatalar = KullaniciAlanlari.YeniHesapDogrula(bilgi.AdSoyad, bilgi.KullaniciAdi, bilgi.Parola, bilgi.ParolaTekrar);
@@ -98,6 +120,11 @@ public sealed class KullaniciYonetimServisi : IKullaniciYonetimServisi
     public async Task<KullaniciSilmeSonucu> SilAsync(Guid kullaniciId, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.KullaniciYonetimi);
+        return await _sira.SiraylaAsync(SiraAnahtarlari.KullaniciYonetimi, t => SilIcAsync(kullaniciId, t), iptal);
+    }
+
+    private async Task<KullaniciSilmeSonucu> SilIcAsync(Guid kullaniciId, CancellationToken iptal)
+    {
         var kullanici = await _kullanicilar.GetirAsync(kullaniciId, iptal);
         if (kullanici is null)
         {
@@ -141,6 +168,11 @@ public sealed class KullaniciYonetimServisi : IKullaniciYonetimServisi
     public async Task<KullaniciIslemSonucu> AktiflestirAsync(Guid kullaniciId, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.KullaniciYonetimi);
+        return await _sira.SiraylaAsync(SiraAnahtarlari.KullaniciYonetimi, t => AktiflestirIcAsync(kullaniciId, t), iptal);
+    }
+
+    private async Task<KullaniciIslemSonucu> AktiflestirIcAsync(Guid kullaniciId, CancellationToken iptal)
+    {
         var kullanici = await _kullanicilar.GetirAsync(kullaniciId, iptal);
         if (kullanici is null)
         {
@@ -162,6 +194,11 @@ public sealed class KullaniciYonetimServisi : IKullaniciYonetimServisi
     public async Task<KullaniciIslemSonucu> ParolaSifirlaAsync(Guid kullaniciId, string yeniParola, string yeniParolaTekrar, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.KullaniciYonetimi);
+        return await _sira.SiraylaAsync(SiraAnahtarlari.KullaniciYonetimi, t => ParolaSifirlaIcAsync(kullaniciId, yeniParola, yeniParolaTekrar, t), iptal);
+    }
+
+    private async Task<KullaniciIslemSonucu> ParolaSifirlaIcAsync(Guid kullaniciId, string yeniParola, string yeniParolaTekrar, CancellationToken iptal)
+    {
         var kullanici = await _kullanicilar.GetirAsync(kullaniciId, iptal);
         if (kullanici is null)
         {

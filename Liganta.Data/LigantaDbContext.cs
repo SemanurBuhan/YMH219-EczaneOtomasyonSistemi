@@ -3,6 +3,7 @@ using Liganta.Core.Eczane;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
+using Liganta.Data.Eslemeler;
 using Microsoft.EntityFrameworkCore;
 
 namespace Liganta.Data;
@@ -39,6 +40,19 @@ public class LigantaDbContext : DbContext
     {
         model.ApplyConfigurationsFromAssembly(typeof(LigantaDbContext).Assembly);
         YabanciAnahtarlariKisitla(model);
+        if (Database.IsNpgsql())
+        {
+            model.Entity<Kullanici>().ToTable(tablo => tablo.HasCheckConstraint(KullaniciEslemesi.KullaniciAdiKuraliAdi, KullaniciEslemesi.KullaniciAdiKurali));
+            model.Entity<Kullanici>().Property(k => k.Surum).IsRowVersion();
+            model.Entity<Urun>().Property(u => u.Surum).IsRowVersion();
+            model.Entity<StokPartisi>().Property(p => p.Surum).IsRowVersion();
+        }
+        else
+        {
+            model.Entity<Kullanici>().Ignore(k => k.Surum);
+            model.Entity<Urun>().Ignore(u => u.Surum);
+            model.Entity<StokPartisi>().Ignore(p => p.Surum);
+        }
     }
 
     private static void YabanciAnahtarlariKisitla(ModelBuilder model)

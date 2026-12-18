@@ -21,6 +21,8 @@ public class Kullanici
 
     public Guid Id { get; private set; }
 
+    public uint Surum { get; private set; }
+
     public string KullaniciAdi { get; private set; }
 
     public string AdSoyad { get; private set; }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Isler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok.Hatalar;
@@ -23,6 +24,7 @@ public sealed class StokSayimServisi : IStokSayimServisi
     private readonly IOturum _oturum;
     private readonly IYetkiDenetleyici _yetki;
     private readonly IDenetimKaydedici _denetim;
+    private readonly ISiraliIslem _sira;
 
     public StokSayimServisi(IUrunRepository urunler, IStokRepository stok, TimeProvider saat)
         : this(urunler, stok, saat, new OturumYoneticisi(), HerkeseIzinVerenYetkiDenetleyici.Ornek, KaydetmeyenDenetimKaydedici.Ornek)
@@ -35,7 +37,14 @@ public sealed class StokSayimServisi : IStokSayimServisi
     }
 
     public StokSayimServisi(IUrunRepository urunler, IStokRepository stok, TimeProvider saat, IOturum oturum, IYetkiDenetleyici yetki, IDenetimKaydedici denetim)
+        : this(urunler, stok, saat, oturum, yetki, denetim, DogrudanSiraliIslem.Ornek)
     {
+    }
+
+    public StokSayimServisi(IUrunRepository urunler, IStokRepository stok, TimeProvider saat, IOturum oturum, IYetkiDenetleyici yetki, IDenetimKaydedici denetim, ISiraliIslem sira)
+    {
+        ArgumentNullException.ThrowIfNull(sira);
+        _sira = sira;
         ArgumentNullException.ThrowIfNull(urunler);
         ArgumentNullException.ThrowIfNull(stok);
         ArgumentNullException.ThrowIfNull(saat);
@@ -74,6 +83,12 @@ public sealed class StokSayimServisi : IStokSayimServisi
     {
         ArgumentNullException.ThrowIfNull(sayim);
         _yetki.Gerektir(Yetki.StokSayimi);
+        var anahtarlar = SiraAnahtarlari.UrunStoklari(sayim.Satirlar.Where(s => s.FarkVarMi).Select(s => s.UrunId)).Prepend($"sayim:{sayim.Id:N}").ToList();
+        return await _sira.SiraylaAsync(anahtarlar, t => SayimiSiraylaUygulaAsync(sayim, t), iptal);
+    }
+
+    private async Task<SayimUygulamaSonucu> SayimiSiraylaUygulaAsync(StokSayimi sayim, CancellationToken iptal)
+    {
         if (sayim.Uygulandi)
         {
             throw new InvalidOperationException("Bu sayım zaten uygulandı; aynı sayım ikinci kez uygulanamaz. Yeni bir sayım başlatın.");

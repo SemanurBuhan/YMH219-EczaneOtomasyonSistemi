@@ -18,6 +18,7 @@ public sealed class UrunKartiSunucusu
     private readonly SemaphoreSlim _veriKilidi;
     private readonly Guid? _urunId;
     private bool _kdvDokunuldu;
+    private uint? _acilanSurum;
     private bool _kaydediliyor;
 
     public UrunKartiSunucusu(
@@ -73,6 +74,7 @@ public sealed class UrunKartiSunucusu
                 return;
             }
             _kdvDokunuldu = true;
+            _acilanSurum = bilgi.Surum;
             _gorunum.KartiGoster(bilgi, false, fiyatDegistirilebilir);
         }
         catch (OperationCanceledException)
@@ -111,6 +113,7 @@ public sealed class UrunKartiSunucusu
         try
         {
             var bilgi = _gorunum.BilgiOku();
+            bilgi.Surum = _acilanSurum;
             await _veriKilidi.WaitAsync(iptal);
             UrunKartiKayitSonucu sonuc;
             try

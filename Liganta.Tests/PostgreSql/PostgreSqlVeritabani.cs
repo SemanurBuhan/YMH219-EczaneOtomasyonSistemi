@@ -1,4 +1,6 @@
+using Liganta.Core.Kimlik;
 using Liganta.Data;
+using Liganta.Data.Demo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
@@ -48,6 +50,10 @@ public sealed class PostgreSqlVeritabani : IAsyncLifetime
 
     public async Task TemizleAsync()
     {
+        await using (var baglam = YeniBaglam())
+        {
+            await baglam.Database.MigrateAsync();
+        }
         await using var baglanti = new NpgsqlConnection(BaglantiCumlesi);
         await baglanti.OpenAsync();
         var tablolar = new List<string>();
@@ -67,6 +73,12 @@ public sealed class PostgreSqlVeritabani : IAsyncLifetime
             await using var bosalt = new NpgsqlCommand($"TRUNCATE {string.Join(", ", tablolar)} RESTART IDENTITY CASCADE", baglanti);
             await bosalt.ExecuteNonQueryAsync();
         }
+    }
+
+    public async Task DemoYukleAsync(DateTime? simdi = null)
+    {
+        await using var baglam = YeniBaglam();
+        await new DemoVeriYukleyici(new Pbkdf2ParolaOzetleyici(Pbkdf2ParolaOzetleyici.EnAzTekrar)).YukleAsync(baglam, simdi ?? DateTime.UtcNow);
     }
 
     public async Task<T?> TekDegerAsync<T>(string sql)

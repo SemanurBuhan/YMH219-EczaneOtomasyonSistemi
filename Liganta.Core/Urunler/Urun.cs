@@ -10,6 +10,8 @@ public abstract class Urun
 
     public Guid Id { get; private set; }
 
+    public uint Surum { get; private set; }
+
     public string Ad { get; private set; }
 
     public Barkod Barkod { get; private set; }
