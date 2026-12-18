@@ -107,18 +107,27 @@ public class Kullanici
         return KullaniciAdiNormallestir(kullaniciAdi);
     }
 
-    private static string AdSoyadDogrula(string adSoyad)
+    public static string? AdSoyadHatasi(string? adSoyad)
     {
         if (string.IsNullOrWhiteSpace(adSoyad))
         {
-            throw new ArgumentException("Ad soyad boş olamaz.", nameof(adSoyad));
+            return "Ad soyad boş olamaz. Çalışanın adını ve soyadını yazın. Örnek: Ayşe Yılmaz";
         }
-        var temiz = adSoyad.Trim();
-        if (temiz.Length > AdSoyadEnFazlaUzunluk)
+        if (adSoyad.Trim().Length > AdSoyadEnFazlaUzunluk)
         {
-            throw new ArgumentException($"Ad soyad en fazla {AdSoyadEnFazlaUzunluk} karakter olabilir.", nameof(adSoyad));
+            return $"Ad soyad en fazla {AdSoyadEnFazlaUzunluk} karakter olabilir.";
         }
-        return temiz;
+        return null;
+    }
+
+    private static string AdSoyadDogrula(string adSoyad)
+    {
+        var hata = AdSoyadHatasi(adSoyad);
+        if (hata is not null)
+        {
+            throw new ArgumentException(hata, nameof(adSoyad));
+        }
+        return adSoyad.Trim();
     }
 
     private static Rol RolDogrula(Rol rol)

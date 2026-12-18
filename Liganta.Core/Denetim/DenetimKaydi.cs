@@ -61,6 +61,7 @@ public class DenetimKaydi
         DenetimIslemi.KullaniciAktiflestirildi => "Kullanıcı aktifleştirildi",
         DenetimIslemi.ParolaDegistirildi => "Parola değiştirildi",
         DenetimIslemi.AyarDegistirildi => "Ayar değiştirildi",
+        DenetimIslemi.IlkKurulumYapildi => "İlk kurulum yapıldı",
         _ => islem.ToString()
     };
 

@@ -15,5 +15,6 @@ public enum DenetimIslemi
     KullaniciPasiflestirildi = 10,
     KullaniciAktiflestirildi = 11,
     ParolaDegistirildi = 12,
-    AyarDegistirildi = 13
+    AyarDegistirildi = 13,
+    IlkKurulumYapildi = 14
 }
