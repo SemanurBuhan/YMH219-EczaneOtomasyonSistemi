@@ -34,6 +34,8 @@ public static class KullaniciHataMesaji
                 case TimeoutException:
                 case SocketException:
                 case IOException:
+                case DbException { SqlState: "57P01" or "57P02" or "57P05" }:
+                case DbException { SqlState: { } kod } when kod.StartsWith("08", StringComparison.Ordinal):
                     return BaglantiMesaji;
             }
             if (ic.GetType().Name == "DbUpdateConcurrencyException")

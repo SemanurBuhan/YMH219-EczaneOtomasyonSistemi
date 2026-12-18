@@ -153,11 +153,37 @@ public sealed class HataGunluguTestleri : IDisposable
         Assert.Contains("tekrar", mesaj);
     }
 
+    [Theory]
+    [InlineData("57P01")]
+    [InlineData("57P02")]
+    [InlineData("08006")]
+    [InlineData("08003")]
+    public void Islem_Sirasinda_Sunucu_Baglantiyi_Kapatirsa_Baglanti_Koptu_Mesaji_Verilir(string kod)
+    {
+        var mesaj = KullaniciHataMesaji.Olustur(new InvalidOperationException("kayıt", new SahteVeritabaniHatasi(kod)));
+
+        Assert.Equal(KullaniciHataMesaji.BaglantiMesaji, mesaj);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("57P03")]
+    [InlineData("23505")]
+    public void Baglanti_Kurulamazsa_Ya_Da_Baska_Veritabani_Hatasinda_Veritabani_Mesaji_Verilir(string? kod)
+    {
+        Assert.Equal(KullaniciHataMesaji.VeritabaniMesaji, KullaniciHataMesaji.Olustur(new SahteVeritabaniHatasi(kod)));
+    }
+
     private sealed class SahteVeritabaniHatasi : DbException
     {
-        public SahteVeritabaniHatasi()
+        private readonly string? _kod;
+
+        public SahteVeritabaniHatasi(string? kod = null)
             : base("Failed to connect to 127.0.0.1:5433")
         {
+            _kod = kod;
         }
+
+        public override string? SqlState => _kod;
     }
 }
