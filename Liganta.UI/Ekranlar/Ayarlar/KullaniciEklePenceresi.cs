@@ -1,3 +1,5 @@
+using Liganta.UI.Uygulama;
+using Liganta.Core.Isler;
 using DevExpress.XtraEditors;
 using Liganta.Core.Dogrulama;
 using Liganta.Core.Kimlik;
@@ -10,7 +12,7 @@ public partial class KullaniciEklePenceresi : XtraForm, IKullaniciEkleGorunumu
     private static readonly Rol[] Roller = Enum.GetValues<Rol>();
 
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private readonly IsTakipcisi _isler;
     private readonly Dictionary<string, LabelControl> _hatalar = [];
     private KullaniciEkleSunucusu? _sunucu;
 
@@ -23,6 +25,7 @@ public partial class KullaniciEklePenceresi : XtraForm, IKullaniciEkleGorunumu
     {
         _tema = tema;
         InitializeComponent();
+        _isler = FormIsleri.Bagla(this, "Kullanıcı ekle");
         _hatalar[KullaniciAlanlari.AdSoyad] = adSoyadHatasi;
         _hatalar[KullaniciAlanlari.KullaniciAdi] = kullaniciAdiHatasi;
         _hatalar[KullaniciAlanlari.Rol] = rolHatasi;
@@ -100,18 +103,16 @@ public partial class KullaniciEklePenceresi : XtraForm, IKullaniciEkleGorunumu
     {
         if (disposing)
         {
-            _iptal.Cancel();
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
     }
 
-    private async void AnaDugmeTiklandi(object? gonderen, EventArgs e)
+    private void AnaDugmeTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.KaydetAsync(_iptal.Token);
+            _isler.Baslat(iptal => sunucu.KaydetAsync(iptal), "AnaDugmeTiklandi");
         }
     }
 }

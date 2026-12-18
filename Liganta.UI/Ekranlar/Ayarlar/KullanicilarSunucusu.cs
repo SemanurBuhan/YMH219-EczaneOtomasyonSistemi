@@ -31,7 +31,20 @@ public sealed class KullanicilarSunucusu
         _sahip = sahip ?? throw new ArgumentNullException(nameof(sahip));
     }
 
-    public async Task YukleAsync(CancellationToken iptal, Guid? seciliId = null)
+    public async Task YukleAsync(CancellationToken iptal)
+    {
+        await _kilit.WaitAsync(iptal);
+        try
+        {
+            await ListeyiYukleAsync(iptal);
+        }
+        finally
+        {
+            _kilit.Release();
+        }
+    }
+
+    private async Task ListeyiYukleAsync(CancellationToken iptal, Guid? seciliId = null)
     {
         var kayitlar = await _servis.ListeleAsync(true, iptal);
         var simdi = TurkiyeSaati.SimdiYerel(_saat);
@@ -109,7 +122,7 @@ public sealed class KullanicilarSunucusu
             try
             {
                 await islem();
-                await YukleAsync(iptal, _secili?.Id);
+                await ListeyiYukleAsync(iptal, _secili?.Id);
             }
             finally
             {

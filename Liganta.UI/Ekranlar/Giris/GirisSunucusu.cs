@@ -24,6 +24,7 @@ public sealed class GirisSunucusu
     private readonly IGirisEkraniServisi _ekranServisi;
     private readonly IIlkKurulumServisi _kurulumServisi;
     private readonly IAnaSayfaOzetServisi _ozetServisi;
+    private readonly SemaphoreSlim _veriKilidi = new(1, 1);
     private bool _mesgul;
 
     public GirisSunucusu(
@@ -49,6 +50,28 @@ public sealed class GirisSunucusu
     {
         try
         {
+            await _veriKilidi.WaitAsync(iptal);
+            try
+            {
+                await EkraniYukleAsync(iptal);
+            }
+            finally
+            {
+                _veriKilidi.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception)
+        {
+            _gorunum.HataGoster(BeklenmeyenHataMesaji);
+        }
+    }
+
+    private async Task EkraniYukleAsync(CancellationToken iptal)
+    {
+        {
             var bilgi = await _ekranServisi.BilgiGetirAsync(iptal);
             _gorunum.EczaneGoster(bilgi.EczaneMetni);
             if (bilgi.KurulumGerekli)
@@ -60,13 +83,6 @@ public sealed class GirisSunucusu
             _gorunum.KutucuklariGoster(bilgi.Kutucuklar);
             var ozet = await _ozetServisi.OzetGetirAsync(iptal);
             _gorunum.SolPaneliGoster($"{ozet.Selam}.", ozet.IsSayisiMetni, ozet.Isler.Select(i => i.Baslik).ToList());
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception)
-        {
-            _gorunum.HataGoster(BeklenmeyenHataMesaji);
         }
     }
 
@@ -81,7 +97,7 @@ public sealed class GirisSunucusu
         _gorunum.MesgulGoster(true);
         try
         {
-            var sonuc = await _girisServisi.GirisYapAsync(kullaniciAdi ?? string.Empty, parola ?? string.Empty, iptal);
+            var sonuc = await KilitliAsync(() => _girisServisi.GirisYapAsync(kullaniciAdi ?? string.Empty, parola ?? string.Empty, iptal), iptal);
             if (sonuc.Basarili)
             {
                 return true;
@@ -119,7 +135,7 @@ public sealed class GirisSunucusu
         _gorunum.KurulumMesgulGoster(true);
         try
         {
-            var sonuc = await _kurulumServisi.KurAsync(bilgi, iptal);
+            var sonuc = await KilitliAsync(() => _kurulumServisi.KurAsync(bilgi, iptal), iptal);
             if (sonuc.Basarili)
             {
                 return true;
@@ -165,6 +181,19 @@ public sealed class GirisSunucusu
         else
         {
             _gorunum.ParolayaOdaklan();
+        }
+    }
+
+    private async Task<T> KilitliAsync<T>(Func<Task<T>> islem, CancellationToken iptal)
+    {
+        await _veriKilidi.WaitAsync(iptal);
+        try
+        {
+            return await islem();
+        }
+        finally
+        {
+            _veriKilidi.Release();
         }
     }
 }

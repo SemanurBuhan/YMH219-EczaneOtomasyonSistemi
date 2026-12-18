@@ -1,3 +1,5 @@
+using Liganta.UI.Uygulama;
+using Liganta.Core.Isler;
 using System.Globalization;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.DXErrorProvider;
@@ -13,7 +15,7 @@ namespace Liganta.UI.Ekranlar.UrunKarti;
 public partial class UrunKartiFormu : XtraForm, IUrunKartiGorunumu
 {
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private readonly IsTakipcisi _isler;
     private readonly Dictionary<string, BaseEdit> _alanlar = [];
     private readonly Dictionary<string, string> _hatalar = [];
     private UrunKartiSunucusu? _sunucu;
@@ -28,6 +30,7 @@ public partial class UrunKartiFormu : XtraForm, IUrunKartiGorunumu
     {
         _tema = tema;
         InitializeComponent();
+        _isler = FormIsleri.Bagla(this, "Ürün kartı");
         AlanlariEsle();
         if (!DesignMode)
         {
@@ -183,12 +186,12 @@ public partial class UrunKartiFormu : XtraForm, IUrunKartiGorunumu
         DialogResult = DialogResult.OK;
     }
 
-    protected override async void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        if (_sunucu is not null && !DesignMode)
+        if (_sunucu is { } sunucu && !DesignMode)
         {
-            await _sunucu.YukleAsync(_iptal.Token);
+            _isler.Baslat(sunucu.YukleAsync, "OnLoad");
         }
     }
 
@@ -206,12 +209,10 @@ public partial class UrunKartiFormu : XtraForm, IUrunKartiGorunumu
     {
         if (disposing)
         {
-            _iptal.Cancel();
             if (_tema is not null)
             {
                 _tema.TemaDegisti -= TemaDegisti;
             }
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
@@ -324,11 +325,11 @@ public partial class UrunKartiFormu : XtraForm, IUrunKartiGorunumu
         _sunucu?.AlanDegisti(nameof(UrunKartiBilgisi.KdvOrani));
     }
 
-    private async void KaydetDugmesiTiklandi(object? gonderen, EventArgs e)
+    private void KaydetDugmesiTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.KaydetAsync(_iptal.Token);
+            _isler.Baslat(iptal => sunucu.KaydetAsync(iptal), "KaydetDugmesiTiklandi");
         }
     }
 }

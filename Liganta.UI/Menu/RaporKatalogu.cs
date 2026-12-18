@@ -1,4 +1,5 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Isler;
 using Liganta.Core.Kimlik;
 using Liganta.UI.Ekranlar.Denetim;
 using Liganta.UI.Tema;
@@ -23,7 +24,8 @@ public static class RaporKatalogu
             hizmetler.GetRequiredService<IKullaniciRepository>(),
             hizmetler.GetRequiredService<TimeProvider>(),
             hizmetler.GetRequiredService<IYetkiDenetleyici>(),
-            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit),
+            hizmetler.GetRequiredService<IsTakipcisi>());
         return ekran;
     }
 }

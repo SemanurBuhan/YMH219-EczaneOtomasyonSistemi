@@ -1,3 +1,5 @@
+using Liganta.UI.Uygulama;
+using Liganta.Core.Isler;
 using DevExpress.XtraEditors;
 using Liganta.Core.Dogrulama;
 using Liganta.Core.Kimlik;
@@ -8,7 +10,7 @@ namespace Liganta.UI.Ekranlar.Ayarlar;
 public partial class ParolaPenceresi : XtraForm, IParolaGorunumu
 {
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private readonly IsTakipcisi _isler;
     private readonly Dictionary<string, LabelControl> _hatalar = [];
     private ParolaSunucusu? _sunucu;
 
@@ -21,6 +23,7 @@ public partial class ParolaPenceresi : XtraForm, IParolaGorunumu
     {
         _tema = tema;
         InitializeComponent();
+        _isler = FormIsleri.Bagla(this, "Parola");
         _hatalar[KullaniciAlanlari.EskiParola] = eskiParolaHatasi;
         _hatalar[KullaniciAlanlari.Parola] = yeniParolaHatasi;
         _hatalar[KullaniciAlanlari.ParolaTekrar] = yeniParolaTekrarHatasi;
@@ -98,18 +101,16 @@ public partial class ParolaPenceresi : XtraForm, IParolaGorunumu
     {
         if (disposing)
         {
-            _iptal.Cancel();
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
     }
 
-    private async void AnaDugmeTiklandi(object? gonderen, EventArgs e)
+    private void AnaDugmeTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.KaydetAsync(_iptal.Token);
+            _isler.Baslat(iptal => sunucu.KaydetAsync(iptal), "AnaDugmeTiklandi");
         }
     }
 }

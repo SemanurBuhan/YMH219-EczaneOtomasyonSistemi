@@ -1,3 +1,4 @@
+using Liganta.Core.Isler;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.Kimlik;
@@ -9,7 +10,7 @@ namespace Liganta.UI.Ekranlar.Ayarlar;
 public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
 {
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private IsTakipcisi? _isler;
     private KullanicilarSunucusu? _sunucu;
     private bool _yukleniyor;
 
@@ -29,10 +30,12 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
         }
     }
 
-    public void SunucuBagla(KullanicilarSunucusu sunucu)
+    public void SunucuBagla(KullanicilarSunucusu sunucu, IsTakipcisi isler)
     {
         ArgumentNullException.ThrowIfNull(sunucu);
+        ArgumentNullException.ThrowIfNull(isler);
         _sunucu = sunucu;
+        _isler = isler;
     }
 
     public void SatirlariGoster(IReadOnlyList<KullaniciSatiri> satirlar, Guid? seciliId)
@@ -133,20 +136,20 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
 
     public bool OnayIste(string metin, string onayMetni) => OnayPenceresi.Sor(FindForm(), metin, onayMetni);
 
-    public async Task YukleAsync()
+    public void Yukle()
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.YukleAsync(_iptal.Token);
+            _isler?.Baslat(iptal => sunucu.YukleAsync(iptal), "yukle");
         }
     }
 
-    protected override async void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
         if (!DesignMode)
         {
-            await YukleAsync();
+            Yukle();
         }
     }
 
@@ -154,12 +157,10 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
     {
         if (disposing)
         {
-            _iptal.Cancel();
             if (_tema is not null)
             {
                 _tema.TemaDegisti -= TemaDegisti;
             }
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
@@ -195,29 +196,29 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
         }
     }
 
-    private async void YeniKullaniciTiklandi(object? gonderen, EventArgs e)
+    private void YeniKullaniciTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.EkleAsync(_iptal.Token);
+            _isler?.Baslat(iptal => sunucu.EkleAsync(iptal), "YeniKullaniciTiklandi");
         }
     }
 
     private void SifirlaTiklandi(object? gonderen, EventArgs e) => _sunucu?.ParolaSifirla();
 
-    private async void AktiflestirTiklandi(object? gonderen, EventArgs e)
+    private void AktiflestirTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.AktiflestirAsync(_iptal.Token);
+            _isler?.Baslat(iptal => sunucu.AktiflestirAsync(iptal), "AktiflestirTiklandi");
         }
     }
 
-    private async void SilTiklandi(object? gonderen, EventArgs e)
+    private void SilTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.SilAsync(_iptal.Token);
+            _isler?.Baslat(iptal => sunucu.SilAsync(iptal), "SilTiklandi");
         }
     }
 }

@@ -1,3 +1,5 @@
+using Liganta.UI.Uygulama;
+using Liganta.Core.Isler;
 using DevExpress.XtraEditors;
 using Liganta.Core.Dogrulama;
 using Liganta.Core.Eczane;
@@ -12,7 +14,7 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
     private const int EnFazlaKutucuk = 6;
 
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private readonly IsTakipcisi _isler;
     private readonly List<GirisKutucuguDenetimi> _kutucuklar = [];
     private readonly Dictionary<string, LabelControl> _kurulumHatalari = [];
     private GirisSunucusu? _sunucu;
@@ -28,6 +30,7 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
     {
         _tema = tema;
         InitializeComponent();
+        _isler = FormIsleri.Bagla(this, "Giriş");
         _kurulumHatalari[EczaneBilgisi.AdAlani] = eczaneAdiHatasi;
         _kurulumHatalari[EczaneBilgisi.IlAlani] = ilHatasi;
         _kurulumHatalari[EczaneBilgisi.IlceAlani] = ilceHatasi;
@@ -201,13 +204,13 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
         kurulumDugmesi.Text = mesgul ? "Kuruluyor..." : "Kurulumu tamamla";
     }
 
-    protected override async void OnShown(EventArgs e)
+    protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
         CapsLockUyarisiniGuncelle();
-        if (_sunucu is not null && !DesignMode)
+        if (_sunucu is { } sunucu && !DesignMode)
         {
-            await _sunucu.YukleAsync(_iptal.Token);
+            _isler.Baslat(iptal => sunucu.YukleAsync(iptal), "yukle");
         }
     }
 
@@ -221,12 +224,10 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
     {
         if (disposing)
         {
-            _iptal.Cancel();
             if (_tema is not null)
             {
                 _tema.TemaDegisti -= TemaDegisti;
             }
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
@@ -374,24 +375,28 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
         }
     }
 
-    private async void GirisDugmesiTiklandi(object? gonderen, EventArgs e)
+    private void GirisDugmesiTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is null || !girisDugmesi.Enabled)
+        if (_sunucu is not { } sunucu || !girisDugmesi.Enabled)
         {
             return;
         }
         var kullaniciAdi = _seciliKisi?.KullaniciAdi ?? kullaniciKutusu.Text;
-        var basarili = await _sunucu.GirisYapAsync(kullaniciAdi, parolaKutusu.Text, _iptal.Token);
-        if (basarili && !IsDisposed)
+        var parola = parolaKutusu.Text;
+        _isler.Baslat(async iptal =>
         {
-            parolaKutusu.Text = string.Empty;
-            DialogResult = DialogResult.OK;
-        }
+            var basarili = await sunucu.GirisYapAsync(kullaniciAdi, parola, iptal);
+            if (basarili && !IsDisposed)
+            {
+                parolaKutusu.Text = string.Empty;
+                DialogResult = DialogResult.OK;
+            }
+        }, "giris");
     }
 
-    private async void KurulumDugmesiTiklandi(object? gonderen, EventArgs e)
+    private void KurulumDugmesiTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is null || !_kurulumModu)
+        if (_sunucu is not { } sunucu || !_kurulumModu)
         {
             return;
         }
@@ -403,12 +408,15 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
             kurulumKullaniciKutusu.Text,
             kurulumParolaKutusu.Text,
             kurulumParolaTekrarKutusu.Text);
-        var basarili = await _sunucu.KurAsync(bilgi, _iptal.Token);
-        if (basarili && !IsDisposed)
+        _isler.Baslat(async iptal =>
         {
-            kurulumParolaKutusu.Text = string.Empty;
-            kurulumParolaTekrarKutusu.Text = string.Empty;
-            DialogResult = DialogResult.OK;
-        }
+            var basarili = await sunucu.KurAsync(bilgi, iptal);
+            if (basarili && !IsDisposed)
+            {
+                kurulumParolaKutusu.Text = string.Empty;
+                kurulumParolaTekrarKutusu.Text = string.Empty;
+                DialogResult = DialogResult.OK;
+            }
+        }, "kurulum");
     }
 }

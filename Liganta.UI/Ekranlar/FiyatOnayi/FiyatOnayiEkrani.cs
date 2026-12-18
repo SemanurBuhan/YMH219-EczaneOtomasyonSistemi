@@ -1,3 +1,4 @@
+using Liganta.Core.Isler;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.Fiyatlar;
 using Liganta.UI.Menu;
@@ -8,7 +9,7 @@ namespace Liganta.UI.Ekranlar.FiyatOnayi;
 public partial class FiyatOnayiEkrani : UserControl, IFiyatOnayiGorunumu, IEkranKisayollari
 {
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private IsTakipcisi? _isler;
     private FiyatOnayiSunucusu? _sunucu;
     private bool _tumuSecili = true;
 
@@ -28,10 +29,12 @@ public partial class FiyatOnayiEkrani : UserControl, IFiyatOnayiGorunumu, IEkran
         }
     }
 
-    public void SunucuBagla(FiyatOnayiSunucusu sunucu)
+    public void SunucuBagla(FiyatOnayiSunucusu sunucu, IsTakipcisi isler)
     {
         ArgumentNullException.ThrowIfNull(sunucu);
+        ArgumentNullException.ThrowIfNull(isler);
         _sunucu = sunucu;
+        _isler = isler;
     }
 
     public void YukleniyorGoster(bool yukleniyor)
@@ -182,12 +185,10 @@ public partial class FiyatOnayiEkrani : UserControl, IFiyatOnayiGorunumu, IEkran
     {
         if (disposing)
         {
-            _iptal.Cancel();
             if (_tema is not null)
             {
                 _tema.TemaDegisti -= TemaDegisti;
             }
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
@@ -204,9 +205,9 @@ public partial class FiyatOnayiEkrani : UserControl, IFiyatOnayiGorunumu, IEkran
         }
     }
 
-    private async void DosyaDugmesiTiklandi(object? gonderen, EventArgs e)
+    private void DosyaDugmesiTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is null)
+        if (_sunucu is not { } sunucu)
         {
             return;
         }
@@ -218,24 +219,26 @@ public partial class FiyatOnayiEkrani : UserControl, IFiyatOnayiGorunumu, IEkran
         };
         if (diyalog.ShowDialog(FindForm()) == DialogResult.OK)
         {
-            await _sunucu.DosyaIleKarsilastirAsync(diyalog.FileName, _iptal.Token);
+            var dosya = diyalog.FileName;
+            _isler?.Baslat(iptal => sunucu.DosyaIleKarsilastirAsync(dosya, iptal), "karsilastir");
         }
     }
 
-    private async void KarsilastirDugmesiTiklandi(object? gonderen, EventArgs e)
+    private void KarsilastirDugmesiTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.KarsilastirAsync(metinKutusu.Text, _iptal.Token);
+            var metin = metinKutusu.Text;
+            _isler?.Baslat(iptal => sunucu.KarsilastirAsync(metin, iptal), "karsilastir");
         }
     }
 
-    private async void OnayDugmesiTiklandi(object? gonderen, EventArgs e)
+    private void OnayDugmesiTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
             degisenGorunumu.CloseEditor();
-            await _sunucu.OnaylaAsync(_iptal.Token);
+            _isler?.Baslat(iptal => sunucu.OnaylaAsync(iptal), "onayla");
         }
     }
 

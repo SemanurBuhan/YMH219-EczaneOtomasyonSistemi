@@ -1,3 +1,4 @@
+using Liganta.Core.Isler;
 using DevExpress.XtraEditors;
 using Liganta.Core.DisSistemler;
 using Liganta.UI.Ortak;
@@ -10,7 +11,7 @@ public partial class DemoPaneliBolumu : UserControl, IDemoPaneliGorunumu
     private static readonly SimulatorDurumu[] Durumlar = Enum.GetValues<SimulatorDurumu>();
 
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private IsTakipcisi? _isler;
     private readonly Dictionary<DisSistemTuru, ComboBoxEdit> _kutular = [];
     private DemoPaneliSunucusu? _sunucu;
     private bool _kuruluyor;
@@ -45,10 +46,12 @@ public partial class DemoPaneliBolumu : UserControl, IDemoPaneliGorunumu
         }
     }
 
-    public void SunucuBagla(DemoPaneliSunucusu sunucu)
+    public void SunucuBagla(DemoPaneliSunucusu sunucu, IsTakipcisi isler)
     {
         ArgumentNullException.ThrowIfNull(sunucu);
+        ArgumentNullException.ThrowIfNull(isler);
         _sunucu = sunucu;
+        _isler = isler;
         sunucu.Yukle();
     }
 
@@ -102,8 +105,6 @@ public partial class DemoPaneliBolumu : UserControl, IDemoPaneliGorunumu
     {
         if (disposing)
         {
-            _iptal.Cancel();
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
@@ -121,11 +122,11 @@ public partial class DemoPaneliBolumu : UserControl, IDemoPaneliGorunumu
 
     private void VarsayilanaDonTiklandi(object? gonderen, EventArgs e) => _sunucu?.VarsayilanaDon();
 
-    private async void SifirlaTiklandi(object? gonderen, EventArgs e)
+    private void SifirlaTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.VeriyiSifirlaAsync(_iptal.Token);
+            _isler?.Baslat(iptal => sunucu.VeriyiSifirlaAsync(iptal), "SifirlaTiklandi");
         }
     }
 }

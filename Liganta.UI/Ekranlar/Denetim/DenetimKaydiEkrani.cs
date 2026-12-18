@@ -1,3 +1,4 @@
+using Liganta.Core.Isler;
 using Liganta.Core.Denetim;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
@@ -7,7 +8,7 @@ namespace Liganta.UI.Ekranlar.Denetim;
 public partial class DenetimKaydiEkrani : UserControl, IDenetimKaydiGorunumu, IEkranKisayollari
 {
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private IsTakipcisi? _isler;
     private DenetimKaydiSunucusu? _sunucu;
     private bool _hazirlaniyor;
 
@@ -27,10 +28,12 @@ public partial class DenetimKaydiEkrani : UserControl, IDenetimKaydiGorunumu, IE
         }
     }
 
-    public void SunucuBagla(DenetimKaydiSunucusu sunucu)
+    public void SunucuBagla(DenetimKaydiSunucusu sunucu, IsTakipcisi isler)
     {
         ArgumentNullException.ThrowIfNull(sunucu);
+        ArgumentNullException.ThrowIfNull(isler);
         _sunucu = sunucu;
+        _isler = isler;
     }
 
     public void YukleniyorGoster(bool yukleniyor)
@@ -118,12 +121,12 @@ public partial class DenetimKaydiEkrani : UserControl, IDenetimKaydiGorunumu, IE
         return false;
     }
 
-    protected override async void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        if (_sunucu is not null && !DesignMode)
+        if (_sunucu is { } sunucu && !DesignMode)
         {
-            await _sunucu.YukleAsync(_iptal.Token);
+            _isler?.Baslat(sunucu.YukleAsync, "OnLoad");
         }
     }
 
@@ -134,12 +137,10 @@ public partial class DenetimKaydiEkrani : UserControl, IDenetimKaydiGorunumu, IE
     {
         if (disposing)
         {
-            _iptal.Cancel();
             if (_tema is not null)
             {
                 _tema.TemaDegisti -= TemaDegisti;
             }
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
@@ -156,17 +157,20 @@ public partial class DenetimKaydiEkrani : UserControl, IDenetimKaydiGorunumu, IE
 
     private static DateOnly? Gun(object? deger) => deger is DateTime tarih ? DateOnly.FromDateTime(tarih) : null;
 
-    private async Task ListeleAsync()
+    private void Listele()
     {
-        if (_sunucu is null || _hazirlaniyor || IsDisposed)
+        if (_sunucu is not { } sunucu || _hazirlaniyor || IsDisposed)
         {
             return;
         }
         var islem = (islemSecimi.SelectedItem as IslemSecenegi)?.Islem;
-        await _sunucu.ListeleAsync(Gun(ilkGunKutusu.EditValue), Gun(sonGunKutusu.EditValue), kullaniciSecimi.Text, islem, _iptal.Token);
+        var ilk = Gun(ilkGunKutusu.EditValue);
+        var son = Gun(sonGunKutusu.EditValue);
+        var kullanici = kullaniciSecimi.Text;
+        _isler?.Baslat(iptal => sunucu.ListeleAsync(ilk, son, kullanici, islem, iptal));
     }
 
-    private async void ListeleDugmesiTiklandi(object? gonderen, EventArgs e) => await ListeleAsync();
+    private void ListeleDugmesiTiklandi(object? gonderen, EventArgs e) => Listele();
 
-    private async void FiltreDegisti(object? gonderen, EventArgs e) => await ListeleAsync();
+    private void FiltreDegisti(object? gonderen, EventArgs e) => Listele();
 }

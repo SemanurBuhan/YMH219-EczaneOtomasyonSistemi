@@ -1,3 +1,4 @@
+using Liganta.Core.Isler;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
@@ -10,7 +11,7 @@ namespace Liganta.UI.Ekranlar.Sayim;
 public partial class StokSayimiEkrani : UserControl, IStokSayimiGorunumu, IEkranKisayollari
 {
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private IsTakipcisi? _isler;
     private StokSayimiSunucusu? _sunucu;
     private SayimOzeti _sonOzet = SayimOzeti.Bos;
     private bool _programatikSecim;
@@ -32,10 +33,12 @@ public partial class StokSayimiEkrani : UserControl, IStokSayimiGorunumu, IEkran
         }
     }
 
-    public void SunucuBagla(StokSayimiSunucusu sunucu)
+    public void SunucuBagla(StokSayimiSunucusu sunucu, IsTakipcisi isler)
     {
         ArgumentNullException.ThrowIfNull(sunucu);
+        ArgumentNullException.ThrowIfNull(isler);
         _sunucu = sunucu;
+        _isler = isler;
     }
 
     public void YukleniyorGoster(bool yukleniyor)
@@ -204,12 +207,10 @@ public partial class StokSayimiEkrani : UserControl, IStokSayimiGorunumu, IEkran
     {
         if (disposing)
         {
-            _iptal.Cancel();
             if (_tema is not null)
             {
                 _tema.TemaDegisti -= TemaDegisti;
             }
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
@@ -245,24 +246,27 @@ public partial class StokSayimiEkrani : UserControl, IStokSayimiGorunumu, IEkran
         kayitGorunumu.RefreshData();
     }
 
-    private async void BaslatDugmesiTiklandi(object? gonderen, EventArgs e)
+    private void BaslatDugmesiTiklandi(object? gonderen, EventArgs e) => SayimiBaslat();
+
+    private void SayimiBaslat()
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.BaslatAsync(aramaKutusu.Text, _iptal.Token);
+            var arama = aramaKutusu.Text;
+            _isler?.Baslat(iptal => sunucu.BaslatAsync(arama, iptal), "baslat");
         }
     }
 
-    private async void UygulaDugmesiTiklandi(object? gonderen, EventArgs e)
+    private void UygulaDugmesiTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
             kayitGorunumu.CloseEditor();
-            await _sunucu.UygulaAsync(_iptal.Token);
+            _isler?.Baslat(iptal => sunucu.UygulaAsync(iptal), "uygula");
         }
     }
 
-    private async void AramaTusuBasildi(object? gonderen, KeyEventArgs e)
+    private void AramaTusuBasildi(object? gonderen, KeyEventArgs e)
     {
         if (e.KeyCode != Keys.Enter)
         {
@@ -270,10 +274,7 @@ public partial class StokSayimiEkrani : UserControl, IStokSayimiGorunumu, IEkran
         }
         e.Handled = true;
         e.SuppressKeyPress = true;
-        if (_sunucu is not null)
-        {
-            await _sunucu.BaslatAsync(aramaKutusu.Text, _iptal.Token);
-        }
+        SayimiBaslat();
     }
 
     private void OkutmaTusuBasildi(object? gonderen, KeyEventArgs e)

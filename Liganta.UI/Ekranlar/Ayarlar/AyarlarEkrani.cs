@@ -1,3 +1,4 @@
+using Liganta.UI.Uygulama;
 using Liganta.UI.Menu;
 
 namespace Liganta.UI.Ekranlar.Ayarlar;
@@ -6,7 +7,7 @@ public partial class AyarlarEkrani : UserControl, IEkranKisayollari
 {
     private IReadOnlyList<AyarBolumu> _bolumler = [];
     private IServiceProvider? _hizmetler;
-    private Control? _acikBolum;
+    private AltIcerikYoneticisi? _icerik;
 
     public AyarlarEkrani()
     {
@@ -19,6 +20,7 @@ public partial class AyarlarEkrani : UserControl, IEkranKisayollari
         ArgumentNullException.ThrowIfNull(hizmetler);
         _bolumler = bolumler;
         _hizmetler = hizmetler;
+        _icerik = new AltIcerikYoneticisi(bolumAlani, hizmetler);
         bolumListesi.Items.Clear();
         foreach (var bolum in bolumler)
         {
@@ -30,7 +32,7 @@ public partial class AyarlarEkrani : UserControl, IEkranKisayollari
         }
     }
 
-    public bool KisayolIsle(Keys tus) => _acikBolum is IEkranKisayollari kisayollar && kisayollar.KisayolIsle(tus);
+    public bool KisayolIsle(Keys tus) => _icerik?.Acik is IEkranKisayollari kisayollar && kisayollar.KisayolIsle(tus);
 
     private void BolumSecildi(object? gonderen, EventArgs e)
     {
@@ -39,20 +41,6 @@ public partial class AyarlarEkrani : UserControl, IEkranKisayollari
         {
             return;
         }
-        BolumuKapat();
-        _acikBolum = _bolumler[sira].Fabrika(_hizmetler);
-        _acikBolum.Dock = DockStyle.Fill;
-        bolumAlani.Controls.Add(_acikBolum);
-    }
-
-    private void BolumuKapat()
-    {
-        if (_acikBolum is null)
-        {
-            return;
-        }
-        bolumAlani.Controls.Remove(_acikBolum);
-        _acikBolum.Dispose();
-        _acikBolum = null;
+        _icerik?.Goster(_bolumler[sira].Fabrika);
     }
 }

@@ -1,5 +1,6 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Fiyatlar;
+using Liganta.Core.Isler;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.UI.Ekranlar.Ayarlar;
@@ -42,7 +43,8 @@ public static class EkranKatalogu
             ekran,
             hizmetler.GetRequiredService<IFiyatListesiServisi>(),
             hizmetler.GetRequiredService<FiyatListesiOkuyucu>(),
-            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit),
+            hizmetler.GetRequiredService<IsTakipcisi>());
         return ekran;
     }
 
@@ -52,7 +54,8 @@ public static class EkranKatalogu
         ekran.SunucuBagla(new AnaSayfaSunucusu(
             ekran,
             hizmetler.GetRequiredService<IAnaSayfaOzetServisi>(),
-            hizmetler.GetRequiredService<IOturum>()));
+            hizmetler.GetRequiredService<IOturum>()),
+            hizmetler.GetRequiredService<IsTakipcisi>());
         return ekran;
     }
 
@@ -79,7 +82,8 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<ISimulatorAyarlari>(),
             new DemoVeriSifirlayici(hizmetler),
             hizmetler.GetRequiredService<IOturum>(),
-            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit),
+            hizmetler.GetRequiredService<IsTakipcisi>());
         return bolum;
     }
 
@@ -90,10 +94,11 @@ public static class EkranKatalogu
         bolum.SunucuBagla(new KullanicilarSunucusu(
             bolum,
             hizmetler.GetRequiredService<IKullaniciYonetimServisi>(),
-            new KullaniciPencereleri(tema, hizmetler.GetRequiredService<IKullaniciYonetimServisi>(), hizmetler.GetRequiredService<IHesapServisi>()),
+            new KullaniciPencereleri(tema, hizmetler.GetRequiredService<IServiceScopeFactory>()),
             hizmetler.GetRequiredService<TimeProvider>(),
             hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit,
-            () => bolum.FindForm()));
+            () => bolum.FindForm()),
+            hizmetler.GetRequiredService<IsTakipcisi>());
         return bolum;
     }
 
@@ -113,14 +118,16 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<IStokSayimServisi>(),
             hizmetler.GetRequiredService<IUrunRepository>(),
             hizmetler.GetRequiredService<IKarekodCozucu>(),
-            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit),
+            hizmetler.GetRequiredService<IsTakipcisi>());
         return ekran;
     }
 
     private static Control SiparisVeAlimOlustur(IServiceProvider hizmetler)
     {
         var malKabul = new MalKabulEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
-        malKabul.SunucuBagla(new MalKabulSunucusu(malKabul, hizmetler.GetRequiredService<IMalKabulOturumUretici>()));
+        malKabul.SunucuBagla(new MalKabulSunucusu(malKabul, hizmetler.GetRequiredService<IMalKabulOturumUretici>()),
+            hizmetler.GetRequiredService<IsTakipcisi>());
         var ekran = new SiparisVeAlimEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
         ekran.MalKabulBagla(malKabul);
         return ekran;
@@ -140,7 +147,8 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<IStokServisi>(),
             hizmetler.GetRequiredService<TimeProvider>(),
             yetki,
-            kilit));
+            kilit),
+            hizmetler.GetRequiredService<IsTakipcisi>());
         return ekran;
     }
 }

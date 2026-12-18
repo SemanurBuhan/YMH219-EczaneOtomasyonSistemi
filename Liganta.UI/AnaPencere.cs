@@ -1,6 +1,9 @@
 using DevExpress.XtraEditors;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Isler;
 using Liganta.Core.Kimlik;
+using Liganta.Data;
+using Liganta.Data.Repolar;
 using Liganta.UI.Ekranlar.Ayarlar;
 using Liganta.UI.Ekranlar.SiparisVeAlim;
 using Liganta.UI.Ekranlar.StokVeUrunler;
@@ -8,7 +11,9 @@ using Liganta.UI.Kaynaklar;
 using Liganta.UI.Menu;
 using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
+using Liganta.UI.Uygulama;
 using Liganta.UI.UstCubuk;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Liganta.UI;
@@ -19,7 +24,16 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
     private readonly IReadOnlyList<EkranKaydi> _ekranlar;
     private readonly TemaYoneticisi? _tema;
     private readonly UstCubukSunucusu? _ustCubuk;
-    private AsyncServiceScope? _etkinKapsam;
+    private readonly IsTakipcisi _pencereIsleri = new();
+    private EtkinEkran? _etkinEkran;
+    private EkranIstegi? _bekleyenIstek;
+    private bool _geciyor;
+    private bool _kapaniyor;
+    private bool _kapanabilir;
+
+    private sealed record EtkinEkran(IsKapsami Kapsam, Control Kontrol);
+
+    private sealed record EkranIstegi(EkranKaydi MenudekiKayit, Func<IServiceProvider, Control> Fabrika, Action<Control>? Sonra);
 
     public AnaPencere()
         : this(null, EkranKatalogu.Ekranlar)
@@ -38,8 +52,9 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         InitializeComponent();
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? Icon;
         KeyPreview = true;
+        _pencereIsleri.HataOlustu += (_, bilgi) => HataYoneticisi.IsHatasiniIsle("Ana pencere", bilgi);
         MenuyuKur();
-        _ = EczaneBilgisiniYukleAsync();
+        _pencereIsleri.Baslat(EczaneBilgisiniYukleAsync);
         _tema = hizmetler?.GetService<TemaYoneticisi>();
         if (_tema is not null)
         {
@@ -121,16 +136,17 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
 
     public bool OturumKapatildi { get; private set; }
 
-    private async void OturumuKapatTiklandi(object? gonderen, EventArgs e)
-    {
-        if (_hizmetler is not null)
+    private void OturumuKapatTiklandi(object? gonderen, EventArgs e) =>
+        _pencereIsleri.Baslat(async iptal =>
         {
-            await using var kapsam = _hizmetler.CreateAsyncScope();
-            await kapsam.ServiceProvider.GetRequiredService<IHesapServisi>().OturumuKapatAsync();
-        }
-        OturumKapatildi = true;
-        Close();
-    }
+            if (_hizmetler is not null)
+            {
+                await using var kapsam = _hizmetler.CreateAsyncScope();
+                await kapsam.ServiceProvider.GetRequiredService<IHesapServisi>().OturumuKapatAsync(iptal);
+            }
+            OturumKapatildi = true;
+            Close();
+        }, "oturum-kapat");
 
     public void GirisEkraninaDon()
     {
@@ -145,12 +161,9 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         {
             return;
         }
-        using var kapsam = _hizmetler.CreateScope();
-        var hizmetler = kapsam.ServiceProvider;
         var pencereler = new KullaniciPencereleri(
-            hizmetler.GetRequiredService<TemaYoneticisi>(),
-            hizmetler.GetRequiredService<IKullaniciYonetimServisi>(),
-            hizmetler.GetRequiredService<IHesapServisi>());
+            _hizmetler.GetRequiredService<TemaYoneticisi>(),
+            _hizmetler.GetRequiredService<IServiceScopeFactory>());
         if (pencereler.KendiParolamiDegistirGoster(this))
         {
             XtraMessageBox.Show(this, "Parolanız değiştirildi. Bir sonraki girişte yeni parolayı kullanın.", "Liganta", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -159,6 +172,10 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
 
     public void EkraniAc(EkranKaydi ekran) => IcerigiGoster(ekran, ekran.Fabrika);
 
+    public bool EkranDegisiyor => _geciyor;
+
+    public Control? EtkinEkranKontrolu => _etkinEkran?.Kontrol;
+
     private void StokEkraniniAc(StokFiltresi filtre)
     {
         var stok = _ekranlar.FirstOrDefault(e => e.Baslik == "Stok ve ürünler" && YetkisiVarMi(e));
@@ -166,11 +183,13 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         {
             return;
         }
-        EkraniAc(stok);
-        if (icerikAlani.Controls.Count > 0 && icerikAlani.Controls[0] is StokVeUrunlerEkrani stokEkrani)
+        IcerigiGoster(stok, stok.Fabrika, kontrol =>
         {
-            stokEkrani.FiltreSec(filtre);
-        }
+            if (kontrol is StokVeUrunlerEkrani stokEkrani)
+            {
+                stokEkrani.FiltreSec(filtre);
+            }
+        });
     }
 
     protected override void OnShown(EventArgs e)
@@ -182,23 +201,17 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         }
     }
 
-    private async Task EczaneBilgisiniYukleAsync()
+    private async Task EczaneBilgisiniYukleAsync(CancellationToken iptal)
     {
-        if (_hizmetler is null)
+        if (_hizmetler?.GetService<IDbContextFactory<LigantaDbContext>>() is not { } fabrika)
         {
             return;
         }
-        try
+        await using var baglam = await fabrika.CreateDbContextAsync(iptal);
+        var eczane = await new EczaneBilgisiRepository(baglam).GetirAsync(iptal);
+        if (eczane is not null && !IsDisposed)
         {
-            await using var kapsam = _hizmetler.CreateAsyncScope();
-            var eczane = await kapsam.ServiceProvider.GetRequiredService<IEczaneBilgisiRepository>().GetirAsync();
-            if (eczane is not null && !IsDisposed)
-            {
-                menu.MarkaBilgisiniAyarla(eczane.Ad, eczane.KonumMetni);
-            }
-        }
-        catch (Exception)
-        {
+            menu.MarkaBilgisiniAyarla(eczane.Ad, eczane.KonumMetni);
         }
     }
 
@@ -211,39 +224,74 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
             return kabuk;
         });
 
-    private void IcerigiGoster(EkranKaydi menudekiKayit, Func<IServiceProvider, Control> fabrika)
+    private void IcerigiGoster(EkranKaydi menudekiKayit, Func<IServiceProvider, Control> fabrika, Action<Control>? sonra = null)
     {
-        if (_hizmetler is null)
+        if (_hizmetler is null || _kapaniyor)
         {
             return;
         }
+        _bekleyenIstek = new EkranIstegi(menudekiKayit, fabrika, sonra);
+        if (_geciyor)
+        {
+            return;
+        }
+        _geciyor = true;
+        _pencereIsleri.Baslat(GecisleriIsleAsync);
+    }
 
-        EtkinEkraniKapat();
+    private async Task GecisleriIsleAsync(CancellationToken iptal)
+    {
+        try
+        {
+            while (_bekleyenIstek is { } istek && !_kapaniyor)
+            {
+                _bekleyenIstek = null;
+                await EtkinEkraniKapatAsync();
+                if (_bekleyenIstek is not null || _kapaniyor || IsDisposed)
+                {
+                    continue;
+                }
+                EkraniOlustur(istek);
+            }
+        }
+        finally
+        {
+            _geciyor = false;
+        }
+    }
 
-        var kapsam = _hizmetler.CreateAsyncScope();
+    private void EkraniOlustur(EkranIstegi istek)
+    {
+        var kapsam = _hizmetler!.CreateAsyncScope();
+        var isler = kapsam.ServiceProvider.GetRequiredService<IsTakipcisi>();
+        var baslik = istek.MenudekiKayit.Baslik;
+        isler.HataOlustu += (_, bilgi) => HataYoneticisi.IsHatasiniIsle(baslik, bilgi);
+        var ekranKapsami = new IsKapsami(kapsam, kapsam.ServiceProvider, isler);
         Control ekranKontrolu;
         try
         {
-            ekranKontrolu = fabrika(kapsam.ServiceProvider);
+            ekranKontrolu = istek.Fabrika(kapsam.ServiceProvider);
         }
-        catch
+        catch (Exception hata)
         {
-            kapsam.Dispose();
-            throw;
+            _pencereIsleri.Baslat(_ => ekranKapsami.KapatAsync());
+            HataYoneticisi.Bildir(baslik, hata, this);
+            return;
         }
 
-        var oturum = _hizmetler.GetService<IOturum>();
+        var oturum = _hizmetler!.GetService<IOturum>();
         DisaAktarmaCubugu.YetkiyiUygula(ekranKontrolu, oturum is null || oturum.YetkisiVarMi(Yetki.DisaAktarma));
 
-        _etkinKapsam = kapsam;
-        menu.SeciliOge = menu.OgeBul(menudekiKayit);
+        _etkinEkran = new EtkinEkran(ekranKapsami, ekranKontrolu);
+        menu.SeciliOge = menu.OgeBul(istek.MenudekiKayit);
         if (ekranKontrolu is IYonlendirmeIsteyen yonlendirme)
         {
             yonlendirme.StokAcilmasiIstendi += (_, filtre) => BeginInvoke(() => StokEkraniniAc(filtre));
         }
         if (ekranKontrolu is IAltEkranIsteyen altEkranIsteyen)
         {
-            altEkranIsteyen.AltEkranIstendi += (_, tur) => BeginInvoke(() => AltEkraniAc(tur, menudekiKayit));
+            var kayit = istek.MenudekiKayit;
+            altEkranIsteyen.AltEkranIstendi += (_, tur) => BeginInvoke(() => AltEkraniAc(tur, kayit));
         }
         ekranKontrolu.Dock = DockStyle.Fill;
         icerikAlani.Controls.Add(ekranKontrolu);
@@ -252,17 +300,26 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         {
             siparisVeAlim.MalKabulSekmesiniAc();
         }
+        istek.Sonra?.Invoke(ekranKontrolu);
     }
 
-    private void EtkinEkraniKapat()
+    private async Task EtkinEkraniKapatAsync()
     {
-        foreach (Control kontrol in icerikAlani.Controls.Cast<Control>().ToList())
+        if (_etkinEkran is not { } ekran)
         {
-            icerikAlani.Controls.Remove(kontrol);
-            kontrol.Dispose();
+            return;
         }
-        _etkinKapsam?.Dispose();
-        _etkinKapsam = null;
+        _etkinEkran = null;
+        icerikAlani.Controls.Remove(ekran.Kontrol);
+        try
+        {
+            await ekran.Kapsam.Isler.KapatAsync();
+            ekran.Kontrol.Dispose();
+        }
+        finally
+        {
+            await ekran.Kapsam.KapatAsync();
+        }
     }
 
     protected override bool ProcessCmdKey(ref Message mesaj, Keys tusKombinasyonu)
@@ -280,9 +337,37 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         return base.ProcessCmdKey(ref mesaj, tusKombinasyonu);
     }
 
-    protected override void OnFormClosed(FormClosedEventArgs e)
+    protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        EtkinEkraniKapat();
-        base.OnFormClosed(e);
+        base.OnFormClosing(e);
+        if (e.Cancel || _kapanabilir)
+        {
+            return;
+        }
+        e.Cancel = true;
+        if (_kapaniyor)
+        {
+            return;
+        }
+        _kapaniyor = true;
+        _ = KapanAsync();
+    }
+
+    private async Task KapanAsync()
+    {
+        try
+        {
+            await _pencereIsleri.KapatAsync();
+            await EtkinEkraniKapatAsync();
+        }
+        catch (Exception hata)
+        {
+            HataYoneticisi.Gunluge("Ana pencere kapanışı", hata);
+        }
+        _kapanabilir = true;
+        if (!IsDisposed)
+        {
+            Close();
+        }
     }
 }

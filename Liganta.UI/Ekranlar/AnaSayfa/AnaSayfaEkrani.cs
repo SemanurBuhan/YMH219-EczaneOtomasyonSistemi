@@ -1,5 +1,6 @@
 using System.Globalization;
 using Liganta.Core.AnaSayfa;
+using Liganta.Core.Isler;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
@@ -11,7 +12,7 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private IsTakipcisi? _isler;
     private AnaSayfaSunucusu? _sunucu;
 
     public AnaSayfaEkrani()
@@ -32,10 +33,12 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
 
     public event EventHandler<StokFiltresi>? StokAcilmasiIstendi;
 
-    public void SunucuBagla(AnaSayfaSunucusu sunucu)
+    public void SunucuBagla(AnaSayfaSunucusu sunucu, IsTakipcisi isler)
     {
         ArgumentNullException.ThrowIfNull(sunucu);
+        ArgumentNullException.ThrowIfNull(isler);
         _sunucu = sunucu;
+        _isler = isler;
     }
 
     public void SelamGoster(string selam, string tarihMetni)
@@ -93,12 +96,12 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         islerAciklamasi.Appearance.ForeColor = _tema?.DurumRenginiGetir(DurumRengi.Risk).Yazi ?? Color.Firebrick;
     }
 
-    protected override async void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        if (_sunucu is not null && !DesignMode)
+        if (_sunucu is { } sunucu && _isler is not null && !DesignMode)
         {
-            await _sunucu.YukleAsync(_iptal.Token);
+            _isler.Baslat(sunucu.YukleAsync, "yukle");
         }
     }
 
@@ -106,12 +109,10 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
     {
         if (disposing)
         {
-            _iptal.Cancel();
             if (_tema is not null)
             {
                 _tema.TemaDegisti -= TemaDegisti;
             }
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);

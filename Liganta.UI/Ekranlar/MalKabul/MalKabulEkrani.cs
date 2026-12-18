@@ -1,3 +1,4 @@
+using Liganta.Core.Isler;
 using System.ComponentModel;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.MalKabul;
@@ -13,6 +14,7 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
     private readonly TemaYoneticisi? _tema;
     private readonly BindingList<MalKabulSatirKaydi> _satirlar = [];
     private MalKabulSunucusu? _sunucu;
+    private IsTakipcisi? _isler;
     private MalKabulOzeti _sonOzet = MalKabulOzeti.Bos;
     private bool _girisKapali;
 
@@ -35,10 +37,13 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
 
     public void SekmeIciGorunumunuAyarla() => baslikPaneli.Visible = false;
 
-    public void SunucuBagla(MalKabulSunucusu sunucu)
+    public void SunucuBagla(MalKabulSunucusu sunucu, IsTakipcisi isler)
     {
         ArgumentNullException.ThrowIfNull(sunucu);
+        ArgumentNullException.ThrowIfNull(isler);
         _sunucu = sunucu;
+        _isler = isler;
+        isler.KapanisIsiEkle(async () => await sunucu.DisposeAsync());
     }
 
     public void SatirEkle(MalKabulSatirKaydi satir)
@@ -198,30 +203,9 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
             {
                 _tema.TemaDegisti -= TemaDegisti;
             }
-            OturumuKapat();
             components?.Dispose();
         }
         base.Dispose(disposing);
-    }
-
-    private void OturumuKapat()
-    {
-        var sunucu = _sunucu;
-        _sunucu = null;
-        if (sunucu is null)
-        {
-            return;
-        }
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await sunucu.DisposeAsync();
-            }
-            catch (Exception)
-            {
-            }
-        });
     }
 
     private void MesajGoster(string mesaj, DurumRengi renk)
@@ -291,11 +275,11 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
         okutmaKutusu.SelectedText = MalKabulSunucusu.GorunurAyirici;
     }
 
-    private async void BitirDugmesiTiklandi(object? gonderen, EventArgs e)
+    private void BitirDugmesiTiklandi(object? gonderen, EventArgs e)
     {
-        if (_sunucu is not null)
+        if (_sunucu is { } sunucu)
         {
-            await _sunucu.BitirAsync();
+            _isler?.Baslat(_ => sunucu.BitirAsync(), "bitir");
         }
     }
 

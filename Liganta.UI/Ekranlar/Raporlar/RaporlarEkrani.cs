@@ -1,3 +1,4 @@
+using Liganta.UI.Uygulama;
 using Liganta.UI.Menu;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -7,7 +8,7 @@ public partial class RaporlarEkrani : UserControl, IEkranKisayollari
 {
     private IReadOnlyList<RaporKaydi> _raporlar = [];
     private IServiceProvider? _hizmetler;
-    private Control? _acikRapor;
+    private AltIcerikYoneticisi? _icerik;
 
     public RaporlarEkrani()
     {
@@ -20,6 +21,7 @@ public partial class RaporlarEkrani : UserControl, IEkranKisayollari
         ArgumentNullException.ThrowIfNull(hizmetler);
         _raporlar = raporlar;
         _hizmetler = hizmetler;
+        _icerik = new AltIcerikYoneticisi(raporAlani, hizmetler);
         var gruplar = raporlar.Select(r => r.Grup).Distinct().ToList();
         grupEtiketi.Text = gruplar.Count == 1 ? gruplar[0] : "Raporlar";
         raporListesi.Items.Clear();
@@ -33,7 +35,7 @@ public partial class RaporlarEkrani : UserControl, IEkranKisayollari
         }
     }
 
-    public bool KisayolIsle(Keys tus) => _acikRapor is IEkranKisayollari kisayollar && kisayollar.KisayolIsle(tus);
+    public bool KisayolIsle(Keys tus) => _icerik?.Acik is IEkranKisayollari kisayollar && kisayollar.KisayolIsle(tus);
 
     private void RaporSecildi(object? gonderen, EventArgs e)
     {
@@ -42,21 +44,6 @@ public partial class RaporlarEkrani : UserControl, IEkranKisayollari
         {
             return;
         }
-        RaporuKapat();
-        var rapor = _raporlar[sira];
-        _acikRapor = rapor.Fabrika(_hizmetler);
-        _acikRapor.Dock = DockStyle.Fill;
-        raporAlani.Controls.Add(_acikRapor);
-    }
-
-    private void RaporuKapat()
-    {
-        if (_acikRapor is null)
-        {
-            return;
-        }
-        raporAlani.Controls.Remove(_acikRapor);
-        _acikRapor.Dispose();
-        _acikRapor = null;
+        _icerik?.Goster(_raporlar[sira].Fabrika);
     }
 }

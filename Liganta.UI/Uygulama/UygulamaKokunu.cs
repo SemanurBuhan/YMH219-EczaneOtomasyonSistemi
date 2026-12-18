@@ -4,6 +4,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.DisSistemler;
 using Liganta.Core.Fiyatlar;
+using Liganta.Core.Isler;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Sayim;
@@ -48,7 +49,8 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddSingleton<FiyatListesiOkuyucu>();
 
         var baglantiCumlesi = ayarlar.BaglantiCumlesi;
-        hizmetler.AddDbContext<LigantaDbContext>(secenek => secenek.UseNpgsql(baglantiCumlesi));
+        hizmetler.AddDbContextFactory<LigantaDbContext>(secenek => secenek.UseNpgsql(baglantiCumlesi));
+        hizmetler.AddScoped<IsTakipcisi>();
 
         hizmetler.AddSingleton<OturumYoneticisi>();
         hizmetler.AddSingleton<IOturum>(sp => sp.GetRequiredService<OturumYoneticisi>());

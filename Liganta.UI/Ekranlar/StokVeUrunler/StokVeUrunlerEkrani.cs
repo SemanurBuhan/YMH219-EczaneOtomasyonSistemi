@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
+using Liganta.Core.Isler;
 using Liganta.UI.Ekranlar.UrunKarti;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
@@ -10,7 +11,7 @@ namespace Liganta.UI.Ekranlar.StokVeUrunler;
 public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, IEkranKisayollari, IAltEkranIsteyen
 {
     private readonly TemaYoneticisi? _tema;
-    private readonly CancellationTokenSource _iptal = new();
+    private IsTakipcisi? _isler;
     private StokVeUrunlerSunucusu? _sunucu;
     private IUrunKartiPenceresi? _urunKartiPenceresi;
 
@@ -33,10 +34,20 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
 
     public event EventHandler<AltEkranTuru>? AltEkranIstendi;
 
-    public void SunucuBagla(StokVeUrunlerSunucusu sunucu)
+    public void SunucuBagla(StokVeUrunlerSunucusu sunucu, IsTakipcisi isler)
     {
         ArgumentNullException.ThrowIfNull(sunucu);
+        ArgumentNullException.ThrowIfNull(isler);
         _sunucu = sunucu;
+        _isler = isler;
+    }
+
+    private void IsBaslat(Func<StokVeUrunlerSunucusu, CancellationToken, Task> isTanimi, string? tekilAnahtar = null)
+    {
+        if (_sunucu is { } sunucu && _isler is not null && !IsDisposed)
+        {
+            _isler.Baslat(iptal => isTanimi(sunucu, iptal), tekilAnahtar);
+        }
     }
 
     public void UrunKartiPenceresiBagla(IUrunKartiPenceresi pencere)
@@ -156,7 +167,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         ozetEtiketi.Text = satirlar.Count == toplamUrunSayisi
             ? $"{toplamUrunSayisi} ürün, stok değeri {stokDegeri.ToString("C0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))}."
             : $"{toplamUrunSayisi} üründen {satirlar.Count} tanesi gösteriliyor.";
-        _ = SeciliUrunuBildirAsync();
+        SeciliUrunuBildir();
     }
 
     public void PartileriGoster(string urunAdi, IReadOnlyList<PartiSatiri> partiler)
@@ -191,12 +202,12 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         ozetEtiketi.Appearance.ForeColor = _tema?.DurumRenginiGetir(DurumRengi.Risk).Yazi ?? Color.Firebrick;
     }
 
-    protected override async void OnLoad(EventArgs e)
+    protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        if (_sunucu is not null && !DesignMode)
+        if (!DesignMode)
         {
-            await _sunucu.YukleAsync(_iptal.Token);
+            IsBaslat((sunucu, iptal) => sunucu.YukleAsync(iptal), "yukle");
         }
     }
 
@@ -204,12 +215,10 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
     {
         if (disposing)
         {
-            _iptal.Cancel();
             if (_tema is not null)
             {
                 _tema.TemaDegisti -= TemaDegisti;
             }
-            _iptal.Dispose();
             components?.Dispose();
         }
         base.Dispose(disposing);
@@ -257,39 +266,32 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         kartBarkodEtiketi.Appearance.Options.UseForeColor = true;
     }
 
-    private async void YeniUrunDugmesiTiklandi(object? gonderen, EventArgs e)
+    private void YeniUrunDugmesiTiklandi(object? gonderen, EventArgs e) =>
+        IsBaslat((sunucu, iptal) => sunucu.YeniUrunIstendiAsync(iptal), "urun-karti");
+
+    private void UrunKartiDugmesiTiklandi(object? gonderen, EventArgs e) => UrunKartiniAc();
+
+    private void UrunKartiniAc()
     {
-        if (_sunucu is not null)
-        {
-            await _sunucu.YeniUrunIstendiAsync(_iptal.Token);
-        }
+        var satir = urunGorunumu.GetRow(urunGorunumu.FocusedRowHandle) as UrunSatiri;
+        IsBaslat((sunucu, iptal) => sunucu.UrunKartiIstendiAsync(satir, iptal), "urun-karti");
     }
 
-    private async void UrunKartiDugmesiTiklandi(object? gonderen, EventArgs e) => await UrunKartiniAcAsync();
-
-    private async Task UrunKartiniAcAsync()
-    {
-        if (_sunucu is not null)
-        {
-            await _sunucu.UrunKartiIstendiAsync(urunGorunumu.GetRow(urunGorunumu.FocusedRowHandle) as UrunSatiri, _iptal.Token);
-        }
-    }
-
-    private async void SatirCiftTiklandi(object? gonderen, EventArgs e)
+    private void SatirCiftTiklandi(object? gonderen, EventArgs e)
     {
         var vurus = urunGorunumu.CalcHitInfo(urunTablosu.PointToClient(MousePosition));
         if (vurus.InRow)
         {
-            await UrunKartiniAcAsync();
+            UrunKartiniAc();
         }
     }
 
-    private async void SatirTusuBasildi(object? gonderen, KeyEventArgs e)
+    private void SatirTusuBasildi(object? gonderen, KeyEventArgs e)
     {
         if (e.KeyCode == Keys.Enter)
         {
             e.Handled = true;
-            await UrunKartiniAcAsync();
+            UrunKartiniAc();
         }
     }
 
@@ -323,16 +325,16 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
 
     private void FiyatGozdenGecirTiklandi(object? gonderen, EventArgs e) => AltEkranIstendi?.Invoke(this, AltEkranTuru.FiyatOnayi);
 
-    private async void SeciliSatirDegisti(object? gonderen, FocusedRowChangedEventArgs e) => await SeciliUrunuBildirAsync();
+    private void SeciliSatirDegisti(object? gonderen, FocusedRowChangedEventArgs e) => SeciliUrunuBildir();
 
-    private async Task SeciliUrunuBildirAsync()
+    private void SeciliUrunuBildir()
     {
-        if (_sunucu is null || IsDisposed)
+        if (IsDisposed)
         {
             return;
         }
         var satir = urunGorunumu.GetRow(urunGorunumu.FocusedRowHandle) as UrunSatiri;
-        await _sunucu.UrunSecildiAsync(satir, _iptal.Token);
+        IsBaslat((sunucu, iptal) => sunucu.UrunSecildiAsync(satir, iptal));
     }
 
     private void PartiHucresiBoyaniyor(object? gonderen, RowCellStyleEventArgs e)
