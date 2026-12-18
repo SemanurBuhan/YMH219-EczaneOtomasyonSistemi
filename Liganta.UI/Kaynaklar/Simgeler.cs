@@ -8,9 +8,12 @@ public static class Simgeler
 {
     private const string LigantaSimgeKaynagi = "liganta-simge.svg";
 
-    public static SvgImage LigantaSimgesi()
+    private const string LigantaKucukSimgeKaynagi = "liganta-simge-kucuk.svg";
+
+    public static SvgImage LigantaSimgesi(int boyut = 36)
     {
-        using var akis = Assembly.GetExecutingAssembly().GetManifestResourceStream(LigantaSimgeKaynagi)
+        var kaynak = boyut <= 32 ? LigantaKucukSimgeKaynagi : LigantaSimgeKaynagi;
+        using var akis = Assembly.GetExecutingAssembly().GetManifestResourceStream(kaynak)
             ?? throw new InvalidOperationException("Liganta simgesi uygulamaya gömülü bulunamadı.");
         return SvgImage.FromStream(akis);
     }

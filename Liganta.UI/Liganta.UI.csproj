@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Kaynaklar\liganta-simge.svg" LogicalName="liganta-simge.svg" />
+    <EmbeddedResource Include="Kaynaklar\liganta-simge-kucuk.svg" LogicalName="liganta-simge-kucuk.svg" />
   </ItemGroup>
 
   <ItemGroup>
