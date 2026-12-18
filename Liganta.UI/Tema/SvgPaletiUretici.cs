@@ -11,7 +11,7 @@ public static class SvgPaletiUretici
         var karanlik = tema.KaranlikMi;
 
         var ikincilMetinSolu = Karistir(tema.Yuzey, tema.IkincilMetin, 0.55);
-        var anaKoyu1 = Karistir(tema.AnaDugme, Color.Black, 0.12);
+        var anaKoyu1 = tema.AnaDugmeUstunde;
         var anaKoyu2 = Karistir(tema.AnaDugme, Color.Black, 0.24);
         var anaAcik = karanlik ? tema.Baglanti : Karistir(tema.AnaDugme, Color.White, 0.8);
         var anaYaziSolu = Karistir(tema.AnaDugme, Color.White, 0.5);

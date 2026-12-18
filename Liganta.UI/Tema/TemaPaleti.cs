@@ -13,6 +13,7 @@ public sealed class TemaPaleti
     public required Color Baslik { get; init; }
     public required Color IkincilMetin { get; init; }
     public required Color AnaDugme { get; init; }
+    public required Color AnaDugmeUstunde { get; init; }
     public required Color Baglanti { get; init; }
     public required Color Asistan { get; init; }
     public required IReadOnlyDictionary<DurumRengi, DurumRenkCifti> Durumlar { get; init; }
@@ -33,7 +34,8 @@ public sealed class TemaPaleti
         Metin = Renk("#22332F"),
         Baslik = Renk("#12332F"),
         IkincilMetin = Renk("#56655F"),
-        AnaDugme = Renk("#0B6B5D"),
+        AnaDugme = Renk("#12332F"),
+        AnaDugmeUstunde = Renk("#0B221F"),
         Baglanti = Renk("#0B6B5D"),
         Asistan = Renk("#E6B13C"),
         Durumlar = new Dictionary<DurumRengi, DurumRenkCifti>
@@ -58,6 +60,7 @@ public sealed class TemaPaleti
         Baslik = Renk("#F2F7F5"),
         IkincilMetin = Renk("#9DB1AA"),
         AnaDugme = Renk("#1A8270"),
+        AnaDugmeUstunde = Renk("#127361"),
         Baglanti = Renk("#5CC7AE"),
         Asistan = Renk("#E6B13C"),
         Durumlar = new Dictionary<DurumRengi, DurumRenkCifti>

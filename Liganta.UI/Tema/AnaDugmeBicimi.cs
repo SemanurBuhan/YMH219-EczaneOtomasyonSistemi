@@ -34,10 +34,7 @@ public static class AnaDugmeBicimi
         var ana = dugme.Enabled ? palet.AnaDugme : palet.IkinciYuzey;
         var yazi = dugme.Enabled ? Color.White : palet.IkincilMetin;
         var cerceve = dugme.Enabled ? palet.AnaDugme : palet.Cizgi;
-        var ustunde = Color.FromArgb(
-            Math.Max(0, ana.R - 14),
-            Math.Max(0, ana.G - 14),
-            Math.Max(0, ana.B - 14));
+        var ustunde = dugme.Enabled ? palet.AnaDugmeUstunde : palet.IkinciYuzey;
 
         dugme.Appearance.BackColor = ana;
         dugme.Appearance.ForeColor = yazi;
