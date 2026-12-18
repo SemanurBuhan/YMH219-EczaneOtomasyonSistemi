@@ -132,6 +132,13 @@ public partial class AnaPencere : DevExpress.XtraBars.FluentDesignSystem.FluentD
         Close();
     }
 
+    public void GirisEkraninaDon()
+    {
+        _hizmetler?.GetService<OturumYoneticisi>()?.Kapat();
+        OturumKapatildi = true;
+        Close();
+    }
+
     private void KullaniciTiklandi(object? gonderen, EventArgs e)
     {
         if (_hizmetler is null)

@@ -49,7 +49,7 @@ partial class AyarlarEkrani
         altBaslikEtiketi.Dock = System.Windows.Forms.DockStyle.Fill;
         altBaslikEtiketi.Name = "altBaslikEtiketi";
         altBaslikEtiketi.TabIndex = 1;
-        altBaslikEtiketi.Text = "Kullanıcıları ve görünümü buradan yönetirsiniz.";
+        altBaslikEtiketi.Text = "Kullanıcıları, görünümü ve demo ayarlarını buradan yönetirsiniz.";
         listePaneli.Controls.Add(bolumListesi);
         listePaneli.Dock = System.Windows.Forms.DockStyle.Left;
         listePaneli.Name = "listePaneli";

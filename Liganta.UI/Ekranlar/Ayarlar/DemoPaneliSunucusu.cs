@@ -1,0 +1,80 @@
+using Liganta.Core.Arayuzler;
+using Liganta.Core.DisSistemler;
+
+namespace Liganta.UI.Ekranlar.Ayarlar;
+
+public sealed class DemoPaneliSunucusu
+{
+    private const string SifirlamaSorusu = "Tüm satış dışı kayıtlar, eklenen kullanıcılar ve denetim kayıtları silinip demo başlangıç verisi yüklenecek.";
+
+    private readonly IDemoPaneliGorunumu _gorunum;
+    private readonly ISimulatorAyarlari _ayarlar;
+    private readonly IDemoVeriSifirlayici _sifirlayici;
+    private readonly IOturum _oturum;
+    private readonly SemaphoreSlim _kilit;
+
+    public DemoPaneliSunucusu(
+        IDemoPaneliGorunumu gorunum,
+        ISimulatorAyarlari ayarlar,
+        IDemoVeriSifirlayici sifirlayici,
+        IOturum oturum,
+        SemaphoreSlim kilit)
+    {
+        _gorunum = gorunum ?? throw new ArgumentNullException(nameof(gorunum));
+        _ayarlar = ayarlar ?? throw new ArgumentNullException(nameof(ayarlar));
+        _sifirlayici = sifirlayici ?? throw new ArgumentNullException(nameof(sifirlayici));
+        _oturum = oturum ?? throw new ArgumentNullException(nameof(oturum));
+        _kilit = kilit ?? throw new ArgumentNullException(nameof(kilit));
+    }
+
+    public void Yukle() => _gorunum.DurumlariGoster(_ayarlar.Durumlar);
+
+    public void DurumSec(DisSistemTuru sistem, SimulatorDurumu durum)
+    {
+        if (_ayarlar.DurumGetir(sistem) == durum)
+        {
+            return;
+        }
+        _ayarlar.DurumAyarla(sistem, durum);
+        _gorunum.BildirimGoster($"{DisSistemAdlari.SistemAdi(sistem)}: {DisSistemAdlari.DurumAdi(durum)}.", false);
+    }
+
+    public void VarsayilanaDon()
+    {
+        _ayarlar.VarsayilanaDon();
+        _gorunum.DurumlariGoster(_ayarlar.Durumlar);
+        _gorunum.BildirimGoster("Tüm dış sistemler varsayılan durumuna döndü.", false);
+    }
+
+    public async Task VeriyiSifirlaAsync(CancellationToken iptal)
+    {
+        if (!_gorunum.OnayIste(SifirlamaSorusu, "Sıfırla"))
+        {
+            return;
+        }
+        _gorunum.MesgulGoster(true);
+        try
+        {
+            await _kilit.WaitAsync(iptal);
+            try
+            {
+                await _sifirlayici.SifirlaAsync(_oturum.KullaniciAdi, iptal);
+            }
+            finally
+            {
+                _kilit.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception)
+        {
+            _gorunum.MesgulGoster(false);
+            _gorunum.BildirimGoster("Demo verisi sıfırlanamadı. Veritabanının açık olduğunu kontrol edip tekrar deneyin.", true);
+            return;
+        }
+        _gorunum.GirisEkraninaDon();
+    }
+}

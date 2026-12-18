@@ -67,8 +67,21 @@ public static class EkranKatalogu
     private static IReadOnlyList<AyarBolumu> AyarBolumleri { get; } =
     [
         new AyarBolumu("Kullanıcılar ve yetkiler", KullanicilarBolumuOlustur, Yetki.KullaniciYonetimi),
-        new AyarBolumu("Görünüm", h => new GorunumBolumu(h.GetRequiredService<TemaYoneticisi>()), Yetki.Ayarlar)
+        new AyarBolumu("Görünüm", h => new GorunumBolumu(h.GetRequiredService<TemaYoneticisi>()), Yetki.Ayarlar),
+        new AyarBolumu("Demo paneli", DemoPaneliOlustur, Yetki.DemoPaneli)
     ];
+
+    private static Control DemoPaneliOlustur(IServiceProvider hizmetler)
+    {
+        var bolum = new DemoPaneliBolumu(hizmetler.GetRequiredService<TemaYoneticisi>());
+        bolum.SunucuBagla(new DemoPaneliSunucusu(
+            bolum,
+            hizmetler.GetRequiredService<ISimulatorAyarlari>(),
+            new DemoVeriSifirlayici(hizmetler),
+            hizmetler.GetRequiredService<IOturum>(),
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit));
+        return bolum;
+    }
 
     private static Control KullanicilarBolumuOlustur(IServiceProvider hizmetler)
     {
