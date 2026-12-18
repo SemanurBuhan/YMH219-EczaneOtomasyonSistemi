@@ -151,6 +151,13 @@ public class Satis
 
     public void Tamamla(DateTime tarih)
     {
+        TamamlamaDenetle();
+        Durum = SatisDurumu.Tamamlandi;
+        KapanisTarihi = tarih;
+    }
+
+    public void TamamlamaDenetle()
+    {
         AcikOlmali();
         if (_kalemler.Count == 0)
         {
@@ -160,8 +167,6 @@ public class Satis
         {
             throw new SatisHatasi($"Ödemesi tamamlanmadı. Kalan {KalanTutar:N2} TL için ödeme alın.");
         }
-        Durum = SatisDurumu.Tamamlandi;
-        KapanisTarihi = tarih;
     }
 
     public void IptalEt(DateTime tarih)

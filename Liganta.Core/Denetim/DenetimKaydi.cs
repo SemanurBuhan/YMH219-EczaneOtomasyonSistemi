@@ -78,6 +78,8 @@ public class DenetimKaydi
         DenetimIslemi.ParolaSifirlandi => "Parola sıfırlandı",
         DenetimIslemi.HesapKilitlendi => "Hesap geçici olarak kilitlendi",
         DenetimIslemi.DemoVerisiSifirlandi => "Demo verisi sıfırlandı",
+        DenetimIslemi.SatisTamamlandi => "Satış tamamlandı",
+        DenetimIslemi.SatisIptalEdildi => "Satış iptal edildi",
         _ => islem.ToString()
     };
 

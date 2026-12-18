@@ -1,0 +1,297 @@
+using Liganta.Core.Arayuzler;
+using Liganta.Core.Denetim;
+using Liganta.Core.DisSistemler;
+using Liganta.Core.Karekod;
+using Liganta.Core.Kimlik;
+using Liganta.Core.Stok;
+using Liganta.Core.Stok.Hatalar;
+using Liganta.Core.Urunler;
+
+namespace Liganta.Core.Satislar;
+
+public sealed class SatisServisi : ISatisServisi
+{
+    private readonly ISatisRepository _satislar;
+    private readonly IUrunRepository _urunler;
+    private readonly IStokRepository _stok;
+    private readonly IKarekodKutuRepository _kutular;
+    private readonly IStokServisi _stokServisi;
+    private readonly IKarekodCozucu _cozucu;
+    private readonly IPosServisi _pos;
+    private readonly IYetkiDenetleyici _yetki;
+    private readonly IOturum _oturum;
+    private readonly TimeProvider _saat;
+    private readonly IDenetimKaydedici _denetim;
+
+    public SatisServisi(
+        ISatisRepository satislar,
+        IUrunRepository urunler,
+        IStokRepository stok,
+        IKarekodKutuRepository kutular,
+        IStokServisi stokServisi,
+        IKarekodCozucu cozucu,
+        IPosServisi pos,
+        IYetkiDenetleyici yetki,
+        IOturum oturum,
+        TimeProvider saat,
+        IDenetimKaydedici denetim)
+    {
+        ArgumentNullException.ThrowIfNull(satislar);
+        ArgumentNullException.ThrowIfNull(urunler);
+        ArgumentNullException.ThrowIfNull(stok);
+        ArgumentNullException.ThrowIfNull(kutular);
+        ArgumentNullException.ThrowIfNull(stokServisi);
+        ArgumentNullException.ThrowIfNull(cozucu);
+        ArgumentNullException.ThrowIfNull(pos);
+        ArgumentNullException.ThrowIfNull(yetki);
+        ArgumentNullException.ThrowIfNull(oturum);
+        ArgumentNullException.ThrowIfNull(saat);
+        ArgumentNullException.ThrowIfNull(denetim);
+        _satislar = satislar;
+        _urunler = urunler;
+        _stok = stok;
+        _kutular = kutular;
+        _stokServisi = stokServisi;
+        _cozucu = cozucu;
+        _pos = pos;
+        _yetki = yetki;
+        _oturum = oturum;
+        _saat = saat;
+        _denetim = denetim;
+    }
+
+    private DateTime Simdi => _saat.GetLocalNow().DateTime;
+
+    public async Task<Satis> YeniSatisBaslatAsync(Guid? hastaId = null, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        var kullaniciId = _oturum.KullaniciId ?? throw new YetkisizIslemHatasi(Yetki.Satis, false);
+        var simdi = Simdi;
+        var gun = DateOnly.FromDateTime(simdi);
+        var sira = await _satislar.GunlukSatisSayisiAsync(gun, iptal) + 1;
+        var satis = new Satis($"S{gun:yyMMdd}-{sira:0000}", simdi, kullaniciId, hastaId);
+        await _satislar.EkleAsync(satis, iptal);
+        await _satislar.KaydetAsync(iptal);
+        return satis;
+    }
+
+    public async Task<Satis> GetirAsync(Guid satisId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        return await SatisBul(satisId, iptal);
+    }
+
+    public async Task<IReadOnlyList<Satis>> AcikSatislariGetirAsync(CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        return await _satislar.AcikSatislariGetirAsync(null, iptal);
+    }
+
+    public async Task<SatisKalemi> UrunEkleAsync(Guid satisId, Guid urunId, int miktar = 1, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        if (miktar <= 0)
+        {
+            throw new SatisHatasi("Miktar en az 1 olmalı.");
+        }
+        var satis = await SatisBul(satisId, iptal);
+        var urun = await _urunler.GetirAsync(urunId, iptal) ?? throw new UrunBulunamadiHatasi(urunId);
+        UrunSatilabilirMi(urun, satis);
+        if (urun.KarekodTakibiGerekir)
+        {
+            throw new SatisHatasi($"{urun.Ad} karekodlu bir ilaç. Elle eklenemez; kutunun karekodunu okutun.");
+        }
+
+        var sepettekiMiktar = satis.Kalemler.Where(k => k.UrunId == urun.Id && !k.KarekodluMu).Sum(k => k.Miktar);
+        var mevcut = await KullanilabilirStokAsync(urun.Id, iptal);
+        if (mevcut < sepettekiMiktar + miktar)
+        {
+            throw new YetersizStokHatasi(sepettekiMiktar + miktar, mevcut, urun.Ad);
+        }
+
+        var kalem = satis.KalemEkle(urun.Id, urun.Ad, miktar, urun.SatisFiyati, urun.KdvOrani);
+        await _satislar.GuncelleAsync(satis, iptal);
+        await _satislar.KaydetAsync(iptal);
+        return kalem;
+    }
+
+    public async Task<SatisKalemi> KarekodlaEkleAsync(Guid satisId, string hamKarekod, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        var satis = await SatisBul(satisId, iptal);
+        var bilgi = _cozucu.Coz(hamKarekod);
+        var urun = await _urunler.GtinIleBulAsync(bilgi.Gtin, iptal) ?? throw new UrunBulunamadiHatasi(bilgi.Gtin.Deger);
+        UrunSatilabilirMi(urun, satis);
+
+        if (bilgi.MiadiDolmusMu(DateOnly.FromDateTime(Simdi)))
+        {
+            throw new MiadiGecmisUrunHatasi(bilgi.SonKullanmaTarihi, urun.Ad);
+        }
+        var kutu = await _stok.KutuBulAsync(bilgi.Gtin, bilgi.SeriNo, iptal)
+            ?? throw new SatisHatasi($"{urun.Ad} kutusu stokta kayıtlı değil. Mal kabulde okutulmamış olabilir; önce Mal kabul (F7) ile stoğa alın.");
+        if (!kutu.StoktaMi)
+        {
+            throw new SatisHatasi($"{urun.Ad} kutusu stokta görünmüyor (durumu: {kutu.Durum}). Daha önce satılmış ya da iade edilmiş olabilir; başka bir kutu okutun.");
+        }
+
+        var kalem = satis.KalemEkle(urun.Id, urun.Ad, 1, urun.SatisFiyati, urun.KdvOrani, kutu.Id);
+        await _satislar.GuncelleAsync(satis, iptal);
+        await _satislar.KaydetAsync(iptal);
+        return kalem;
+    }
+
+    public async Task KalemMiktariDegistirAsync(Guid satisId, Guid kalemId, int yeniMiktar, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        var satis = await SatisBul(satisId, iptal);
+        var kalem = satis.Kalemler.FirstOrDefault(k => k.Id == kalemId);
+        if (kalem is not null && !kalem.KarekodluMu && yeniMiktar > kalem.Miktar)
+        {
+            var mevcut = await KullanilabilirStokAsync(kalem.UrunId, iptal);
+            var digerleri = satis.Kalemler.Where(k => k.UrunId == kalem.UrunId && !k.KarekodluMu && k.Id != kalem.Id).Sum(k => k.Miktar);
+            if (mevcut < digerleri + yeniMiktar)
+            {
+                throw new YetersizStokHatasi(digerleri + yeniMiktar, mevcut, kalem.UrunAdi);
+            }
+        }
+        satis.KalemMiktariDegistir(kalemId, yeniMiktar);
+        await _satislar.GuncelleAsync(satis, iptal);
+        await _satislar.KaydetAsync(iptal);
+    }
+
+    public async Task KalemCikarAsync(Guid satisId, Guid kalemId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        var satis = await SatisBul(satisId, iptal);
+        satis.KalemCikar(kalemId);
+        await _satislar.GuncelleAsync(satis, iptal);
+        await _satislar.KaydetAsync(iptal);
+    }
+
+    public async Task<OdemeSonucu> OdemeAlAsync(Guid satisId, OdemeTipi tip, decimal tutar, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        var satis = await SatisBul(satisId, iptal);
+        satis.OdemeDogrula(tip, tutar);
+
+        Odeme odeme;
+        if (tip == OdemeTipi.Kart)
+        {
+            await StokYeterliligiDenetleAsync(satis, iptal);
+            var pos = await _pos.OdemeCekAsync(new PosIstegi(tutar, satis.SatisNo), iptal);
+            if (!pos.OnaylandiMi)
+            {
+                return OdemeSonucu.PosBasarisiz(pos, satis.KalanTutar);
+            }
+            odeme = satis.OdemeEkle(OdemeTipi.Kart, tutar, Simdi, pos.OnayKodu);
+        }
+        else
+        {
+            odeme = satis.OdemeEkle(tip, tutar, Simdi);
+        }
+        await _satislar.GuncelleAsync(satis, iptal);
+        await _satislar.KaydetAsync(iptal);
+
+        if (!satis.TamamenOdendiMi)
+        {
+            return OdemeSonucu.Alindi(odeme, satis.KalanTutar, false, $"{odeme.OdemeTipiAdi} {odeme.Tutar:N2} TL alındı. Kalan {satis.KalanTutar:N2} TL için ödeme alın.");
+        }
+
+        await TamamlaIcAsync(satis, iptal);
+        return OdemeSonucu.Alindi(odeme, 0, true, $"{odeme.OdemeTipiAdi} {odeme.Tutar:N2} TL alındı. {satis.SatisNo} numaralı satış tamamlandı, stoktan düşüldü.");
+    }
+
+    public async Task<Satis> TamamlaAsync(Guid satisId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        var satis = await SatisBul(satisId, iptal);
+        await TamamlaIcAsync(satis, iptal);
+        return satis;
+    }
+
+    public async Task IptalEtAsync(Guid satisId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        var satis = await SatisBul(satisId, iptal);
+        satis.IptalEt(Simdi);
+        await _satislar.GuncelleAsync(satis, iptal);
+        await _satislar.KaydetAsync(iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.SatisIptalEdildi, $"{satis.SatisNo} iptal edildi ({satis.Toplam:N2} TL, {satis.Kalemler.Count} satır).", iptal);
+    }
+
+    private async Task TamamlaIcAsync(Satis satis, CancellationToken iptal)
+    {
+        satis.TamamlamaDenetle();
+        await StokYeterliligiDenetleAsync(satis, iptal);
+
+        var simdi = Simdi;
+        var aciklama = $"Satış {satis.SatisNo}";
+        foreach (var kalem in satis.Kalemler.Where(k => k.KarekodluMu))
+        {
+            var kutu = await _kutular.KutuGetirAsync(kalem.KarekodKutuId!.Value, iptal)
+                ?? throw new SatisHatasi($"{kalem.UrunAdi} kutusu stok kaydında bulunamadı. Satırı silip kutuyu yeniden okutun.");
+            var parti = await _stok.PartiGetirAsync(kutu.StokPartisiId, iptal)
+                ?? throw new SatisHatasi($"{kalem.UrunAdi} kutusunun partisi bulunamadı. Eczacıya haber verin; stok sayımı gerekebilir.");
+            kutu.SatisaCik(simdi);
+            parti.Dus(1);
+            await _stok.KutuGuncelleAsync(kutu, iptal);
+            await _stok.PartiGuncelleAsync(parti, iptal);
+            await _stok.HareketEkleAsync(new StokHareketi(kalem.UrunId, parti.Id, StokHareketTuru.Satis, -1, simdi, $"{aciklama}, karekod"), iptal);
+        }
+
+        foreach (var grup in satis.Kalemler.Where(k => !k.KarekodluMu).GroupBy(k => k.UrunId))
+        {
+            await _stokServisi.StokDusAsync(grup.Key, grup.Sum(k => k.Miktar), aciklama, iptal);
+        }
+
+        satis.Tamamla(simdi);
+        await _satislar.GuncelleAsync(satis, iptal);
+        await _stok.KaydetAsync(iptal);
+        await _satislar.KaydetAsync(iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.SatisTamamlandi, $"{satis.SatisNo} tamamlandı: {satis.Toplam:N2} TL, {satis.Kalemler.Count} satır.", iptal);
+    }
+
+    private async Task StokYeterliligiDenetleAsync(Satis satis, CancellationToken iptal)
+    {
+        foreach (var grup in satis.Kalemler.Where(k => !k.KarekodluMu).GroupBy(k => k.UrunId))
+        {
+            var istenen = grup.Sum(k => k.Miktar);
+            var mevcut = await KullanilabilirStokAsync(grup.Key, iptal);
+            if (mevcut < istenen)
+            {
+                throw new YetersizStokHatasi(istenen, mevcut, grup.First().UrunAdi);
+            }
+        }
+        foreach (var kalem in satis.Kalemler.Where(k => k.KarekodluMu))
+        {
+            var kutu = await _kutular.KutuGetirAsync(kalem.KarekodKutuId!.Value, iptal);
+            if (kutu is null || !kutu.StoktaMi)
+            {
+                throw new SatisHatasi($"{kalem.UrunAdi} kutusu artık stokta değil; başka kasada satılmış olabilir. Satırı silip başka bir kutu okutun.");
+            }
+        }
+    }
+
+    private async Task<int> KullanilabilirStokAsync(Guid urunId, CancellationToken iptal)
+    {
+        var bugun = DateOnly.FromDateTime(Simdi);
+        var partiler = await _stok.UrununPartileriniGetirAsync(urunId, true, iptal);
+        return partiler.Where(p => !p.MiadiDolmusMu(bugun)).Sum(p => p.Miktar);
+    }
+
+    private async Task<Satis> SatisBul(Guid satisId, CancellationToken iptal) =>
+        await _satislar.GetirAsync(satisId, iptal)
+        ?? throw new SatisHatasi("Satış bulunamadı. Ekran yenilenmiş olabilir; yeni satış başlatın.");
+
+    private static void UrunSatilabilirMi(Urun urun, Satis satis)
+    {
+        if (!urun.Aktif)
+        {
+            throw new SatisHatasi($"{urun.Ad} satışa kapalı (pasif ürün). Ürün kartından aktifleştirilmeden satılamaz.");
+        }
+        if (urun.ReceteGerekir && satis.ReceteId is null)
+        {
+            throw new SatisHatasi($"{urun.Ad} reçeteyle verilir. Reçete karşıla (F4) ekranından satın.");
+        }
+    }
+}

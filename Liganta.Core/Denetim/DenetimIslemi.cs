@@ -20,5 +20,7 @@ public enum DenetimIslemi
     KullaniciSilindi = 15,
     ParolaSifirlandi = 16,
     HesapKilitlendi = 17,
-    DemoVerisiSifirlandi = 18
+    DemoVerisiSifirlandi = 18,
+    SatisTamamlandi = 19,
+    SatisIptalEdildi = 20
 }
