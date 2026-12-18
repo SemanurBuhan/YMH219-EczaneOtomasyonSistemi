@@ -23,7 +23,7 @@ public sealed class DemoVeriYukleyici
 
     public const string SifirlamaAciklamasi = "Demo verisi sıfırlandı";
 
-    public const DenetimIslemi SifirlamaDenetimIslemi = DenetimIslemi.AyarDegistirildi;
+    public const DenetimIslemi SifirlamaDenetimIslemi = DenetimIslemi.DemoVerisiSifirlandi;
 
     public static readonly IReadOnlyList<DemoHesabi> DemoHesaplari =
     [
