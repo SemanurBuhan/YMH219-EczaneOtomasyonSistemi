@@ -18,5 +18,6 @@ public enum DenetimIslemi
     AyarDegistirildi = 13,
     IlkKurulumYapildi = 14,
     KullaniciSilindi = 15,
-    ParolaSifirlandi = 16
+    ParolaSifirlandi = 16,
+    HesapKilitlendi = 17
 }

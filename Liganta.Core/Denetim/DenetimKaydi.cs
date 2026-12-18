@@ -1,4 +1,4 @@
-using Liganta.Core.Kimlik;
+﻿using Liganta.Core.Kimlik;
 
 namespace Liganta.Core.Denetim;
 
@@ -50,7 +50,8 @@ public class DenetimKaydi
         DenetimIslemi.GirisBasarili,
         DenetimIslemi.GirisBasarisiz,
         DenetimIslemi.Cikis,
-        DenetimIslemi.ParolaDegistirildi
+        DenetimIslemi.ParolaDegistirildi,
+        DenetimIslemi.HesapKilitlendi
     };
 
     public static bool IslemSayilirMi(DenetimIslemi islem) => !IslemSayilmayanlar.Contains(islem);
@@ -74,6 +75,7 @@ public class DenetimKaydi
         DenetimIslemi.IlkKurulumYapildi => "İlk kurulum yapıldı",
         DenetimIslemi.KullaniciSilindi => "Kullanıcı silindi",
         DenetimIslemi.ParolaSifirlandi => "Parola sıfırlandı",
+        DenetimIslemi.HesapKilitlendi => "Hesap geçici olarak kilitlendi",
         _ => islem.ToString()
     };
 
