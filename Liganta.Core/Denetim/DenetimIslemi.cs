@@ -19,5 +19,6 @@ public enum DenetimIslemi
     IlkKurulumYapildi = 14,
     KullaniciSilindi = 15,
     ParolaSifirlandi = 16,
-    HesapKilitlendi = 17
+    HesapKilitlendi = 17,
+    DemoVerisiSifirlandi = 18
 }
