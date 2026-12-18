@@ -145,7 +145,7 @@ public class Kullanici
     }
 
     public static string KullaniciAdiNormallestir(string? kullaniciAdi) =>
-        string.IsNullOrWhiteSpace(kullaniciAdi) ? string.Empty : kullaniciAdi.Trim().ToLowerInvariant();
+        string.IsNullOrWhiteSpace(kullaniciAdi) ? string.Empty : kullaniciAdi.Trim().Replace('İ', 'i').ToLowerInvariant();
 
     public static string? KullaniciAdiHatasi(string? kullaniciAdi)
     {
