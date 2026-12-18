@@ -1,5 +1,6 @@
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Menu;
+using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ekranlar.SiparisVeAlim;
 
@@ -7,9 +8,52 @@ public partial class SiparisVeAlimEkrani : UserControl, IEkranKisayollari
 {
     private MalKabulEkrani? _malKabul;
 
+    private readonly TemaYoneticisi? _tema;
+
     public SiparisVeAlimEkrani()
+        : this(null)
     {
+    }
+
+    public SiparisVeAlimEkrani(TemaYoneticisi? tema)
+    {
+        _tema = tema;
         InitializeComponent();
+        if (_tema is not null)
+        {
+            _tema.TemaDegisti += TemaDegisti;
+            RenkleriUygula();
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            if (_tema is not null)
+            {
+                _tema.TemaDegisti -= TemaDegisti;
+            }
+            components?.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+
+    private void TemaDegisti(object? gonderen, EventArgs e) => RenkleriUygula();
+
+    private void RenkleriUygula()
+    {
+        if (_tema is null)
+        {
+            return;
+        }
+        var palet = _tema.Etkin;
+        sekmeCizgisi.Appearance.BackColor = palet.AnaDugme;
+        sekmeCizgisi.Appearance.Options.UseBackColor = true;
+        sekmeAyiraci.Appearance.BackColor = palet.Cizgi;
+        sekmeAyiraci.Appearance.Options.UseBackColor = true;
+        sekmeBasligi.Appearance.ForeColor = palet.Baslik;
+        sekmeBasligi.Appearance.Options.UseForeColor = true;
     }
 
     public void MalKabulBagla(MalKabulEkrani malKabul)
@@ -23,9 +67,8 @@ public partial class SiparisVeAlimEkrani : UserControl, IEkranKisayollari
 
     public void MalKabulSekmesiniAc()
     {
-        sekmeler.SelectedTabPage = sekmeMalKabul;
         _malKabul?.OkutmayaOdaklan();
     }
 
-    public bool KisayolIsle(Keys tus) => sekmeler.SelectedTabPage == sekmeMalKabul && _malKabul?.KisayolIsle(tus) == true;
+    public bool KisayolIsle(Keys tus) => _malKabul?.KisayolIsle(tus) == true;
 }

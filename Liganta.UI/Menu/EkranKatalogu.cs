@@ -121,7 +121,7 @@ public static class EkranKatalogu
     {
         var malKabul = new MalKabulEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
         malKabul.SunucuBagla(new MalKabulSunucusu(malKabul, hizmetler.GetRequiredService<IMalKabulOturumUretici>()));
-        var ekran = new SiparisVeAlimEkrani();
+        var ekran = new SiparisVeAlimEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
         ekran.MalKabulBagla(malKabul);
         return ekran;
     }

@@ -4,25 +4,27 @@ partial class SiparisVeAlimEkrani
 {
     private System.ComponentModel.IContainer components = null;
 
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing && (components != null))
-        {
-            components.Dispose();
-        }
-        base.Dispose(disposing);
-    }
-
     private void InitializeComponent()
     {
         components = new System.ComponentModel.Container();
         baslikPaneli = new DevExpress.XtraEditors.PanelControl();
         baslikEtiketi = new DevExpress.XtraEditors.LabelControl();
         altBaslikEtiketi = new DevExpress.XtraEditors.LabelControl();
+        sekmeSeridi = new DevExpress.XtraEditors.PanelControl();
+        sekmeOgesi = new DevExpress.XtraEditors.PanelControl();
+        sekmeBasligi = new DevExpress.XtraEditors.LabelControl();
+        sekmeCizgisi = new DevExpress.XtraEditors.PanelControl();
+        sekmeAyiraci = new DevExpress.XtraEditors.PanelControl();
         sekmeler = new DevExpress.XtraTab.XtraTabControl();
         sekmeMalKabul = new DevExpress.XtraTab.XtraTabPage();
         ((System.ComponentModel.ISupportInitialize)baslikPaneli).BeginInit();
         baslikPaneli.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)sekmeSeridi).BeginInit();
+        sekmeSeridi.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)sekmeOgesi).BeginInit();
+        sekmeOgesi.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)sekmeCizgisi).BeginInit();
+        ((System.ComponentModel.ISupportInitialize)sekmeAyiraci).BeginInit();
         ((System.ComponentModel.ISupportInitialize)sekmeler).BeginInit();
         sekmeler.SuspendLayout();
         SuspendLayout();
@@ -47,8 +49,44 @@ partial class SiparisVeAlimEkrani
         altBaslikEtiketi.Name = "altBaslikEtiketi";
         altBaslikEtiketi.TabIndex = 1;
         altBaslikEtiketi.Text = "Gelen kutuları karekodlarıyla okutup stoğa işleyin.";
+        sekmeSeridi.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        sekmeSeridi.Controls.Add(sekmeOgesi);
+        sekmeSeridi.Controls.Add(sekmeAyiraci);
+        sekmeSeridi.Dock = System.Windows.Forms.DockStyle.Top;
+        sekmeSeridi.Name = "sekmeSeridi";
+        sekmeSeridi.Padding = new System.Windows.Forms.Padding(32, 0, 32, 0);
+        sekmeSeridi.Size = new System.Drawing.Size(1000, 44);
+        sekmeSeridi.TabIndex = 2;
+        sekmeAyiraci.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        sekmeAyiraci.Dock = System.Windows.Forms.DockStyle.Bottom;
+        sekmeAyiraci.Name = "sekmeAyiraci";
+        sekmeAyiraci.Size = new System.Drawing.Size(1000, 1);
+        sekmeAyiraci.TabIndex = 1;
+        sekmeOgesi.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        sekmeOgesi.Controls.Add(sekmeBasligi);
+        sekmeOgesi.Controls.Add(sekmeCizgisi);
+        sekmeOgesi.Dock = System.Windows.Forms.DockStyle.Left;
+        sekmeOgesi.Name = "sekmeOgesi";
+        sekmeOgesi.Size = new System.Drawing.Size(130, 43);
+        sekmeOgesi.TabIndex = 0;
+        sekmeBasligi.Appearance.Font = new System.Drawing.Font("Segoe UI Variable Display", 11F, System.Drawing.FontStyle.Bold);
+        sekmeBasligi.Appearance.Options.UseFont = true;
+        sekmeBasligi.Appearance.Options.UseTextOptions = true;
+        sekmeBasligi.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
+        sekmeBasligi.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
+        sekmeBasligi.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
+        sekmeBasligi.Dock = System.Windows.Forms.DockStyle.Fill;
+        sekmeBasligi.Name = "sekmeBasligi";
+        sekmeBasligi.TabIndex = 0;
+        sekmeBasligi.Text = "Mal kabul";
+        sekmeCizgisi.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder;
+        sekmeCizgisi.Dock = System.Windows.Forms.DockStyle.Bottom;
+        sekmeCizgisi.Name = "sekmeCizgisi";
+        sekmeCizgisi.Size = new System.Drawing.Size(130, 3);
+        sekmeCizgisi.TabIndex = 1;
         sekmeler.Dock = System.Windows.Forms.DockStyle.Fill;
         sekmeler.Name = "sekmeler";
+        sekmeler.ShowTabHeader = DevExpress.Utils.DefaultBoolean.False;
         sekmeler.SelectedTabPage = sekmeMalKabul;
         sekmeler.Size = new System.Drawing.Size(1000, 600);
         sekmeler.TabIndex = 1;
@@ -57,11 +95,18 @@ partial class SiparisVeAlimEkrani
         sekmeMalKabul.Size = new System.Drawing.Size(998, 570);
         sekmeMalKabul.Text = "Mal kabul";
         Controls.Add(sekmeler);
+        Controls.Add(sekmeSeridi);
         Controls.Add(baslikPaneli);
         Name = "SiparisVeAlimEkrani";
         Size = new System.Drawing.Size(1000, 700);
         ((System.ComponentModel.ISupportInitialize)baslikPaneli).EndInit();
         baslikPaneli.ResumeLayout(false);
+        ((System.ComponentModel.ISupportInitialize)sekmeAyiraci).EndInit();
+        ((System.ComponentModel.ISupportInitialize)sekmeCizgisi).EndInit();
+        ((System.ComponentModel.ISupportInitialize)sekmeOgesi).EndInit();
+        sekmeOgesi.ResumeLayout(false);
+        ((System.ComponentModel.ISupportInitialize)sekmeSeridi).EndInit();
+        sekmeSeridi.ResumeLayout(false);
         ((System.ComponentModel.ISupportInitialize)sekmeler).EndInit();
         sekmeler.ResumeLayout(false);
         ResumeLayout(false);
@@ -70,6 +115,11 @@ partial class SiparisVeAlimEkrani
     private DevExpress.XtraEditors.PanelControl baslikPaneli;
     private DevExpress.XtraEditors.LabelControl baslikEtiketi;
     private DevExpress.XtraEditors.LabelControl altBaslikEtiketi;
+    private DevExpress.XtraEditors.PanelControl sekmeSeridi;
+    private DevExpress.XtraEditors.PanelControl sekmeOgesi;
+    private DevExpress.XtraEditors.LabelControl sekmeBasligi;
+    private DevExpress.XtraEditors.PanelControl sekmeCizgisi;
+    private DevExpress.XtraEditors.PanelControl sekmeAyiraci;
     private DevExpress.XtraTab.XtraTabControl sekmeler;
     private DevExpress.XtraTab.XtraTabPage sekmeMalKabul;
 }
