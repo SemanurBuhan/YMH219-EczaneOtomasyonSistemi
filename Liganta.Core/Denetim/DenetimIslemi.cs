@@ -23,5 +23,6 @@ public enum DenetimIslemi
     DemoVerisiSifirlandi = 18,
     SatisTamamlandi = 19,
     SatisIptalEdildi = 20,
-    PasifHesapIslemDenedi = 21
+    PasifHesapIslemDenedi = 21,
+    AskidakiKutularBirakildi = 22
 }

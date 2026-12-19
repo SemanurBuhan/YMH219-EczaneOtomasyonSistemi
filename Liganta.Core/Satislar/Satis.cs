@@ -28,6 +28,8 @@ public class Satis
 
     public DateTime? KapanisTarihi { get; private set; }
 
+    public DateTime SonIslemZamani { get; private set; }
+
     public IReadOnlyList<SatisKalemi> Kalemler => _kalemler.AsReadOnly();
 
     public IReadOnlyList<Odeme> Odemeler => _odemeler.AsReadOnly();
@@ -41,6 +43,16 @@ public class Satis
     public bool AcikMi => Durum == SatisDurumu.Acik;
 
     public bool TamamenOdendiMi => _kalemler.Count > 0 && KalanTutar == 0;
+
+    public bool YarimKaldiMi => AcikMi && (_kalemler.Count > 0 || _odemeler.Count > 0);
+
+    public bool AyrilmisKutusuVarMi => _kalemler.Any(k => k.KutuAyrildi);
+
+    public bool KutulariBirakildiMi => AcikMi && _odemeler.Count > 0 && _kalemler.Any(k => k.KarekodluMu && !k.KutuAyrildi);
+
+    public decimal KartlaOdenenTutar => _odemeler.Where(o => o.OdemeTipi == OdemeTipi.Kart).Sum(o => o.Tutar);
+
+    public bool HareketsizMi(DateTime simdi) => AcikMi && simdi - SonIslemZamani >= YarimSatisKurallari.HareketsizlikSuresi;
 
     protected Satis()
     {
@@ -65,15 +77,25 @@ public class Satis
         ReceteId = BosGuidKontrol(receteId, nameof(receteId));
         CevrimdisiOlusturuldu = cevrimdisiOlusturuldu;
         Durum = SatisDurumu.Acik;
+        SonIslemZamani = tarih;
     }
 
-    public void HastaAta(Guid? hastaId)
+    public void HastaAta(Guid? hastaId, DateTime? islemZamani = null)
     {
         AcikOlmali();
         HastaId = BosGuidKontrol(hastaId, nameof(hastaId));
+        IslemYapildi(islemZamani);
     }
 
-    public SatisKalemi KalemEkle(Guid urunId, string urunAdi, int miktar, decimal birimFiyat, int kdvOrani, Guid? karekodKutuId = null, decimal katilimPayi = 0)
+    public void IslemYapildi(DateTime? zaman)
+    {
+        if (zaman is { } deger && deger > SonIslemZamani)
+        {
+            SonIslemZamani = deger;
+        }
+    }
+
+    public SatisKalemi KalemEkle(Guid urunId, string urunAdi, int miktar, decimal birimFiyat, int kdvOrani, Guid? karekodKutuId = null, decimal katilimPayi = 0, DateTime? islemZamani = null)
     {
         AcikOlmali();
         OdemeYokkenDegisebilir();
@@ -88,32 +110,40 @@ public class Satis
             {
                 mevcut.MiktarDegistir(mevcut.Miktar + miktar);
                 ToplamiGuncelle();
+                IslemYapildi(islemZamani);
                 return mevcut;
             }
         }
         var kalem = new SatisKalemi(Id, urunId, urunAdi, miktar, birimFiyat, kdvOrani, karekodKutuId, katilimPayi);
         _kalemler.Add(kalem);
         ToplamiGuncelle();
+        IslemYapildi(islemZamani);
         return kalem;
     }
 
-    public void KalemMiktariDegistir(Guid kalemId, int yeniMiktar)
+    public void KalemMiktariDegistir(Guid kalemId, int yeniMiktar, DateTime? islemZamani = null)
     {
         AcikOlmali();
         OdemeYokkenDegisebilir();
         KalemBul(kalemId).MiktarDegistir(yeniMiktar);
         ToplamiGuncelle();
+        IslemYapildi(islemZamani);
     }
 
-    public void KalemCikar(Guid kalemId)
+    public void KalemCikar(Guid kalemId, DateTime? islemZamani = null)
     {
         AcikOlmali();
         OdemeYokkenDegisebilir();
         _kalemler.Remove(KalemBul(kalemId));
         ToplamiGuncelle();
+        IslemYapildi(islemZamani);
     }
 
-    public void KutuAyriminiIsaretle(Guid kalemId, bool ayrildi) => KalemBul(kalemId).KutuAyrildiOlarakIsaretle(ayrildi);
+    public void KutuAyriminiIsaretle(Guid kalemId, bool ayrildi, DateTime? islemZamani = null)
+    {
+        KalemBul(kalemId).KutuAyrildiOlarakIsaretle(ayrildi);
+        IslemYapildi(islemZamani);
+    }
 
     public bool KutuSatiriCikarilabilirMi => AcikMi && _odemeler.Count == 0;
 
@@ -151,6 +181,7 @@ public class Satis
         OdemeDogrula(tip, tutar);
         var odeme = new Odeme(Id, tip, tutar, tarih, posOnayKodu);
         _odemeler.Add(odeme);
+        IslemYapildi(tarih);
         return odeme;
     }
 
@@ -159,6 +190,7 @@ public class Satis
         TamamlamaDenetle();
         Durum = SatisDurumu.Tamamlandi;
         KapanisTarihi = tarih;
+        IslemYapildi(tarih);
     }
 
     public void TamamlamaDenetle()
@@ -183,6 +215,7 @@ public class Satis
         }
         Durum = SatisDurumu.IptalEdildi;
         KapanisTarihi = tarih;
+        IslemYapildi(tarih);
     }
 
     public static decimal ParaUstu(decimal verilen, decimal odenecek) => Math.Max(0, verilen - odenecek);
