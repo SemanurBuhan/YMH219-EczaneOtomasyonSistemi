@@ -6,6 +6,10 @@ public interface IOturum
 {
     event EventHandler<OturumDegistiOlayBilgisi>? OturumDegisti;
 
+    event EventHandler? GecersizKaldi;
+
+    void GecersizBildir();
+
     OturumBilgisi? Bilgi { get; }
 
     bool AcikMi { get; }

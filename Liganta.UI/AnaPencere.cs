@@ -61,6 +61,11 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         _pencereIsleri.HataOlustu += (_, bilgi) => HataYoneticisi.IsHatasiniIsle("Ana pencere", bilgi);
         MenuyuKur();
         _pencereIsleri.Baslat(EczaneBilgisiniYukleAsync);
+        _oturum = hizmetler?.GetService<IOturum>();
+        if (_oturum is not null)
+        {
+            _oturum.GecersizKaldi += OturumGecersizKaldi;
+        }
         _tema = hizmetler?.GetService<TemaYoneticisi>();
         if (_tema is not null)
         {
@@ -167,6 +172,50 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             OturumKapatildi = true;
             Close();
         }, "oturum-kapat");
+
+    private readonly IOturum? _oturum;
+
+    private bool _pasifOturumKapaniyor;
+
+    public string? GirisMesaji { get; private set; }
+
+    private void OturumGecersizKaldi(object? gonderen, EventArgs e)
+    {
+        if (IsDisposed || !IsHandleCreated)
+        {
+            return;
+        }
+        BeginInvoke(PasifOturumuKapat);
+    }
+
+    private void PasifOturumuKapat()
+    {
+        if (_pasifOturumKapaniyor || IsDisposed)
+        {
+            return;
+        }
+        _pasifOturumKapaniyor = true;
+        _pencereIsleri.Baslat(async iptal =>
+        {
+            if (_hizmetler is not null)
+            {
+                await using var kapsam = _hizmetler.CreateAsyncScope();
+                await kapsam.ServiceProvider.GetRequiredService<IGirisServisi>().PasifOturumuKapatAsync(iptal);
+            }
+            GirisMesaji = OturumGecersizHatasi.Mesaj;
+            OturumKapatildi = true;
+            Close();
+        }, "pasif-oturum-kapat");
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        if (_oturum is not null)
+        {
+            _oturum.GecersizKaldi -= OturumGecersizKaldi;
+        }
+        base.OnFormClosed(e);
+    }
 
     public void GirisEkraninaDon()
     {

@@ -6,7 +6,7 @@ namespace Liganta.UI.Ekranlar.Giris;
 
 public static class GirisAkisi
 {
-    public static bool Calistir(IServiceProvider hizmetler)
+    public static bool Calistir(IServiceProvider hizmetler, string? mesaj = null)
     {
         ArgumentNullException.ThrowIfNull(hizmetler);
         using var kapsam = hizmetler.CreateScope();
@@ -18,6 +18,10 @@ public static class GirisAkisi
             sp.GetRequiredService<IGirisEkraniServisi>(),
             sp.GetRequiredService<IIlkKurulumServisi>(),
             sp.GetRequiredService<IAnaSayfaOzetServisi>()));
+        if (!string.IsNullOrWhiteSpace(mesaj))
+        {
+            ekran.Shown += (_, _) => ekran.HataGoster(mesaj);
+        }
         return ekran.ShowDialog() == DialogResult.OK;
     }
 }

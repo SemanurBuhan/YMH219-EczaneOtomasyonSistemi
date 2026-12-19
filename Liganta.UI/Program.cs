@@ -33,15 +33,17 @@ static class Program
         using (kok)
         {
             bool yenidenGiris;
+            string? girisMesaji = null;
             do
             {
-                if (!GirisAkisi.Calistir(kok.Hizmetler))
+                if (!GirisAkisi.Calistir(kok.Hizmetler, girisMesaji))
                 {
                     return;
                 }
                 using var anaPencere = new AnaPencere(kok.Hizmetler);
                 Application.Run(anaPencere);
                 yenidenGiris = anaPencere.OturumKapatildi;
+                girisMesaji = anaPencere.GirisMesaji;
             }
             while (yenidenGiris);
         }

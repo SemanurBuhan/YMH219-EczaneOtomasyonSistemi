@@ -68,6 +68,7 @@ public sealed class PostgreSqlSiraliIslem : ISiraliIslem
             .FirstOrDefaultAsync(iptal);
         if (aktif != true)
         {
+            _oturum.GecersizBildir();
             throw new OturumGecersizHatasi();
         }
     }

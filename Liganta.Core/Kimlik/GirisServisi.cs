@@ -127,6 +127,17 @@ public sealed class GirisServisi : IGirisServisi
         }
     }
 
+    public const string PasifOturumAciklamasi = "Hesap pasifken işlem denendi; işlem yapılmadı, oturum kapatılıp giriş ekranına dönüldü.";
+
+    public async Task PasifOturumuKapatAsync(CancellationToken iptal = default)
+    {
+        var onceki = _oturum.Kapat();
+        if (onceki is not null)
+        {
+            await _denetim.KullaniciAdinaKaydetAsync(DenetimIslemi.PasifHesapIslemDenedi, onceki.KullaniciId, onceki.KullaniciAdi, PasifOturumAciklamasi, iptal);
+        }
+    }
+
     private static GirisSonucu KilitliSonucu(Kullanici kullanici, DateTime simdi, bool yeniKilitlendi)
     {
         var dakika = GirisMesajlari.DakikayaYuvarla(kullanici.KalanKilitSuresi(simdi));

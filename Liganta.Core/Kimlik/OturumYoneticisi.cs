@@ -9,6 +9,16 @@ public sealed class OturumYoneticisi : IOturum
 
     public event EventHandler<OturumDegistiOlayBilgisi>? OturumDegisti;
 
+    public event EventHandler? GecersizKaldi;
+
+    public void GecersizBildir()
+    {
+        if (AcikMi)
+        {
+            GecersizKaldi?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     public OturumBilgisi? Bilgi
     {
         get

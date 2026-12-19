@@ -121,6 +121,47 @@ public class GirisServisiTestleri
     }
 
     [Fact]
+    public async Task Pasif_Oturum_Kapatilinca_Oturum_Kapanir_Ve_Denetim_Kaydi_Yazilir()
+    {
+        var kullanici = KullaniciEkle();
+        await _servis.GirisYapAsync("ayse.yilmaz", KimlikYardimcisi.DenemeParolasi);
+        _denetim.Kayitlar.Clear();
+
+        await _servis.PasifOturumuKapatAsync();
+
+        Assert.False(_oturum.AcikMi);
+        var kayit = Assert.Single(_denetim.Kayitlar);
+        Assert.Equal(DenetimIslemi.PasifHesapIslemDenedi, kayit.Islem);
+        Assert.Equal(kullanici.Id, kayit.KullaniciId);
+        Assert.Equal("ayse.yilmaz", kayit.KullaniciAdi);
+        Assert.False(DenetimKaydi.IslemSayilirMi(DenetimIslemi.PasifHesapIslemDenedi));
+        Assert.Equal("Pasif hesapla işlem denendi, oturum kapatıldı", DenetimKaydi.IslemAdiGetir(DenetimIslemi.PasifHesapIslemDenedi));
+    }
+
+    [Fact]
+    public async Task Oturum_Kapaliyken_Pasif_Oturum_Kapatma_Denetim_Yazmaz()
+    {
+        await _servis.PasifOturumuKapatAsync();
+
+        Assert.Empty(_denetim.Kayitlar);
+    }
+
+    [Fact]
+    public async Task Gecersiz_Bildirimi_Yalnizca_Acik_Oturumda_Olay_Firlatir()
+    {
+        var sayac = 0;
+        _oturum.GecersizKaldi += (_, _) => sayac++;
+
+        _oturum.GecersizBildir();
+        KullaniciEkle();
+        await _servis.GirisYapAsync("ayse.yilmaz", KimlikYardimcisi.DenemeParolasi);
+        _oturum.GecersizBildir();
+
+        Assert.Equal(1, sayac);
+        Assert.Equal("Hesabınız pasifleştirildi. Eczacınızla görüşün.", new OturumGecersizHatasi().Message);
+    }
+
+    [Fact]
     public async Task F21_Basarili_Giris_Denetim_Kaydi_Yazar()
     {
         var kullanici = KullaniciEkle();

@@ -22,5 +22,6 @@ public enum DenetimIslemi
     HesapKilitlendi = 17,
     DemoVerisiSifirlandi = 18,
     SatisTamamlandi = 19,
-    SatisIptalEdildi = 20
+    SatisIptalEdildi = 20,
+    PasifHesapIslemDenedi = 21
 }

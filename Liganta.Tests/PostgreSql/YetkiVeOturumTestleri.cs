@@ -106,10 +106,34 @@ public sealed class YetkiVeOturumTestleri : IAsyncLifetime
         var pasif = await eczaci.CalistirAsync<IKullaniciYonetimServisi, KullaniciSilmeSonucu>(s => s.SilAsync(kalfaId));
         Assert.Equal(KullaniciSilmeTuru.Pasiflestirildi, pasif.Tur);
 
+        var bildirimSayisi = 0;
+        kalfa.Oturum.GecersizKaldi += (_, _) => bildirimSayisi++;
+
         var hata = await Assert.ThrowsAsync<OturumGecersizHatasi>(() => kalfa.CalistirAsync<IStokServisi, IReadOnlyList<StokDusumu>>(s => s.StokDusAsync(_urunId, 1)));
 
-        Assert.Contains("eczacı", hata.Message);
+        Assert.Equal("Hesabınız pasifleştirildi. Eczacınızla görüşün.", hata.Message);
         Assert.Equal(9, await StokAsync());
+        Assert.Equal(1, bildirimSayisi);
+    }
+
+    [Fact]
+    public async Task Pasiflestirilen_Kullanicinin_Oturumu_Kapatilir_Ve_Olay_Denetim_Kaydina_Yazilir()
+    {
+        await using var kalfa = new Bilgisayar(_vt);
+        await using var eczaci = new Bilgisayar(_vt);
+        await kalfa.GirisAsync("kalfa", Parola);
+        await eczaci.GirisAsync("eczaci", Parola);
+        var kalfaId = kalfa.Oturum.KullaniciId!.Value;
+        await _vt.KomutAsync($"INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem) VALUES ('{Guid.NewGuid()}', now(), '{kalfaId}', 'kalfa', {(int)Core.Denetim.DenetimIslemi.UrunEklendi})");
+        await eczaci.CalistirAsync<IKullaniciYonetimServisi, KullaniciSilmeSonucu>(s => s.SilAsync(kalfaId));
+        await Assert.ThrowsAsync<OturumGecersizHatasi>(() => kalfa.CalistirAsync<IStokServisi, IReadOnlyList<StokDusumu>>(s => s.StokDusAsync(_urunId, 1)));
+
+        await kalfa.CalistirAsync<IGirisServisi>(s => s.PasifOturumuKapatAsync());
+
+        Assert.False(kalfa.Oturum.AcikMi);
+        Assert.Equal(
+            [$"kalfa|{kalfaId}"],
+            await _vt.SatirlarAsync($"SELECT kullanici_adi, kullanici_id FROM kimlik.denetim_kayitlari WHERE islem = {(int)Core.Denetim.DenetimIslemi.PasifHesapIslemDenedi}"));
     }
 
     [Fact]

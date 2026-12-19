@@ -53,7 +53,8 @@ public class DenetimKaydi
         DenetimIslemi.Cikis,
         DenetimIslemi.ParolaDegistirildi,
         DenetimIslemi.HesapKilitlendi,
-        DenetimIslemi.DemoVerisiSifirlandi
+        DenetimIslemi.DemoVerisiSifirlandi,
+        DenetimIslemi.PasifHesapIslemDenedi
     };
 
     public static bool IslemSayilirMi(DenetimIslemi islem) => !IslemSayilmayanlar.Contains(islem);
@@ -81,6 +82,7 @@ public class DenetimKaydi
         DenetimIslemi.DemoVerisiSifirlandi => "Demo verisi sıfırlandı",
         DenetimIslemi.SatisTamamlandi => "Satış tamamlandı",
         DenetimIslemi.SatisIptalEdildi => "Satış iptal edildi",
+        DenetimIslemi.PasifHesapIslemDenedi => "Pasif hesapla işlem denendi, oturum kapatıldı",
         _ => islem.ToString()
     };
 
