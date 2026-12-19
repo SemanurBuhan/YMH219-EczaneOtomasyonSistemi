@@ -31,6 +31,8 @@ public class LigantaDbContext : DbContext
 
     public DbSet<EczaneBilgisi> EczaneBilgileri => Set<EczaneBilgisi>();
 
+    public static string TurkceKatla(string metin) => throw new NotSupportedException("TurkceKatla yalnızca veritabanı sorgusunda kullanılır.");
+
     protected override void OnConfiguring(DbContextOptionsBuilder secenekler)
     {
         secenekler.UseSnakeCaseNamingConvention();
@@ -40,6 +42,7 @@ public class LigantaDbContext : DbContext
     {
         model.ApplyConfigurationsFromAssembly(typeof(LigantaDbContext).Assembly);
         YabanciAnahtarlariKisitla(model);
+        model.HasDbFunction(typeof(LigantaDbContext).GetMethod(nameof(TurkceKatla))!).HasName("turkce_katla").HasSchema("katalog");
         if (Database.IsNpgsql())
         {
             model.Entity<Kullanici>().ToTable(tablo => tablo.HasCheckConstraint(KullaniciEslemesi.KullaniciAdiKuraliAdi, KullaniciEslemesi.KullaniciAdiKurali));

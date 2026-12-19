@@ -68,7 +68,17 @@ public sealed class TurkceVeriTestleri : IAsyncLifetime
     [InlineData("ASPİRİN", 2)]
     [InlineData("ılık", 1)]
     [InlineData("ILIK", 1)]
-    [InlineData("su", 2)]
+    [InlineData("su", 3)]
+    [InlineData("sampuan", 1)]
+    [InlineData("ŞAMPUAN", 1)]
+    [InlineData("cay", 1)]
+    [InlineData("ÇAY", 1)]
+    [InlineData("zeytinyagi", 1)]
+    [InlineData("uzum", 1)]
+    [InlineData("oksuruk", 1)]
+    [InlineData("öksürük", 1)]
+    [InlineData("ilac", 1)]
+    [InlineData("cuz", 1)]
     [InlineData("%", 0)]
     [InlineData("_", 0)]
     [InlineData("'; DROP TABLE katalog.urunler; --", 0)]
@@ -81,5 +91,36 @@ public sealed class TurkceVeriTestleri : IAsyncLifetime
 
         Assert.Equal(beklenen, bulunan.Count);
         Assert.Equal((long)Adlar.Length, await _vt.TekDegerAsync<long>("SELECT count(*) FROM katalog.urunler"));
+    }
+
+    [Fact]
+    public async Task Veritabanindaki_Katlama_Uygulamadaki_Katlamayla_Her_Turkce_Harfte_Ayni_Sonucu_Verir()
+    {
+        const string harfler = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZabcçdefgğhıijklmnoöprsştuüvyz 0123 %_";
+
+        var veritabani = await _vt.TekDegerAsync<string>($"SELECT katalog.turkce_katla('{harfler}')");
+
+        Assert.Equal(Core.Metin.TurkceArama.Katla(harfler), veritabani);
+    }
+
+    [Fact]
+    public async Task Ad_Aramasi_Trigram_Indeksini_Kullanabilir()
+    {
+        await using var baglanti = new Npgsql.NpgsqlConnection(_vt.BaglantiCumlesi);
+        await baglanti.OpenAsync();
+        await using (var kapat = new Npgsql.NpgsqlCommand("SET enable_seqscan = off", baglanti))
+        {
+            await kapat.ExecuteNonQueryAsync();
+        }
+        await using var komut = new Npgsql.NpgsqlCommand("EXPLAIN SELECT * FROM katalog.urunler WHERE katalog.turkce_katla(ad) LIKE '%sampuan%'", baglanti);
+        await using var okuyucu = await komut.ExecuteReaderAsync();
+        var satirlar = new List<string>();
+        while (await okuyucu.ReadAsync())
+        {
+            satirlar.Add(okuyucu.GetString(0));
+        }
+        var plan = string.Join("\n", satirlar);
+
+        Assert.Contains("ix_urunler_ad_trgm", plan);
     }
 }

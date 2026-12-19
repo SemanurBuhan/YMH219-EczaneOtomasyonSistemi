@@ -48,12 +48,23 @@ public class UrunRepository : IUrunRepository
         {
             return [];
         }
-        var aranan = TurkceArama.Katla(arananMetin.Trim());
-        var bulunanlar = await _baglam.Urunler
-            .Where(u => u.Ad.Replace("İ", "i").Replace("I", "i").Replace("ı", "i").ToLower().Contains(aranan))
-            .ToListAsync(iptal);
+        List<Urun> bulunanlar;
+        if (_baglam.Database.IsNpgsql())
+        {
+            var desen = "%" + LikeKacis(TurkceArama.Katla(arananMetin.Trim())) + "%";
+            bulunanlar = await _baglam.Urunler
+                .Where(u => EF.Functions.Like(LigantaDbContext.TurkceKatla(u.Ad), desen, "\\"))
+                .ToListAsync(iptal);
+        }
+        else
+        {
+            bulunanlar = (await _baglam.Urunler.ToListAsync(iptal)).Where(u => TurkceArama.Iceriyor(u.Ad, arananMetin)).ToList();
+        }
         return bulunanlar.OrderBy(u => u.Ad, TurkceArama.Siralayici).Take(enFazla).ToList();
     }
+
+    private static string LikeKacis(string metin) =>
+        metin.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
 
     public async Task<IReadOnlyList<Urun>> ListeleAsync(bool sadeceAktifler = true, CancellationToken iptal = default)
     {

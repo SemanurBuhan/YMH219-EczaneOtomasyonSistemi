@@ -48,7 +48,6 @@ public sealed class TurkceAramaTestleri
     [InlineData("Parol 500 mg", "_")]
     [InlineData("Parol 500 mg", "'; DROP TABLE katalog.urunler; --")]
     [InlineData("Parol 500 mg", "parolx")]
-    [InlineData("Şampuan", "sampuan")]
     public void Adda_Gecmeyen_Metin_Ozel_Karakter_Olsa_Da_Bulunmaz(string ad, string aranan)
     {
         Assert.False(TurkceArama.Iceriyor(ad, aranan));
@@ -71,5 +70,50 @@ public sealed class TurkceAramaTestleri
         var sirali = karisik.Order(TurkceArama.Siralayici).ToArray();
 
         Assert.Equal(["Cüzdan", "Çay", "Gazlı bez", "Ğ harfi", "Ilık su", "İlaç", "Oksijen", "Öksürük", "Su", "Şampuan", "Ufak", "Üzüm", "Zeytinyağı"], sirali);
+    }
+
+    [Theory]
+    [InlineData("Diklofenak sodyum", "sodyüm")]
+    [InlineData("Diklofenak sodyüm", "sodyum")]
+    [InlineData("Şampuan", "sampuan")]
+    [InlineData("Sampuan", "şampuan")]
+    [InlineData("ŞAMPUAN", "sampuan")]
+    [InlineData("Çay", "cay")]
+    [InlineData("Cay", "ÇAY")]
+    [InlineData("Yağ", "yag")]
+    [InlineData("YAG", "yağ")]
+    [InlineData("Üzüm", "uzum")]
+    [InlineData("Uzum", "ÜZÜM")]
+    [InlineData("Öksürük", "oksuruk")]
+    [InlineData("Oksuruk", "ÖKSÜRÜK")]
+    [InlineData("Işık", "isik")]
+    [InlineData("Isik", "ışık")]
+    [InlineData("İlaç", "ilac")]
+    [InlineData("ilac", "İLAÇ")]
+    [InlineData("Ğ Test", "g test")]
+    public void Sapkali_Ve_Noktali_Harf_Farki_Iki_Yonde_De_Yok_Sayilir(string ad, string aranan)
+    {
+        foreach (var kultur in new[] { "tr-TR", "en-US", "" })
+        {
+            var onceki = CultureInfo.CurrentCulture;
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(kultur);
+            try
+            {
+                Assert.True(TurkceArama.Iceriyor(ad, aranan), $"'{aranan}' '{ad}' içinde bulunamadı ({kultur}).");
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = onceki;
+            }
+        }
+    }
+
+    [Fact]
+    public void Turkce_Alfabedeki_Her_Harf_Buyuk_Ve_Kucuk_Haliyle_Dogru_Katlanir()
+    {
+        const string harfler = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZabcçdefgğhıijklmnoöprsştuüvyz";
+        const string beklenen = "abccdefgghiijklmnooprsstuuvyzabccdefgghiijklmnooprsstuuvyz";
+
+        Assert.Equal(beklenen, TurkceArama.Katla(harfler));
     }
 }
