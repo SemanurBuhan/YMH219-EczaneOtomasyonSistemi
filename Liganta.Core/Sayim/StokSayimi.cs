@@ -1,4 +1,5 @@
 using Liganta.Core.Stok;
+using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Sayim;
 
@@ -7,6 +8,8 @@ public sealed class StokSayimi
     public const int SayanKullaniciAdiEnFazlaUzunluk = 100;
 
     private readonly List<SayimSatiri> _satirlar = [];
+
+    private readonly TimeProvider _saat;
 
     public Guid Id { get; }
 
@@ -32,7 +35,7 @@ public sealed class StokSayimi
 
     public decimal TutarFarki => _satirlar.Sum(s => s.TutarFarki);
 
-    public StokSayimi(DateTime baslamaZamani, string? sayanKullaniciAdi = null)
+    public StokSayimi(DateTime baslamaZamani, string? sayanKullaniciAdi = null, TimeProvider? saat = null)
     {
         string? temizAd = null;
         if (!string.IsNullOrWhiteSpace(sayanKullaniciAdi))
@@ -44,6 +47,7 @@ public sealed class StokSayimi
             }
         }
 
+        _saat = saat ?? TimeProvider.System;
         Id = Guid.NewGuid();
         BaslamaZamani = baslamaZamani;
         SayanKullaniciAdi = temizAd;
@@ -74,6 +78,8 @@ public sealed class StokSayimi
             ?? throw new InvalidOperationException("Bu parti sayım listesinde yok.");
         satir.Say(sayilanMiktar);
     }
+
+    internal DateTime SimdiUtc() => TurkiyeSaati.SimdiUtc(_saat);
 
     internal void UygulandiOlarakIsaretle(DateTime zaman)
     {

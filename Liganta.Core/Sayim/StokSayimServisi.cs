@@ -65,7 +65,7 @@ public sealed class StokSayimServisi : IStokSayimServisi
     {
         _yetki.Gerektir(Yetki.StokSayimi);
         var urunler = await SayilacakUrunleriGetirAsync(urunIdler, iptal);
-        var sayim = new StokSayimi(Simdi, SayanKullaniciAdi());
+        var sayim = new StokSayimi(Simdi, SayanKullaniciAdi(), _saat);
 
         foreach (var urun in urunler.OrderBy(u => u.Ad, AdKarsilastirici))
         {
@@ -83,7 +83,7 @@ public sealed class StokSayimServisi : IStokSayimServisi
     {
         ArgumentNullException.ThrowIfNull(sayim);
         _yetki.Gerektir(Yetki.StokSayimi);
-        var anahtarlar = SiraAnahtarlari.UrunStoklari(sayim.Satirlar.Where(s => s.FarkVarMi).Select(s => s.UrunId)).Prepend($"sayim:{sayim.Id:N}").ToList();
+        var anahtarlar = SiraAnahtarlari.UrunStoklari(sayim.Satirlar.Where(s => s.SayildiMi).Select(s => s.UrunId)).Prepend($"sayim:{sayim.Id:N}").ToList();
         return await _sira.SiraylaAsync(anahtarlar, t => SayimiSiraylaUygulaAsync(sayim, t), iptal);
     }
 
@@ -95,10 +95,24 @@ public sealed class StokSayimServisi : IStokSayimServisi
         }
 
         var duzeltmeler = new List<(SayimSatiri Satir, StokPartisi Parti)>();
-        foreach (var satir in sayim.Satirlar.Where(s => s.FarkVarMi))
+        var urunHareketleri = new Dictionary<Guid, IReadOnlyList<StokHareketi>>();
+        foreach (var satir in sayim.Satirlar.Where(s => s.SayildiMi))
         {
             var parti = await _stok.PartiGetirAsync(satir.StokPartisiId, iptal)
                 ?? throw new InvalidOperationException($"{satir.UrunAdi} ürününün {satir.PartiNo} partisi bulunamadı. Sayımı yeniden başlatın.");
+            if (!urunHareketleri.TryGetValue(satir.UrunId, out var hareketler))
+            {
+                hareketler = await _stok.HareketleriGetirAsync(satir.UrunId, sayim.BaslamaZamani, null, iptal);
+                urunHareketleri[satir.UrunId] = hareketler;
+            }
+            var sayimdanSonra = hareketler
+                .Where(h => h.StokPartisiId == parti.Id && h.Tarih > satir.SayimZamani)
+                .Sum(h => h.IsaretliMiktar);
+            satir.SayimAnindakiMiktariBelirle(parti.Miktar - sayimdanSonra);
+            if (!satir.FarkVarMi)
+            {
+                continue;
+            }
             if (parti.Miktar + satir.Fark < 0)
             {
                 throw new YetersizStokHatasi(-satir.Fark, parti.Miktar, $"{satir.UrunAdi} ({satir.PartiNo} partisi)");

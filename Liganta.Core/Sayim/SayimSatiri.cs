@@ -20,9 +20,13 @@ public sealed class SayimSatiri
 
     public decimal AlisFiyati { get; }
 
-    public int SistemMiktari { get; }
+    public int BaslangictakiMiktar { get; }
+
+    public int SistemMiktari { get; private set; }
 
     public int? SayilanMiktar { get; private set; }
+
+    public DateTime? SayimZamani { get; private set; }
 
     public bool SayildiMi => SayilanMiktar.HasValue;
 
@@ -49,6 +53,7 @@ public sealed class SayimSatiri
         PartiNo = parti.PartiNo;
         SonKullanmaTarihi = parti.SonKullanmaTarihi;
         AlisFiyati = parti.AlisFiyati;
+        BaslangictakiMiktar = parti.Miktar;
         SistemMiktari = parti.Miktar;
     }
 
@@ -60,12 +65,20 @@ public sealed class SayimSatiri
             throw new ArgumentOutOfRangeException(nameof(sayilanMiktar), sayilanMiktar, "Sayılan miktar negatif olamaz.");
         }
         SayilanMiktar = sayilanMiktar;
+        SayimZamani = _sayim.SimdiUtc();
     }
 
     public void SayimiTemizle()
     {
         DegistirilebilirOlmali();
         SayilanMiktar = null;
+        SayimZamani = null;
+    }
+
+    internal void SayimAnindakiMiktariBelirle(int miktar)
+    {
+        DegistirilebilirOlmali();
+        SistemMiktari = miktar;
     }
 
     public override string ToString()

@@ -167,17 +167,17 @@ public class StokSayimServisiTestleri
         var urun = UrunEkle("Alfa", "869950401001");
         var iyi = PartiEkle(urun, "L1", 10);
         var kotu = PartiEkle(urun, "L2", 5, yil: 2028);
-        var servis = ServisKur();
+        var (servis, saat) = SaatliServisKur();
         var sayim = await servis.SayimBaslatAsync();
         sayim.Say(iyi.Id, 12);
         sayim.Say(kotu.Id, 0);
-        kotu.Dus(3);
+        SatisYap(kotu, 3, saat);
 
         await Assert.ThrowsAsync<YetersizStokHatasi>(() => servis.SayimiUygulaAsync(sayim));
 
         Assert.Equal(10, iyi.Miktar);
         Assert.Equal(2, kotu.Miktar);
-        Assert.Empty(_stok.Hareketler);
+        Assert.All(_stok.Hareketler, h => Assert.Equal(StokHareketTuru.Satis, h.Tur));
         Assert.False(sayim.Uygulandi);
         Assert.Empty(_denetim.Kayitlar);
     }
@@ -264,5 +264,97 @@ public class StokSayimServisiTestleri
         Assert.Empty(sayim.Satirlar);
         Assert.False(sonuc.FarkVarMi);
         Assert.Empty(_stok.Hareketler);
+    }
+
+    private (StokSayimServisi Servis, AyarlanabilirSaat Saat) SaatliServisKur()
+    {
+        var saat = new AyarlanabilirSaat(Simdi);
+        var oturum = KimlikYardimcisi.OturumAc(Rol.Kalfa);
+        return (new StokSayimServisi(_urunler, _stok, saat, oturum, new OturumYetkiDenetleyicisi(oturum), _denetim), saat);
+    }
+
+    private void SatisYap(StokPartisi parti, int adet, AyarlanabilirSaat saat)
+    {
+        saat.Ilerlet(TimeSpan.FromMinutes(1));
+        parti.Dus(adet);
+        _stok.Hareketler.Add(new StokHareketi(parti.UrunId, parti.Id, StokHareketTuru.Satis, adet, saat.GetUtcNow().UtcDateTime));
+        saat.Ilerlet(TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task Sayimdan_Once_Yapilan_Satis_Sayildigi_Andaki_Miktara_Dahildir_Fark_Cikmaz()
+    {
+        var urun = UrunEkle("Alfa", "869950401001");
+        var parti = PartiEkle(urun, "L1", 10);
+        var (servis, saat) = SaatliServisKur();
+        var sayim = await servis.SayimBaslatAsync();
+
+        SatisYap(parti, 2, saat);
+        sayim.Say(parti.Id, 8);
+        var sonuc = await servis.SayimiUygulaAsync(sayim);
+
+        Assert.Equal(8, parti.Miktar);
+        Assert.DoesNotContain(_stok.Hareketler, h => h.Tur is StokHareketTuru.SayimEksigi or StokHareketTuru.SayimFazlasi);
+        Assert.Equal(0, sonuc.DuzeltilenPartiSayisi);
+        Assert.Equal(8, Assert.Single(sayim.Satirlar).SistemMiktari);
+    }
+
+    [Fact]
+    public async Task Sayimdan_Sonra_Yapilan_Satis_Ayri_Hareket_Olarak_Duser_Ve_Farki_Bozmaz()
+    {
+        var urun = UrunEkle("Alfa", "869950401001");
+        var parti = PartiEkle(urun, "L1", 10);
+        var (servis, saat) = SaatliServisKur();
+        var sayim = await servis.SayimBaslatAsync();
+
+        sayim.Say(parti.Id, 9);
+        SatisYap(parti, 2, saat);
+        var sonuc = await servis.SayimiUygulaAsync(sayim);
+
+        Assert.Equal(7, parti.Miktar);
+        var duzeltme = Assert.Single(_stok.Hareketler, h => h.Tur == StokHareketTuru.SayimEksigi);
+        Assert.Equal(1, duzeltme.Miktar);
+        Assert.Equal(1, sonuc.ToplamEksik);
+        Assert.Equal(10, parti.Miktar + 2 + 1);
+    }
+
+    [Fact]
+    public async Task Sayimdan_Once_Ve_Sonra_Satis_Olunca_Fark_Sayildigi_Andaki_Miktara_Gore_Hesaplanir()
+    {
+        var urun = UrunEkle("Alfa", "869950401001");
+        var parti = PartiEkle(urun, "L1", 10);
+        var (servis, saat) = SaatliServisKur();
+        var sayim = await servis.SayimBaslatAsync();
+
+        SatisYap(parti, 1, saat);
+        sayim.Say(parti.Id, 10);
+        SatisYap(parti, 3, saat);
+        var sonuc = await servis.SayimiUygulaAsync(sayim);
+
+        var satir = Assert.Single(sayim.Satirlar);
+        Assert.Equal(10, satir.BaslangictakiMiktar);
+        Assert.Equal(9, satir.SistemMiktari);
+        Assert.Equal(1, satir.Fark);
+        Assert.Equal(7, parti.Miktar);
+        Assert.Equal(1, sonuc.ToplamFazla);
+        Assert.Single(_stok.Hareketler, h => h.Tur == StokHareketTuru.SayimFazlasi && h.Miktar == 1);
+    }
+
+    [Fact]
+    public async Task Iki_Urun_Farkli_Anlarda_Sayilinca_Her_Biri_Kendi_Sayim_Anina_Gore_Duzeltilir()
+    {
+        var alfa = PartiEkle(UrunEkle("Alfa", "869950401001"), "A1", 10);
+        var beta = PartiEkle(UrunEkle("Beta", "869950401002"), "B1", 10);
+        var (servis, saat) = SaatliServisKur();
+        var sayim = await servis.SayimBaslatAsync();
+
+        sayim.Say(alfa.Id, 10);
+        SatisYap(alfa, 2, saat);
+        SatisYap(beta, 2, saat);
+        sayim.Say(beta.Id, 7);
+        await servis.SayimiUygulaAsync(sayim);
+
+        Assert.Equal(8, alfa.Miktar);
+        Assert.Equal(7, beta.Miktar);
     }
 }
