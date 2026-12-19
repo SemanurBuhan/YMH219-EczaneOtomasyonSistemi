@@ -174,16 +174,29 @@ public sealed class KisitTestleri : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("ayşe")]
-    [InlineData("ısmail")]
-    public async Task Turkce_Harfli_Kullanici_Adi_Yol_Gosteren_Mesajla_Reddedilir(string ad)
+    [InlineData("Ayşe.Çağlar", "ayse.caglar")]
+    [InlineData("ısmail.öztürk", "ismail.ozturk")]
+    public async Task Turkce_Harfli_Kullanici_Adi_Sadelestirilerek_Kaydedilir_Ad_Soyad_Degismez(string ad, string kaydedilen)
+    {
+        await using var eczaneBilgisayari = await EczaciGirmisBilgisayarAsync();
+
+        var sonuc = await eczaneBilgisayari.CalistirAsync<IKullaniciYonetimServisi, KullaniciIslemSonucu>(s => s.EkleAsync(new YeniKullaniciBilgisi("Ayşe Çağlar Öztürk", ad, Rol.Kalfa, Parola, Parola)));
+
+        Assert.True(sonuc.Basarili);
+        Assert.Equal(["Ayşe Çağlar Öztürk"], await _vt.SatirlarAsync($"SELECT ad_soyad FROM kimlik.kullanicilar WHERE kullanici_adi = '{kaydedilen}'"));
+    }
+
+    [Theory]
+    [InlineData("ayşe yılmaz")]
+    [InlineData("ayse😀")]
+    public async Task Bosluk_Ya_Da_Emoji_Iceren_Kullanici_Adi_Yol_Gosteren_Mesajla_Reddedilir(string ad)
     {
         await using var eczaneBilgisayari = await EczaciGirmisBilgisayarAsync();
 
         var sonuc = await eczaneBilgisayari.CalistirAsync<IKullaniciYonetimServisi, KullaniciIslemSonucu>(s => s.EkleAsync(new YeniKullaniciBilgisi("Deneme Kişi", ad, Rol.Kalfa, Parola, Parola)));
 
         Assert.False(sonuc.Basarili);
-        Assert.Contains("a-z", string.Join(" ", sonuc.Hatalar.Hatalar.Select(h => h.Mesaj)));
+        Assert.Contains("Örnek", string.Join(" ", sonuc.Hatalar.Hatalar.Select(h => h.Mesaj)));
     }
 
     [Theory]

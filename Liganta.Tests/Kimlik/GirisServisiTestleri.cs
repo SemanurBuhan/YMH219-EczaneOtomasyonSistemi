@@ -55,6 +55,21 @@ public class GirisServisiTestleri
         Assert.True(sonuc.Basarili);
     }
 
+    [Theory]
+    [InlineData("ışıl.caglar")]
+    [InlineData("isil.çağlar")]
+    [InlineData("IŞIL.ÇAĞLAR")]
+    [InlineData("İSİL.CAGLAR")]
+    [InlineData("Isil.Caglar")]
+    public async Task Giriste_Turkce_Harfler_Sadelestirilir_I_Ile_I_Ayni_Sayilir(string yazilan)
+    {
+        KullaniciEkle("isil.caglar");
+
+        var sonuc = await _servis.GirisYapAsync(yazilan, KimlikYardimcisi.DenemeParolasi);
+
+        Assert.True(sonuc.Basarili);
+    }
+
     [Fact]
     public async Task F21_Yanlis_Parola_Olmayan_Kullanici_Ve_Pasif_Kullanici_Kendi_Mesajlarini_Alir()
     {

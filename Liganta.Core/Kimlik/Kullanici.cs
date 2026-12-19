@@ -1,4 +1,5 @@
 using System.Globalization;
+using Liganta.Core.Metin;
 using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Kimlik;
@@ -145,7 +146,7 @@ public class Kullanici
     }
 
     public static string KullaniciAdiNormallestir(string? kullaniciAdi) =>
-        string.IsNullOrWhiteSpace(kullaniciAdi) ? string.Empty : kullaniciAdi.Trim().Replace('İ', 'i').ToLowerInvariant();
+        string.IsNullOrWhiteSpace(kullaniciAdi) ? string.Empty : TurkceArama.Katla(kullaniciAdi.Trim());
 
     public static string? KullaniciAdiHatasi(string? kullaniciAdi)
     {
@@ -162,7 +163,7 @@ public class Kullanici
         {
             if (karakter is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '.'))
             {
-                return "Kullanıcı adında yalnızca Türkçe karakter içermeyen küçük harf (a-z), rakam ve nokta olabilir. Örnek: ayse.yilmaz";
+                return "Kullanıcı adında yalnızca harf, rakam ve nokta olabilir; Türkçe harfler kendiliğinden sadeleşir (ş → s, ı → i). Örnek: ayse.yilmaz";
             }
         }
         if (ad[0] == '.' || ad[^1] == '.' || ad.Contains("..", StringComparison.Ordinal))
