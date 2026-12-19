@@ -1,10 +1,12 @@
 using Liganta.Core.Denetim;
 using Liganta.Core.Eczane;
 using Liganta.Core.Kimlik;
+using Liganta.Core.Satislar;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
 using Liganta.Data.Eslemeler;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Liganta.Data;
 
@@ -12,9 +14,12 @@ public class LigantaDbContext : DbContext
 {
     public const string BaglantiAdi = "Liganta";
 
+    public const string SurumOzelligi = "Surum";
+
     public LigantaDbContext(DbContextOptions<LigantaDbContext> secenekler)
         : base(secenekler)
     {
+        ChangeTracker.DeleteOrphansTiming = CascadeTiming.OnSaveChanges;
     }
 
     public DbSet<Urun> Urunler => Set<Urun>();
@@ -30,6 +35,12 @@ public class LigantaDbContext : DbContext
     public DbSet<DenetimKaydi> DenetimKayitlari => Set<DenetimKaydi>();
 
     public DbSet<EczaneBilgisi> EczaneBilgileri => Set<EczaneBilgisi>();
+
+    public DbSet<Satis> Satislar => Set<Satis>();
+
+    public DbSet<SatisKalemi> SatisKalemleri => Set<SatisKalemi>();
+
+    public DbSet<Odeme> Odemeler => Set<Odeme>();
 
     public static string TurkceKatla(string metin) => throw new NotSupportedException("TurkceKatla yalnızca veritabanı sorgusunda kullanılır.");
 
@@ -49,12 +60,53 @@ public class LigantaDbContext : DbContext
             model.Entity<Kullanici>().Property(k => k.Surum).IsRowVersion();
             model.Entity<Urun>().Property(u => u.Surum).IsRowVersion();
             model.Entity<StokPartisi>().Property(p => p.Surum).IsRowVersion();
+            model.Entity<Satis>().Property<uint>(SurumOzelligi).IsRowVersion();
         }
         else
         {
             model.Entity<Kullanici>().Ignore(k => k.Surum);
             model.Entity<Urun>().Ignore(u => u.Surum);
             model.Entity<StokPartisi>().Ignore(p => p.Surum);
+        }
+    }
+
+    public override int SaveChanges(bool tumunuKabulEt)
+    {
+        SepettenCikarilanlariAyikla();
+        return base.SaveChanges(tumunuKabulEt);
+    }
+
+    public override Task<int> SaveChangesAsync(bool tumunuKabulEt, CancellationToken iptal = default)
+    {
+        SepettenCikarilanlariAyikla();
+        return base.SaveChangesAsync(tumunuKabulEt, iptal);
+    }
+
+    private void SepettenCikarilanlariAyikla()
+    {
+        var satislar = ChangeTracker.Entries<Satis>()
+            .Where(e => e.State != EntityState.Deleted)
+            .Select(e => e.Entity)
+            .ToList();
+        foreach (var satis in satislar)
+        {
+            CikarilanlariAyikla(satis.Id, satis.Kalemler, nameof(SatisKalemi.SatisId));
+            CikarilanlariAyikla(satis.Id, satis.Odemeler, nameof(Odeme.SatisId));
+        }
+    }
+
+    private void CikarilanlariAyikla<T>(Guid satisId, IReadOnlyList<T> mevcutlar, string satisIdOzelligi)
+        where T : class
+    {
+        var kalanlar = mevcutlar.ToHashSet(ReferenceEqualityComparer.Instance);
+        var cikarilanlar = ChangeTracker.Entries<T>()
+            .Where(e => e.State != EntityState.Deleted
+                && e.Property<Guid>(satisIdOzelligi).OriginalValue == satisId
+                && !kalanlar.Contains(e.Entity))
+            .ToList();
+        foreach (var giris in cikarilanlar)
+        {
+            giris.State = giris.State == EntityState.Added ? EntityState.Detached : EntityState.Deleted;
         }
     }
 

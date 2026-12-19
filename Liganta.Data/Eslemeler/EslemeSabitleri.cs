@@ -8,6 +8,8 @@ internal static class EslemeSabitleri
 
     public const string KimlikSemasi = "kimlik";
 
+    public const string SatisSemasi = "satis";
+
     public const int BarkodUzunlugu = 14;
 
     public const int EnumUzunlugu = 30;
