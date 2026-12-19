@@ -4,6 +4,8 @@ public sealed record AskidakiKutuSonucu(int HareketsizSatistanBirakilan, int Sah
 {
     public static AskidakiKutuSonucu Bos { get; } = new(0, 0, []);
 
+    public IReadOnlyList<string> AtlananSatisNolari { get; init; } = [];
+
     public int Toplam => HareketsizSatistanBirakilan + SahipsizBirakilan;
 
     public bool KutuBirakildiMi => Toplam > 0;
