@@ -6,4 +6,9 @@ public sealed class SatisHatasi : Exception
         : base(mesaj)
     {
     }
+
+    public SatisHatasi(string mesaj, Exception icHata)
+        : base(mesaj, icHata)
+    {
+    }
 }

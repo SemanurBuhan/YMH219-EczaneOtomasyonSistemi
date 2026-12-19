@@ -1,6 +1,7 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.DisSistemler;
+using Liganta.Core.Kalicilik;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok.Hatalar;
@@ -12,6 +13,8 @@ namespace Liganta.Core.Satislar;
 
 public sealed class SatisServisi : ISatisServisi
 {
+    public const int SatisNoDenemeSayisi = 5;
+
     private readonly ISatisRepository _satislar;
     private readonly IUrunRepository _urunler;
     private readonly IStokRepository _stok;
@@ -69,12 +72,27 @@ public sealed class SatisServisi : ISatisServisi
         var kullaniciId = _oturum.KullaniciId ?? throw new YetkisizIslemHatasi(Yetki.Satis, false);
         var simdi = Simdi;
         var gun = TurkiyeSaati.Gun(simdi);
-        var sira = await _satislar.GunlukSatisSayisiAsync(gun, iptal) + 1;
-        var satis = new Satis($"S{gun:yyMMdd}-{sira:0000}", simdi, kullaniciId, hastaId);
-        await _satislar.EkleAsync(satis, iptal);
-        await _satislar.KaydetAsync(iptal);
-        return satis;
+        for (var deneme = 1; ; deneme++)
+        {
+            var sira = await _satislar.GunlukSatisSayisiAsync(gun, iptal) + 1;
+            var satis = new Satis(SatisNumarasi(gun, sira), simdi, kullaniciId, hastaId);
+            await _satislar.EkleAsync(satis, iptal);
+            try
+            {
+                await _satislar.KaydetAsync(iptal);
+                return satis;
+            }
+            catch (BenzersizlikHatasi) when (deneme < SatisNoDenemeSayisi)
+            {
+            }
+            catch (BenzersizlikHatasi hata)
+            {
+                throw new SatisHatasi("Satış numarası şu an alınamadı; başka kasalar da aynı anda satış başlatıyor. Birkaç saniye sonra yeniden deneyin.", hata);
+            }
+        }
     }
+
+    public static string SatisNumarasi(DateOnly gun, int sira) => $"S{gun:yyMMdd}-{sira:0000}";
 
     public async Task<Satis> GetirAsync(Guid satisId, CancellationToken iptal = default)
     {
