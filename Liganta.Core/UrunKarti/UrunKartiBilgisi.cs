@@ -30,6 +30,8 @@ public sealed class UrunKartiBilgisi
 
     public uint? Surum { get; set; }
 
+    public bool FiyatUyarisiOnaylandi { get; set; }
+
     public bool IlacMi => Tur == UrunKartiTuru.Ilac;
 
     public static UrunKartiTuru TurBul(Urun urun)

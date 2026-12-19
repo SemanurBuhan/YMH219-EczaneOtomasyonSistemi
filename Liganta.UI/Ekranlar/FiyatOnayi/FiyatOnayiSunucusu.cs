@@ -139,6 +139,26 @@ public sealed class FiyatOnayiSunucusu
 
     public void SecimDegisti() => SecimiGuncelle();
 
+    public const int UyaridaGosterilenEnFazlaUrun = 5;
+
+    private bool UyarilariOnaylat(IReadOnlyList<FiyatDegisikligi> secilenler)
+    {
+        var uyarilar = secilenler.Select(d => d.Uyari).OfType<string>().ToList();
+        if (uyarilar.Count == 0)
+        {
+            return true;
+        }
+        var satirlar = uyarilar.Take(UyaridaGosterilenEnFazlaUrun).Select(u => "• " + u).ToList();
+        if (uyarilar.Count > UyaridaGosterilenEnFazlaUrun)
+        {
+            satirlar.Add($"• ve {uyarilar.Count - UyaridaGosterilenEnFazlaUrun} ürün daha.");
+        }
+        var nl = Environment.NewLine;
+        return _gorunum.OnayIste(
+            $"{uyarilar.Count} ürünün fiyatı uygulamadan önce kontrol edilmeli:{nl}{string.Join(nl, satirlar)}{nl}{nl}Fiyatlar doğruysa Fiyatları uygula'ya basın; yanlışsa Vazgeç ile dönüp o ürünlerin kutusunu kaldırın.",
+            "Fiyatları uygula");
+    }
+
     public async Task OnaylaAsync(CancellationToken iptal = default)
     {
         if (_mesgul)
@@ -149,6 +169,11 @@ public sealed class FiyatOnayiSunucusu
         if (secilenler.Count == 0)
         {
             _gorunum.MesajGoster("Onaylanacak ürün seçilmedi. Listeden en az bir ürünün kutusunu işaretleyin.", DurumRengi.Uyari);
+            return;
+        }
+        if (!UyarilariOnaylat(secilenler))
+        {
+            _gorunum.MesajGoster("Fiyatlar uygulanmadı. Uyarı çıkan ürünleri kontrol edin; yanlışsa kutusunu kaldırıp yeniden onaylayın.", DurumRengi.Uyari);
             return;
         }
 

@@ -123,6 +123,8 @@ public partial class FiyatOnayiEkrani : UserControl, IFiyatOnayiGorunumu, IEkran
         TumunuSecDugmesiniAyarla();
     }
 
+    public bool OnayIste(string metin, string onayMetni) => Ortak.OnayPenceresi.Sor(FindForm(), metin, onayMetni);
+
     public void MesajGoster(string mesaj, DurumRengi renk)
     {
         if (IsDisposed)

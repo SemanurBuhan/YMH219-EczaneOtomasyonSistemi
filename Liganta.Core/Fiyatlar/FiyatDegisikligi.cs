@@ -9,4 +9,8 @@ public sealed record FiyatDegisikligi(Guid UrunId, string UrunAdi, Barkod Barkod
     public decimal? YuzdeDegisim => EskiFiyat == 0 ? null : Math.Round(Fark / EskiFiyat * 100, 2, MidpointRounding.AwayFromZero);
 
     public bool ArtisMi => Fark > 0;
+
+    public string? Uyari => FiyatUyariEsikleri.UyariMesaji(UrunAdi, EskiFiyat, YeniFiyat);
+
+    public bool UyariVar => Uyari is not null;
 }

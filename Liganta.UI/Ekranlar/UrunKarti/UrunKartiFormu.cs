@@ -189,6 +189,8 @@ public partial class UrunKartiFormu : XtraForm, IUrunKartiGorunumu
         DialogResult = DialogResult.OK;
     }
 
+    public bool OnayIste(string metin, string onayMetni) => Ortak.OnayPenceresi.Sor(this, metin, onayMetni);
+
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);

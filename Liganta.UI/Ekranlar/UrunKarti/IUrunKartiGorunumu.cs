@@ -20,4 +20,6 @@ public interface IUrunKartiGorunumu
     void KdvOner(int kdvOrani);
 
     void Kapat(Guid urunId);
+
+    bool OnayIste(string metin, string onayMetni);
 }

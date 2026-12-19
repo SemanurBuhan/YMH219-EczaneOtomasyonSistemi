@@ -10,6 +10,8 @@ public sealed class UrunKartiSunucusu
 
     public const int IlacDisiKdvOrani = 20;
 
+    public const string FiyatOnayDugmesi = "Fiyatı kaydet";
+
     public const string BeklenmeyenHataMesaji = "Ürün kaydedilemedi. Veritabanı bağlantısını kontrol edip Kaydet'e yeniden basın; sorun sürerse eczacıya haber verin.";
 
     private readonly IUrunKartiGorunumu _gorunum;
@@ -40,6 +42,21 @@ public sealed class UrunKartiSunucusu
     }
 
     public bool YeniUrunMu => _urunId is null;
+
+    private async Task<UrunKartiKayitSonucu> GonderAsync(UrunKartiBilgisi bilgi, CancellationToken iptal)
+    {
+        await _veriKilidi.WaitAsync(iptal);
+        try
+        {
+            return _urunId is { } id
+                ? await _servis.GuncelleAsync(id, bilgi, iptal)
+                : await _servis.YeniUrunEkleAsync(bilgi, iptal);
+        }
+        finally
+        {
+            _veriKilidi.Release();
+        }
+    }
 
     public async Task YukleAsync(CancellationToken iptal = default)
     {
@@ -114,17 +131,15 @@ public sealed class UrunKartiSunucusu
         {
             var bilgi = _gorunum.BilgiOku();
             bilgi.Surum = _acilanSurum;
-            await _veriKilidi.WaitAsync(iptal);
-            UrunKartiKayitSonucu sonuc;
-            try
+            var sonuc = await GonderAsync(bilgi, iptal);
+            if (sonuc.FiyatUyarisi is { } uyari)
             {
-                sonuc = _urunId is { } id
-                    ? await _servis.GuncelleAsync(id, bilgi, iptal)
-                    : await _servis.YeniUrunEkleAsync(bilgi, iptal);
-            }
-            finally
-            {
-                _veriKilidi.Release();
+                if (!_gorunum.OnayIste($"Fiyatı kaydetmeden önce kontrol edin. {uyari}{Environment.NewLine}{Environment.NewLine}{UrunKartiKayitSonucu.FiyatOnayMetni}", FiyatOnayDugmesi))
+                {
+                    return;
+                }
+                bilgi.FiyatUyarisiOnaylandi = true;
+                sonuc = await GonderAsync(bilgi, iptal);
             }
 
             if (sonuc.Basarili)

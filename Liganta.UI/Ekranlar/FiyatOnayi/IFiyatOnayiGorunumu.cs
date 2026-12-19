@@ -22,4 +22,6 @@ public interface IFiyatOnayiGorunumu
     void MesajGoster(string mesaj, DurumRengi renk);
 
     void EylemleriAyarla(bool mesgul, bool onaylanabilir);
+
+    bool OnayIste(string metin, string onayMetni);
 }

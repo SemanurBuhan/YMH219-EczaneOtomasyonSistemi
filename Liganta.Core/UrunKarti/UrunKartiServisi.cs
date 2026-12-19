@@ -1,6 +1,7 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Dogrulama;
+using Liganta.Core.Fiyatlar;
 using Liganta.Core.Isler;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Urunler;
@@ -72,6 +73,10 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
         {
             return UrunKartiKayitSonucu.Kaydedilmedi(sonuc);
         }
+        if (FiyatUyarisi(bilgi, null) is { } yeniUrunUyarisi)
+        {
+            return UrunKartiKayitSonucu.FiyatOnayiBekliyor(yeniUrunUyarisi);
+        }
 
         Urun urun;
         try
@@ -105,6 +110,10 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
         if (!sonuc.GecerliMi || urun is null)
         {
             return UrunKartiKayitSonucu.Kaydedilmedi(sonuc);
+        }
+        if (FiyatUyarisi(bilgi, urun.SatisFiyati) is { } uyari)
+        {
+            return UrunKartiKayitSonucu.FiyatOnayiBekliyor(uyari);
         }
 
         var eskiFiyat = urun.SatisFiyati;
@@ -161,6 +170,9 @@ public sealed class UrunKartiServisi : IUrunKartiServisi
 
         return (sonuc, mevcut);
     }
+
+    private static string? FiyatUyarisi(UrunKartiBilgisi bilgi, decimal? eskiFiyat) =>
+        bilgi.FiyatUyarisiOnaylandi ? null : FiyatUyariEsikleri.UyariMesaji(bilgi.Ad?.Trim() ?? "Ürün", eskiFiyat, bilgi.SatisFiyati);
 
     private static Urun UrunOlustur(UrunKartiBilgisi bilgi)
     {
