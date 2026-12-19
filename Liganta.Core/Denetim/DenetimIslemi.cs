@@ -24,5 +24,7 @@ public enum DenetimIslemi
     SatisTamamlandi = 19,
     SatisIptalEdildi = 20,
     PasifHesapIslemDenedi = 21,
-    AskidakiKutularBirakildi = 22
+    AskidakiKutularBirakildi = 22,
+    KasaAcildi = 23,
+    KasaHareketiEklendi = 24
 }

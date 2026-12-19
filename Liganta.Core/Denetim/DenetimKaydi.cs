@@ -85,6 +85,8 @@ public class DenetimKaydi
         DenetimIslemi.SatisIptalEdildi => "Satış iptal edildi",
         DenetimIslemi.PasifHesapIslemDenedi => "Pasif hesapla işlem denendi, oturum kapatıldı",
         DenetimIslemi.AskidakiKutularBirakildi => "Askıda kalan kutular stoğa döndü",
+        DenetimIslemi.KasaAcildi => "Kasa açıldı",
+        DenetimIslemi.KasaHareketiEklendi => "Kasaya hareket yazıldı",
         _ => islem.ToString()
     };
 

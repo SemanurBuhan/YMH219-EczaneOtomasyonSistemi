@@ -26,6 +26,7 @@ public sealed class SatisServisi : ISatisServisi
     private readonly IOturum _oturum;
     private readonly TimeProvider _saat;
     private readonly IDenetimKaydedici _denetim;
+    private readonly IReadOnlyList<ISatisOlayDinleyicisi> _dinleyiciler;
 
     public SatisServisi(
         ISatisRepository satislar,
@@ -38,7 +39,8 @@ public sealed class SatisServisi : ISatisServisi
         IYetkiDenetleyici yetki,
         IOturum oturum,
         TimeProvider saat,
-        IDenetimKaydedici denetim)
+        IDenetimKaydedici denetim,
+        IEnumerable<ISatisOlayDinleyicisi>? dinleyiciler = null)
     {
         ArgumentNullException.ThrowIfNull(satislar);
         ArgumentNullException.ThrowIfNull(urunler);
@@ -62,6 +64,7 @@ public sealed class SatisServisi : ISatisServisi
         _oturum = oturum;
         _saat = saat;
         _denetim = denetim;
+        _dinleyiciler = dinleyiciler?.ToList() ?? [];
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
@@ -296,6 +299,22 @@ public sealed class SatisServisi : ISatisServisi
         await _stok.KaydetAsync(iptal);
         await _satislar.KaydetAsync(iptal);
         await _denetim.KaydetAsync(DenetimIslemi.SatisTamamlandi, $"{satis.SatisNo} tamamlandı: {Para.Metin(satis.Toplam)}, {satis.Kalemler.Count} satır.", iptal);
+        await DinleyicilereBildirAsync(satis);
+    }
+
+    private async Task DinleyicilereBildirAsync(Satis satis)
+    {
+        foreach (var dinleyici in _dinleyiciler)
+        {
+            try
+            {
+                await dinleyici.SatisTamamlandiAsync(satis, CancellationToken.None);
+            }
+            catch (Exception hata) when (hata is not OperationCanceledException)
+            {
+                throw new SatisHatasi($"{satis.SatisNo} numaralı satış tamamlandı ve stoktan düşüldü, ancak ödeme kasaya yazılamadı: {hata.Message} Kasa ekranından kontrol edin.", hata);
+            }
+        }
     }
 
     private async Task StokYeterliligiDenetleAsync(Satis satis, CancellationToken iptal)
