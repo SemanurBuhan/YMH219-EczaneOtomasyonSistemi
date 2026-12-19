@@ -6,6 +6,7 @@ using Liganta.Core.Kimlik;
 using Liganta.UI.Ekranlar.Ayarlar;
 using Liganta.UI.Ekranlar.AnaSayfa;
 using Liganta.UI.Ekranlar.FiyatOnayi;
+using Liganta.UI.Ekranlar.Kasa;
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Ekranlar.PerakendeSatis;
 using Liganta.UI.Ekranlar.Raporlar;
@@ -25,6 +26,7 @@ public static class EkranKatalogu
     [
         new EkranKaydi(EkranGrubu.GunIci, "Ana sayfa", Keys.None, MenuSimgeleri.AnaSayfa, AnaSayfaOlustur),
         new EkranKaydi(EkranGrubu.GunIci, "Perakende satış", Keys.F5, MenuSimgeleri.SatisCantasi, h => SatisOlustur(h), Yetki.Satis),
+        new EkranKaydi(EkranGrubu.GunIci, "Kasa", Keys.None, MenuSimgeleri.Kasa, KasaOlustur),
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi),
@@ -61,6 +63,14 @@ public static class EkranKatalogu
             acilacakSatis);
         return ekran;
     }
+
+    private static Control KasaOlustur(IServiceProvider hizmetler) =>
+        new KasaEkrani(
+            hizmetler.GetRequiredService<TemaYoneticisi>(),
+            hizmetler.GetRequiredService<IKasaServisi>(),
+            hizmetler.GetRequiredService<IYetkiDenetleyici>(),
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit,
+            hizmetler.GetRequiredService<IsTakipcisi>());
 
     private static Control AnaSayfaOlustur(IServiceProvider hizmetler)
     {
