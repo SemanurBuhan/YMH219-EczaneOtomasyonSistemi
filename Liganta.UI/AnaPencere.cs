@@ -32,6 +32,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
     private bool _geciyor;
     private bool _kapaniyor;
     private bool _kapanabilir;
+    private bool _yarimSatisSoruldu;
 
     private sealed record EtkinEkran(IsKapsami Kapsam, Control Kontrol);
 
@@ -164,6 +165,10 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
     private void OturumuKapatTiklandi(object? gonderen, EventArgs e) =>
         _pencereIsleri.Baslat(async iptal =>
         {
+            if (!await YarimSatisaIzinVerirMiAsync("Oturumu kapatıyorsunuz.", iptal))
+            {
+                return;
+            }
             if (_hizmetler is not null)
             {
                 await using var kapsam = _hizmetler.CreateAsyncScope();
@@ -195,6 +200,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             return;
         }
         _pasifOturumKapaniyor = true;
+        _yarimSatisSoruldu = true;
         _pencereIsleri.Baslat(async iptal =>
         {
             if (_hizmetler is not null)
@@ -422,8 +428,55 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         _ = KapanAsync();
     }
 
+    private async Task<bool> YarimSatisaIzinVerirMiAsync(string baslangic, CancellationToken iptal)
+    {
+        if (_hizmetler is null || _yarimSatisSoruldu)
+        {
+            return true;
+        }
+        var kapsamlar = _hizmetler.GetRequiredService<IServiceScopeFactory>();
+        var liste = await YarimSatisUyarisi.GetirAsync(kapsamlar, iptal);
+        if (liste.Count == 0)
+        {
+            _yarimSatisSoruldu = true;
+            return true;
+        }
+        switch (YarimSatisUyarisi.Sor(this, liste, baslangic))
+        {
+            case YarimSatisKarari.SatisaDon:
+                var satisKaydi = _ekranlar.FirstOrDefault(e => e.Baslik == "Perakende satış" && YetkisiVarMi(e));
+                if (satisKaydi is not null)
+                {
+                    var satisId = liste.OrderByDescending(s => s.SonIslemZamani).First().SatisId;
+                    IcerigiGoster(satisKaydi, hizmetler => EkranKatalogu.SatisOlustur(hizmetler, satisId));
+                }
+                return false;
+            case YarimSatisKarari.IptalEt:
+                await using (var kapsam = _hizmetler.CreateAsyncScope())
+                {
+                    var sonuc = await YarimSatisUyarisi.IptalEtAsync(kapsam.ServiceProvider, liste, iptal);
+                    XtraMessageBox.Show(this, sonuc.Mesaj(), "Yarım kalan satış", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                break;
+        }
+        _yarimSatisSoruldu = true;
+        return true;
+    }
+
     private async Task KapanAsync()
     {
+        try
+        {
+            if (!await YarimSatisaIzinVerirMiAsync("Programı kapatıyorsunuz.", CancellationToken.None))
+            {
+                _kapaniyor = false;
+                return;
+            }
+        }
+        catch (Exception hata)
+        {
+            HataYoneticisi.Gunluge("Yarım satış denetimi", hata);
+        }
         try
         {
             await _pencereIsleri.KapatAsync();

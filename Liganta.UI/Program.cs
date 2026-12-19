@@ -4,6 +4,7 @@ using System.Globalization;
 using Liganta.UI.Ekranlar.Giris;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Liganta.UI;
 
@@ -32,6 +33,12 @@ static class Program
 
         using (kok)
         {
+            using var temizleyici = new AskidakiKutuTemizleyici(
+                kok.Hizmetler.GetRequiredService<IServiceScopeFactory>(),
+                TimeProvider.System,
+                HataYoneticisi.Gunluge);
+            temizleyici.BirKezCalistirAsync().GetAwaiter().GetResult();
+            temizleyici.Baslat();
             bool yenidenGiris;
             string? girisMesaji = null;
             do
