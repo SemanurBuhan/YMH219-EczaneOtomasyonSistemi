@@ -31,6 +31,39 @@ public sealed class KarekodUcDurumTestleri
         Assert.Equal(new DateOnly(yil, ay, gun), bilgi.SonKullanmaTarihi);
     }
 
+    [Theory]
+    [InlineData(2026, "770101", 1977)]
+    [InlineData(2026, "760101", 2076)]
+    [InlineData(2049, "990101", 2099)]
+    [InlineData(2049, "000101", 2000)]
+    [InlineData(2050, "990101", 2099)]
+    [InlineData(2050, "000101", 2100)]
+    [InlineData(2051, "010101", 2101)]
+    [InlineData(2051, "020101", 2002)]
+    [InlineData(2099, "490101", 2149)]
+    [InlineData(2099, "500101", 2050)]
+    [InlineData(2000, "500101", 2050)]
+    [InlineData(2000, "510101", 1951)]
+    public void GS1_Penceresi_49_Yil_Gecmisten_50_Yil_Gelecege_Kadardir(int buYil, string skt, int beklenenYil)
+    {
+        var cozucu = new KarekodCozucu(new SabitSaat(new DateTime(buYil, 6, 1, 9, 0, 0, DateTimeKind.Utc)));
+
+        var yil = cozucu.Coz(Karekod(skt)).SonKullanmaTarihi.Year;
+
+        Assert.Equal(beklenenYil, yil);
+        Assert.InRange(yil - buYil, -49, 50);
+    }
+
+    [Theory]
+    [InlineData(20, 30, 1977)]
+    [InlineData(21, 30, 2077)]
+    public void Yuzyil_Penceresi_Turkiye_Saatiyle_Yilbasinda_Kayar(int saat, int dakika, int beklenenYil)
+    {
+        var cozucu = new KarekodCozucu(new SabitSaat(new DateTime(2026, 12, 31, saat, dakika, 0, DateTimeKind.Utc)));
+
+        Assert.Equal(beklenenYil, cozucu.Coz(Karekod("770101")).SonKullanmaTarihi.Year);
+    }
+
     [Fact]
     public void TryCoz_De_Ayni_Yuzyil_Kuralini_Uygular()
     {
