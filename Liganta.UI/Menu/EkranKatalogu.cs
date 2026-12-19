@@ -7,6 +7,7 @@ using Liganta.UI.Ekranlar.Ayarlar;
 using Liganta.UI.Ekranlar.AnaSayfa;
 using Liganta.UI.Ekranlar.FiyatOnayi;
 using Liganta.UI.Ekranlar.MalKabul;
+using Liganta.UI.Ekranlar.PerakendeSatis;
 using Liganta.UI.Ekranlar.Raporlar;
 using Liganta.UI.Ekranlar.Sayim;
 using Liganta.UI.Ekranlar.SiparisVeAlim;
@@ -23,6 +24,7 @@ public static class EkranKatalogu
     public static IReadOnlyList<EkranKaydi> Ekranlar { get; } =
     [
         new EkranKaydi(EkranGrubu.GunIci, "Ana sayfa", Keys.None, MenuSimgeleri.AnaSayfa, AnaSayfaOlustur),
+        new EkranKaydi(EkranGrubu.GunIci, "Perakende satış", Keys.F5, MenuSimgeleri.SatisCantasi, h => SatisOlustur(h), Yetki.Satis),
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi),
@@ -45,6 +47,18 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<FiyatListesiOkuyucu>(),
             hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit),
             hizmetler.GetRequiredService<IsTakipcisi>());
+        return ekran;
+    }
+
+    public static Control SatisOlustur(IServiceProvider hizmetler, Guid? acilacakSatis = null)
+    {
+        var ekran = new SatisEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        ekran.SunucuBagla(new SatisSunucusu(
+            ekran,
+            hizmetler.GetRequiredService<IServiceScopeFactory>(),
+            hizmetler.GetRequiredService<IKarekodCozucu>(),
+            hizmetler.GetRequiredService<IsTakipcisi>()),
+            acilacakSatis);
         return ekran;
     }
 

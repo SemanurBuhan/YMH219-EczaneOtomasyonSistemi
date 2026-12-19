@@ -7,6 +7,7 @@ using Liganta.Core.Fiyatlar;
 using Liganta.Core.Isler;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
+using Liganta.Core.Satislar;
 using Liganta.Core.Sayim;
 using Liganta.Core.Stok;
 using Liganta.Core.UrunKarti;
@@ -71,6 +72,10 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IStokRepository, StokRepository>();
         hizmetler.AddScoped<IKarekodKutuRepository, KarekodKutuRepository>();
         hizmetler.AddScoped<IStokServisi, StokServisi>();
+        hizmetler.AddScoped<ISatisRepository, SatisRepository>();
+        hizmetler.AddScoped<IAskidakiKutuRepository, AskidakiKutuRepository>();
+        hizmetler.AddScoped<ISatisServisi, SatisServisi>();
+        hizmetler.AddScoped<IYarimSatisServisi, YarimSatisServisi>();
         hizmetler.AddScoped<IFiyatListesiServisi, FiyatListesiServisi>();
         hizmetler.AddScoped<IAnaSayfaOzetServisi, AnaSayfaOzetServisi>();
         hizmetler.AddScoped<IEczaneBilgisiRepository, EczaneBilgisiRepository>();
