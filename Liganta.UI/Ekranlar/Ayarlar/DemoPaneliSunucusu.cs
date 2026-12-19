@@ -1,5 +1,7 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.DisSistemler;
+using Liganta.Core.Gunluk;
+using Liganta.UI.Uygulama;
 
 namespace Liganta.UI.Ekranlar.Ayarlar;
 
@@ -69,10 +71,11 @@ public sealed class DemoPaneliSunucusu
         {
             return;
         }
-        catch (Exception)
+        catch (Exception hata)
         {
+            HataYoneticisi.Gunluge("Demo verisini sıfırla", hata);
             _gorunum.MesgulGoster(false);
-            _gorunum.BildirimGoster("Demo verisi sıfırlanamadı. Veritabanının açık olduğunu kontrol edip tekrar deneyin.", true);
+            _gorunum.BildirimGoster("Demo verisi sıfırlanamadı. " + KullaniciHataMesaji.Olustur(hata, HataYoneticisi.GunlukKlasoru), true);
             return;
         }
         _gorunum.GirisEkraninaDon();

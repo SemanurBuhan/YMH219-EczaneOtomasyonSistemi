@@ -168,10 +168,18 @@ public sealed class HataGunluguTestleri : IDisposable
     [Theory]
     [InlineData(null)]
     [InlineData("57P03")]
-    [InlineData("23505")]
     public void Baglanti_Kurulamazsa_Ya_Da_Baska_Veritabani_Hatasinda_Veritabani_Mesaji_Verilir(string? kod)
     {
         Assert.Equal(KullaniciHataMesaji.VeritabaniMesaji, KullaniciHataMesaji.Olustur(new SahteVeritabaniHatasi(kod)));
+    }
+
+    [Fact]
+    public void E20_Veritabani_Kaydi_Reddederse_Baglanti_Sorunu_Denmez()
+    {
+        var mesaj = KullaniciHataMesaji.Olustur(new SahteVeritabaniHatasi("23503"));
+
+        Assert.Contains("23503", mesaj);
+        Assert.DoesNotContain("ulaşamadı", mesaj);
     }
 
     private sealed class SahteVeritabaniHatasi : DbException

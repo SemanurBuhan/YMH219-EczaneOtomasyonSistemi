@@ -12,6 +12,10 @@ public static class KullaniciHataMesaji
         "1. Docker Desktop'ta liganta-postgres konteynerinin çalıştığını kontrol edin.\n" +
         "2. Bağlantı dönünce aynı ekranı yeniden açıp işlemi tekrar deneyin.";
 
+    public const string VeritabaniReddettiMesaji =
+        "Veritabanı bağlantısı çalışıyor ama işlemi kabul etmedi (hata kodu {0}); kayıtlar arasındaki bir bağ bozulacağı için olabilir.\n\n" +
+        "Ekranı yeniden açıp tekrar deneyin. Sorun sürerse günlük dosyasındaki ayrıntıyı eczacıya iletin.";
+
     public const string BaglantiMesaji =
         "Veritabanı bağlantısı işlem sırasında koptu, son işlem kaydedilmemiş olabilir.\n\n" +
         "Ekranı menüden yeniden açıp işlemi tekrar deneyin. Sorun sürerse liganta-postgres konteynerini kontrol edin.";
@@ -42,6 +46,10 @@ public static class KullaniciHataMesaji
             {
                 return EsZamanlilikMesaji;
             }
+        }
+        if (Zincir(hata).OfType<DbException>().FirstOrDefault(ic => ic.SqlState is { } kod && kod.StartsWith("23", StringComparison.Ordinal)) is { } reddeden)
+        {
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, VeritabaniReddettiMesaji, reddeden.SqlState);
         }
         if (Zincir(hata).Any(ic => ic is DbException || ic.GetType().Name is "NpgsqlException" or "PostgresException"))
         {

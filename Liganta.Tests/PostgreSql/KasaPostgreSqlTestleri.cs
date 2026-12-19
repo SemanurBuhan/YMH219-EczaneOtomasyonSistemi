@@ -1,6 +1,9 @@
+using Liganta.Core.Cariler;
+using Liganta.Core.Hastalar;
 using Liganta.Core.Kalicilik;
 using Liganta.Core.Kasalar;
 using Liganta.Core.Kimlik;
+using Liganta.Data.Demo;
 using Liganta.Data.Repolar;
 using Liganta.Tests.Sahteler;
 
@@ -70,5 +73,39 @@ public sealed class KasaPostgreSqlTestleri : IAsyncLifetime
         await eczaciDeposu.GuncelleAsync(gunSonuOturumu);
 
         await Assert.ThrowsAsync<EszamanlilikHatasi>(() => eczaciDeposu.KaydetAsync());
+    }
+
+    [Fact]
+    public async Task E20_Demo_Sifirlama_Satis_Kasa_Ve_Cari_Kaydi_Varken_Calisir()
+    {
+        await _vt.DemoYukleAsync();
+        await using (var baglam = _vt.YeniBaglam())
+        {
+            var kullanici = baglam.Kullanicilar.First();
+            var urun = baglam.Urunler.First();
+            var hasta = new Hasta("Ayşe Yılmaz", TcKimlikNo.Olustur("10000000146"), null, null, DateTime.UtcNow);
+            baglam.Hastalar.Add(hasta);
+            var hesap = CariHesap.HastaIcin(hasta.Id, DateTime.UtcNow);
+            hesap.HareketEkle(CariHareketTuru.VeresiyeSatis, 50m, DateTime.UtcNow, kullanici.Id, "Satış", Guid.NewGuid());
+            baglam.CariHesaplar.Add(hesap);
+            var kasa = new KasaOturumu(100m, kullanici.Id, DateTime.UtcNow);
+            kasa.HareketEkle(KasaHareketTuru.NakitTahsilat, 10m, DateTime.UtcNow, kullanici.Id, "Tahsilat", null, hesap.Id);
+            baglam.KasaOturumlari.Add(kasa);
+            var satis = new Core.Satislar.Satis("S-1", DateTime.UtcNow, kullanici.Id, hasta.Id);
+            satis.KalemEkle(urun.Id, urun.Ad, 1, 10m, 20);
+            baglam.Satislar.Add(satis);
+            await baglam.SaveChangesAsync();
+        }
+
+        await using (var baglam = _vt.YeniBaglam())
+        {
+            await new DemoVeriYukleyici(new Pbkdf2ParolaOzetleyici(Pbkdf2ParolaOzetleyici.EnAzTekrar)).SifirlaAsync(baglam, DateTime.UtcNow, "eczaci");
+        }
+
+        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar"));
+        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.kasa_oturumlari"));
+        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hesaplar"));
+        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hastalar"));
+        Assert.True(await _vt.TekDegerAsync<long>("SELECT count(*) FROM katalog.urunler") > 0);
     }
 }

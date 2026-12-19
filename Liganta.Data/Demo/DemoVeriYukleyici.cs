@@ -170,6 +170,23 @@ public sealed class DemoVeriYukleyici
 
     private static async Task TumVeriyiSilAsync(LigantaDbContext baglam, CancellationToken iptal)
     {
+        if (baglam.Database.IsNpgsql())
+        {
+            var tablolar = baglam.Model.GetEntityTypes()
+                .Select(t => (Ad: t.GetTableName(), Sema: t.GetSchema()))
+                .Where(t => t.Ad is not null)
+                .Select(t => t.Sema is null ? $"\"{t.Ad}\"" : $"\"{t.Sema}\".\"{t.Ad}\"")
+                .Distinct()
+                .ToList();
+            if (tablolar.Count > 0)
+            {
+#pragma warning disable EF1002
+                await baglam.Database.ExecuteSqlRawAsync($"TRUNCATE TABLE {string.Join(", ", tablolar)} RESTART IDENTITY CASCADE", iptal);
+#pragma warning restore EF1002
+            }
+            return;
+        }
+
         await baglam.StokHareketleri.ExecuteDeleteAsync(iptal);
         await baglam.KarekodKutulari.ExecuteDeleteAsync(iptal);
         await baglam.StokPartileri.ExecuteDeleteAsync(iptal);
