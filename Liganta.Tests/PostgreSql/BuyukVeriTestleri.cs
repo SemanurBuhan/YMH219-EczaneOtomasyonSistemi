@@ -13,6 +13,8 @@ public sealed class BuyukVeriTestleri : IAsyncLifetime
 {
     private const int UrunSayisi = 100_000;
     private const int HareketSayisi = 1_000_000;
+    private static readonly TimeSpan HazirlikZamanAsimi = TimeSpan.FromMinutes(15);
+    private const string YuklenenTablolar = "'katalog.urunler'::regclass, 'stok.partiler'::regclass, 'stok.hareketler'::regclass, 'stok.karekod_kutulari'::regclass, 'kimlik.denetim_kayitlari'::regclass";
 
     private readonly PostgreSqlVeritabani _vt;
 
@@ -29,7 +31,28 @@ public sealed class BuyukVeriTestleri : IAsyncLifetime
             return;
         }
         await _vt.TemizleAsync();
-        await _vt.KomutAsync($$"""
+        var indeksler = await _vt.SatirlarAsync($"""
+            SELECT format('%I.%I', n.nspname, c.relname), pg_get_indexdef(c.oid)
+            FROM pg_index x
+            JOIN pg_class c ON c.oid = x.indexrelid
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE x.indrelid IN ({YuklenenTablolar})
+              AND NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conindid = x.indexrelid)
+            ORDER BY 1
+            """);
+        var anahtarlar = await _vt.SatirlarAsync($"""
+            SELECT conrelid::regclass::text, quote_ident(conname), pg_get_constraintdef(oid)
+            FROM pg_constraint
+            WHERE contype = 'f' AND conrelid IN ({YuklenenTablolar})
+            ORDER BY 1, 2
+            """);
+        var kaldir = string.Concat(
+            anahtarlar.Select(s => s.Split('|')).Select(a => $"ALTER TABLE {a[0]} DROP CONSTRAINT {a[1]};\n")
+                .Concat(indeksler.Select(s => $"DROP INDEX {s.Split('|')[0]};\n")));
+        var kur = string.Concat(
+            indeksler.Select(s => $"{s.Split('|', 2)[1]};\n")
+                .Concat(anahtarlar.Select(s => s.Split('|', 3)).Select(a => $"ALTER TABLE {a[0]} ADD CONSTRAINT {a[1]} {a[2]};\n")));
+        await _vt.KomutAsync(kaldir + $$"""
             INSERT INTO katalog.urunler (id, ad, barkod, satis_fiyati, kdv_orani, kritik_stok_seviyesi, aktif, tur, etken_madde, atc_kodu, recete_turu, receteli)
             SELECT gen_random_uuid(),
                    (ARRAY['Parol','İbuprofen','Arveles','Çörekotu','Şurup','Işık','Ğ Test'])[1 + i % 7] || ' ' || i || ' mg',
@@ -55,8 +78,7 @@ public sealed class BuyukVeriTestleri : IAsyncLifetime
             INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem, aciklama)
             SELECT gen_random_uuid(), now() - make_interval(mins => i), NULL, CASE WHEN i % 3 = 0 THEN 'kalfa' ELSE 'eczaci' END, i % 10, 'üretilmiş'
             FROM generate_series(1, 200000) i;
-            ANALYZE;
-            """);
+            """ + kur + "ANALYZE;", HazirlikZamanAsimi);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

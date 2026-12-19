@@ -111,14 +111,20 @@ public sealed class PostgreSqlVeritabani : IAsyncLifetime
 
     public Task KomutAsync(string sql) => KomutCalistirAsync(BaglantiCumlesi, sql);
 
+    public Task KomutAsync(string sql, TimeSpan zamanAsimi) => KomutCalistirAsync(BaglantiCumlesi, sql, zamanAsimi);
+
     private async Task VeritabaniniSilAsync() =>
         await KomutCalistirAsync(YonetimBaglantiCumlesi, $"DROP DATABASE IF EXISTS {TestVeritabaniAdi} WITH (FORCE)");
 
-    private static async Task KomutCalistirAsync(string baglantiCumlesi, string sql)
+    private static async Task KomutCalistirAsync(string baglantiCumlesi, string sql, TimeSpan? zamanAsimi = null)
     {
         await using var baglanti = new NpgsqlConnection(baglantiCumlesi);
         await baglanti.OpenAsync();
         await using var komut = new NpgsqlCommand(sql, baglanti);
+        if (zamanAsimi is { } sure)
+        {
+            komut.CommandTimeout = (int)Math.Ceiling(sure.TotalSeconds);
+        }
         await komut.ExecuteNonQueryAsync();
     }
 
