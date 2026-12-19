@@ -1,5 +1,6 @@
 using Liganta.Core.Denetim;
 using Liganta.Core.Eczane;
+using Liganta.Core.Kasalar;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
 using Liganta.Core.Stok;
@@ -42,6 +43,10 @@ public class LigantaDbContext : DbContext
 
     public DbSet<Odeme> Odemeler => Set<Odeme>();
 
+    public DbSet<KasaOturumu> KasaOturumlari => Set<KasaOturumu>();
+
+    public DbSet<KasaHareketi> KasaHareketleri => Set<KasaHareketi>();
+
     public static string TurkceKatla(string metin) => throw new NotSupportedException("TurkceKatla yalnızca veritabanı sorgusunda kullanılır.");
 
     protected override void OnConfiguring(DbContextOptionsBuilder secenekler)
@@ -61,6 +66,7 @@ public class LigantaDbContext : DbContext
             model.Entity<Urun>().Property(u => u.Surum).IsRowVersion();
             model.Entity<StokPartisi>().Property(p => p.Surum).IsRowVersion();
             model.Entity<Satis>().Property<uint>(SurumOzelligi).IsRowVersion();
+            model.Entity<KasaOturumu>().Property<uint>(SurumOzelligi).IsRowVersion();
         }
         else
         {
@@ -73,12 +79,14 @@ public class LigantaDbContext : DbContext
     public override int SaveChanges(bool tumunuKabulEt)
     {
         SepettenCikarilanlariAyikla();
+        HareketAlanKasalariSurumle();
         return base.SaveChanges(tumunuKabulEt);
     }
 
     public override Task<int> SaveChangesAsync(bool tumunuKabulEt, CancellationToken iptal = default)
     {
         SepettenCikarilanlariAyikla();
+        HareketAlanKasalariSurumle();
         return base.SaveChangesAsync(tumunuKabulEt, iptal);
     }
 
@@ -92,6 +100,25 @@ public class LigantaDbContext : DbContext
         {
             CikarilanlariAyikla(satis.Id, satis.Kalemler, nameof(SatisKalemi.SatisId));
             CikarilanlariAyikla(satis.Id, satis.Odemeler, nameof(Odeme.SatisId));
+        }
+    }
+
+    private void HareketAlanKasalariSurumle()
+    {
+        var hareketAlanlar = ChangeTracker.Entries<KasaHareketi>()
+            .Where(e => e.State == EntityState.Added)
+            .Select(e => e.Entity.KasaOturumuId)
+            .ToHashSet();
+        if (hareketAlanlar.Count == 0)
+        {
+            return;
+        }
+        foreach (var oturum in ChangeTracker.Entries<KasaOturumu>())
+        {
+            if (oturum.State == EntityState.Unchanged && hareketAlanlar.Contains(oturum.Entity.Id))
+            {
+                oturum.Property(o => o.AcilisZamani).IsModified = true;
+            }
         }
     }
 

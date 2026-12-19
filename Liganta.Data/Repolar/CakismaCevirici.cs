@@ -1,4 +1,5 @@
 using Liganta.Core.Kalicilik;
+using Liganta.Core.Kasalar;
 using Liganta.Core.Satislar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -59,32 +60,28 @@ internal static class CakismaCevirici
 
     private static IEnumerable<EntityEntry> SatisButunuyleBirlikte(LigantaDbContext baglam, EntityEntry kayit)
     {
-        Guid? satisId = kayit.Entity switch
-        {
-            Satis s => s.Id,
-            SatisKalemi k => k.SatisId,
-            Odeme o => o.SatisId,
-            _ => null
-        };
-        if (satisId is not { } id)
+        if (ButunAnahtari(kayit.Entity) is not { } anahtar)
         {
             yield return kayit;
             yield break;
         }
         foreach (var izlenen in baglam.ChangeTracker.Entries().ToList())
         {
-            var ait = izlenen.Entity switch
-            {
-                Satis s => s.Id == id,
-                SatisKalemi k => k.SatisId == id,
-                Odeme o => o.SatisId == id,
-                _ => false
-            };
-            if (ait)
+            if (ButunAnahtari(izlenen.Entity) == anahtar)
             {
                 yield return izlenen;
             }
         }
         yield return kayit;
     }
+
+    private static (Type Tur, Guid Id)? ButunAnahtari(object varlik) => varlik switch
+    {
+        Satis s => (typeof(Satis), s.Id),
+        SatisKalemi k => (typeof(Satis), k.SatisId),
+        Odeme o => (typeof(Satis), o.SatisId),
+        KasaOturumu ko => (typeof(KasaOturumu), ko.Id),
+        KasaHareketi kh => (typeof(KasaOturumu), kh.KasaOturumuId),
+        _ => null
+    };
 }
