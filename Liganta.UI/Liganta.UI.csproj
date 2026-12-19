@@ -21,6 +21,9 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Kaynaklar\liganta.ico</ApplicationIcon>
     <UserSecretsId>116ccdee-dcf6-4389-88d5-e7fd8b589be8</UserSecretsId>
+    <AssemblyTitle>Liganta</AssemblyTitle>
+    <Product>Liganta</Product>
+    <Company>Liganta</Company>
   </PropertyGroup>
 
   <ItemGroup>
