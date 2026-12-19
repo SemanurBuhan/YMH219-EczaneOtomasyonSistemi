@@ -58,5 +58,5 @@ public class SatisRepository : ISatisRepository
         return Task.CompletedTask;
     }
 
-    public Task<int> KaydetAsync(CancellationToken iptal = default) => _baglam.SaveChangesAsync(iptal);
+    public Task<int> KaydetAsync(CancellationToken iptal = default) => _baglam.CakismayiCevirerekKaydetAsync(iptal);
 }
