@@ -41,7 +41,7 @@ public sealed class BaglantiKopmasiTestleri : IAsyncLifetime
     private Task<int> StokAsync() => _vt.TekDegerAsync<int>("SELECT miktar FROM stok.partiler");
 
     private async Task<int> DigerBaglantilariKesAsync() =>
-        (int)await _vt.TekDegerAsync<long>("SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = 'liganta_test' AND pid <> pg_backend_pid()");
+        (int)await _vt.TekDegerAsync<long>("SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = '{_vt.VeritabaniAdi}' AND pid <> pg_backend_pid()");
 
     [Fact]
     public async Task Satis_Kilit_Beklerken_Baglanti_Koparsa_Stok_Dusmez_Mesaj_Yol_Gosterir_Ve_Sonraki_Satis_Calisir()
@@ -62,7 +62,7 @@ public sealed class BaglantiKopmasiTestleri : IAsyncLifetime
         for (var i = 0; i < 100 && bekleyenPid == 0; i++)
         {
             await Task.Delay(50);
-            bekleyenPid = await _vt.TekDegerAsync<long>($"SELECT coalesce(max(pid), 0)::bigint FROM pg_stat_activity WHERE datname = 'liganta_test' AND wait_event_type = 'Lock' AND pid <> {tutucu.ProcessID}");
+            bekleyenPid = await _vt.TekDegerAsync<long>($"SELECT coalesce(max(pid), 0)::bigint FROM pg_stat_activity WHERE datname = '{_vt.VeritabaniAdi}' AND wait_event_type = 'Lock' AND pid <> {tutucu.ProcessID}");
         }
         Assert.NotEqual(0, bekleyenPid);
         await _vt.KomutAsync($"SELECT pg_terminate_backend({bekleyenPid})");

@@ -9,7 +9,8 @@ namespace Liganta.Tests.PostgreSql;
 
 public sealed class PostgreSqlVeritabani : IAsyncLifetime
 {
-    public const string TestVeritabaniAdi = "liganta_test";
+    public const string TestVeritabaniOnEki = "liganta_test";
+    public static readonly string TestVeritabaniAdi = $"{TestVeritabaniOnEki}_{Environment.ProcessId}";
     public const string OrtamDegiskeni = "LIGANTA_TEST_BAGLANTI";
     private const string ArayuzUserSecretsId = "116ccdee-dcf6-4389-88d5-e7fd8b589be8";
 
@@ -19,11 +20,13 @@ public sealed class PostgreSqlVeritabani : IAsyncLifetime
         var test = new NpgsqlConnectionStringBuilder(temel) { Database = TestVeritabaniAdi, IncludeErrorDetail = false };
         if (!string.Equals(test.Database, TestVeritabaniAdi, StringComparison.Ordinal))
         {
-            throw new InvalidOperationException("Testler yalnızca liganta_test veritabanında çalışır.");
+            throw new InvalidOperationException("Testler yalnızca liganta_test ile başlayan veritabanında çalışır.");
         }
         BaglantiCumlesi = test.ConnectionString;
         YonetimBaglantiCumlesi = new NpgsqlConnectionStringBuilder(temel) { Database = "postgres", Pooling = false }.ConnectionString;
     }
+
+    public string VeritabaniAdi => TestVeritabaniAdi;
 
     public string BaglantiCumlesi { get; }
 
