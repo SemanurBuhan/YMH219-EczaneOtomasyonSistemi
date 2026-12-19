@@ -19,6 +19,7 @@ public sealed class ParalelSatisTestleri : IAsyncLifetime
     private const int KutuSayisi = 8;
 
     private readonly PostgreSqlVeritabani _vt;
+    private Kullanici _kullanici = null!;
 
     public ParalelSatisTestleri(PostgreSqlVeritabani vt)
     {
@@ -31,6 +32,8 @@ public sealed class ParalelSatisTestleri : IAsyncLifetime
         await using var baglam = _vt.YeniBaglam();
         var urun = new IlacDisiUrun("Bepanthen Krem 30 g", new Barkod("8699504010015"), 150m, 20, 0, UrunKategorisi.Diger);
         var parti = new StokPartisi(urun.Id, "LOT1", new DateOnly(2027, 12, 31), KutuSayisi, 90m, DateTime.UtcNow);
+        _kullanici = KimlikYardimcisi.KullaniciOlustur(Rol.Kalfa, "kasiyer", olusturma: DateTime.UtcNow);
+        baglam.Kullanicilar.Add(_kullanici);
         baglam.Urunler.Add(urun);
         baglam.StokPartileri.Add(parti);
         baglam.StokHareketleri.Add(new StokHareketi(urun.Id, parti.Id, StokHareketTuru.MalKabul, KutuSayisi, DateTime.UtcNow, "açılış"));
@@ -51,17 +54,18 @@ public sealed class ParalelSatisTestleri : IAsyncLifetime
     {
         private readonly LigantaDbContext _baglam;
 
-        public Kasa(PostgreSqlVeritabani vt, SimulatorDurumu posDurumu = SimulatorDurumu.Onay)
+        public Kasa(PostgreSqlVeritabani vt, Kullanici kullanici, SimulatorDurumu posDurumu = SimulatorDurumu.Onay, bool gercekSatisDeposu = false)
         {
             _baglam = vt.YeniBaglam();
             var saat = TimeProvider.System;
             var ayarlar = new SimulatorAyarlari { YanitGecikmesi = TimeSpan.Zero };
             ayarlar.DurumAyarla(DisSistemTuru.Pos, posDurumu);
-            var oturum = KimlikYardimcisi.OturumAc(Rol.Kalfa);
+            var oturum = new OturumYoneticisi();
+            oturum.Baslat(kullanici, DateTime.UtcNow);
             var urunler = new UrunRepository(_baglam);
             var stok = new StokRepository(_baglam);
             var cozucu = new KarekodCozucu();
-            Servis = new SatisServisi(new SahteSatisRepository(), urunler, stok, new KarekodKutuRepository(_baglam), new StokServisi(urunler, stok, cozucu, saat), cozucu,
+            Servis = new SatisServisi(gercekSatisDeposu ? new SatisRepository(_baglam) : new SahteSatisRepository(), urunler, stok, new KarekodKutuRepository(_baglam), new StokServisi(urunler, stok, cozucu, saat), cozucu,
                 new ZamanAsimliPosServisi(new PosSimulatoru(ayarlar, saat), saat), new OturumYetkiDenetleyicisi(oturum), oturum, saat, new SahteDenetimKaydedici());
         }
 
@@ -143,12 +147,21 @@ public sealed class ParalelSatisTestleri : IAsyncLifetime
     [Theory]
     [InlineData(OdemeTipi.Nakit)]
     [InlineData(OdemeTipi.Kart)]
-    public async Task E08_Iki_Kasa_Ayni_Kutuyu_Ayni_Anda_Satinca_Biri_Tamamlanir_Digeri_Reddedilir(OdemeTipi tip)
+    public async Task E08_Iki_Kasa_Ayni_Kutuyu_Ayni_Anda_Satinca_Biri_Tamamlanir_Digeri_Reddedilir(OdemeTipi tip) =>
+        await IkiKasaAyniKutuyuSatarAsync(tip, false);
+
+    [Theory]
+    [InlineData(OdemeTipi.Nakit)]
+    [InlineData(OdemeTipi.Kart)]
+    public async Task E08_Gercek_Satis_Deposuyla_Iki_Kasa_Ayni_Kutuyu_Satinca_Biri_Tamamlanir_Digeri_Reddedilir(OdemeTipi tip) =>
+        await IkiKasaAyniKutuyuSatarAsync(tip, true);
+
+    private async Task IkiKasaAyniKutuyuSatarAsync(OdemeTipi tip, bool gercekDepo)
     {
         for (var sira = 1; sira <= KutuSayisi; sira++)
         {
-            await using var kasa1 = new Kasa(_vt);
-            await using var kasa2 = new Kasa(_vt);
+            await using var kasa1 = new Kasa(_vt, _kullanici, gercekSatisDeposu: gercekDepo);
+            await using var kasa2 = new Kasa(_vt, _kullanici, gercekSatisDeposu: gercekDepo);
             var sepet1 = await kasa1.SepetAsync(sira);
             var sepet2 = await kasa2.SepetAsync(sira);
 
@@ -166,13 +179,46 @@ public sealed class ParalelSatisTestleri : IAsyncLifetime
         Assert.Equal(0, await _vt.TekDegerAsync<int>("SELECT miktar FROM stok.partiler"));
         Assert.Equal((long)KutuSayisi, await _vt.TekDegerAsync<long>("SELECT count(*) FROM stok.hareketler WHERE tur = 'Satis'"));
         Assert.Equal(0L, await _vt.TekDegerAsync<long>("SELECT sum(isaretli_miktar) FROM stok.hareketler"));
+        if (gercekDepo)
+        {
+            Assert.Equal((long)KutuSayisi, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar WHERE durum = 'Tamamlandi'"));
+            Assert.Equal((long)KutuSayisi, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar WHERE durum = 'Acik'"));
+        }
+    }
+
+    [Fact]
+    public async Task E08_Ayni_Kutu_Icin_Iki_Ayrilmis_Kalem_Benzersizlik_Hatasiyla_Reddedilir()
+    {
+        var kutuId = await KutuIdAsync(1);
+        var urunId = await _vt.TekDegerAsync<Guid>("SELECT id FROM katalog.urunler");
+        var kullaniciId = _kullanici.Id;
+        await using var baglam1 = _vt.YeniBaglam();
+        await using var baglam2 = _vt.YeniBaglam();
+        var simdi = DateTime.UtcNow;
+        var satis1 = new Satis("S261219-9001", simdi, kullaniciId);
+        var satis2 = new Satis("S261219-9002", simdi, kullaniciId);
+        var kalem1 = satis1.KalemEkle(urunId, "Bepanthen", 1, 150m, 20, kutuId);
+        var kalem2 = satis2.KalemEkle(urunId, "Bepanthen", 1, 150m, 20, kutuId);
+        satis1.KutuAyriminiIsaretle(kalem1.Id, true);
+        satis2.KutuAyriminiIsaretle(kalem2.Id, true);
+        var depo1 = new SatisRepository(baglam1);
+        var depo2 = new SatisRepository(baglam2);
+        await depo1.EkleAsync(satis1);
+        await depo2.EkleAsync(satis2);
+
+        await depo1.KaydetAsync();
+        var hata = await Assert.ThrowsAnyAsync<Exception>(() => depo2.KaydetAsync());
+
+        var pg = hata as Npgsql.PostgresException ?? hata.InnerException as Npgsql.PostgresException ?? hata.InnerException?.InnerException as Npgsql.PostgresException;
+        Assert.Equal("23505", pg?.SqlState);
+        Assert.Equal(1L, await _vt.TekDegerAsync<long>($"SELECT count(*) FROM satis.satis_kalemleri WHERE karekod_kutu_id = '{kutuId}'"));
     }
 
     [Fact]
     public async Task E08_Satilmis_Kutu_Diger_Kasada_Kartla_Odenmek_Istenince_Pos_Cagrilmadan_Reddedilir()
     {
-        await using var kasa1 = new Kasa(_vt);
-        await using var kasa2 = new Kasa(_vt);
+        await using var kasa1 = new Kasa(_vt, _kullanici);
+        await using var kasa2 = new Kasa(_vt, _kullanici);
         var sepet1 = await kasa1.SepetAsync(1);
         var sepet2 = await kasa2.SepetAsync(1);
 
@@ -187,8 +233,8 @@ public sealed class ParalelSatisTestleri : IAsyncLifetime
     [Fact]
     public async Task E08_Pos_Reddedince_Kutu_Veritabaninda_Stoga_Doner_Ve_Diger_Kasa_Satabilir()
     {
-        await using var kasa1 = new Kasa(_vt, SimulatorDurumu.Ret);
-        await using var kasa2 = new Kasa(_vt);
+        await using var kasa1 = new Kasa(_vt, _kullanici, SimulatorDurumu.Ret);
+        await using var kasa2 = new Kasa(_vt, _kullanici);
         var sepet1 = await kasa1.SepetAsync(1);
         var sepet2 = await kasa2.SepetAsync(1);
 
