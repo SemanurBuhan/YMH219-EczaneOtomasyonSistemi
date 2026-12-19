@@ -26,5 +26,6 @@ public enum DenetimIslemi
     PasifHesapIslemDenedi = 21,
     AskidakiKutularBirakildi = 22,
     KasaAcildi = 23,
-    KasaHareketiEklendi = 24
+    KasaHareketiEklendi = 24,
+    GunSonuYapildi = 25
 }

@@ -99,6 +99,46 @@ public sealed class KasaServisi : IKasaServisi, ISatisOlayDinleyicisi
         return hareket;
     }
 
+    public async Task<GunSonuOzeti?> GunSonuOzetiGetirAsync(CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.KasaRaporlari);
+        var oturum = await _kasalar.AcikOturumGetirAsync(iptal);
+        return oturum is null ? null : GunSonuOzeti.Olustur(oturum);
+    }
+
+    public async Task<GunSonuOzeti> GunSonuYapAsync(decimal sayilanNakit, decimal? posToplami = null, string? aciklama = null, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.KasaRaporlari);
+        var kullaniciId = KullaniciIdGerektir(Yetki.KasaRaporlari);
+        var oturum = await _kasalar.AcikOturumGetirAsync(iptal)
+            ?? throw new KasaHatasi("Açık kasa yok; gün sonu zaten yapılmış olabilir. Kasa ekranında geçmiş günlere bakın.");
+        oturum.Kapat(sayilanNakit, posToplami, Simdi, kullaniciId, aciklama);
+        await _kasalar.GuncelleAsync(oturum, iptal);
+        try
+        {
+            await _kasalar.KaydetAsync(iptal);
+        }
+        catch (EszamanlilikHatasi hata)
+        {
+            throw new KasaHatasi("Gün sonu sırasında kasaya başka bir işlem yazıldı ya da kasa başka ekranda kapatıldı. Kasa ekranını yenileyip yeniden sayın.", hata);
+        }
+        var ozet = GunSonuOzeti.Olustur(oturum);
+        await _denetim.KaydetAsync(DenetimIslemi.GunSonuYapildi,
+            $"Gün sonu: beklenen {Para.Metin(ozet.BeklenenNakit)}, sayılan {Para.Metin(ozet.SayilanNakit!.Value)}. {ozet.FarkMetni} {ozet.PosMetni}", iptal);
+        return ozet;
+    }
+
+    public async Task<IReadOnlyList<GunSonuOzeti>> GecmisGunleriGetirAsync(DateOnly baslangic, DateOnly bitis, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.KasaRaporlari);
+        if (bitis < baslangic)
+        {
+            throw new KasaHatasi("Bitiş tarihi başlangıçtan önce olamaz.");
+        }
+        var oturumlar = await _kasalar.OturumlariGetirAsync(baslangic, bitis, iptal);
+        return oturumlar.OrderByDescending(o => o.AcilisZamani).Select(GunSonuOzeti.Olustur).ToList();
+    }
+
     public async Task SatisTamamlandiAsync(Satis satis, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(satis);

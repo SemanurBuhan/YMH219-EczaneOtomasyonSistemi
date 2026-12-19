@@ -21,6 +21,14 @@ public class KasaOturumu
 
     public DateTime? KapanisZamani { get; private set; }
 
+    public Guid? KapatanKullaniciId { get; private set; }
+
+    public decimal? SayilanNakit { get; private set; }
+
+    public decimal? PosToplami { get; private set; }
+
+    public string? KapanisAciklamasi { get; private set; }
+
     public IReadOnlyList<KasaHareketi> Hareketler => _hareketler.AsReadOnly();
 
     public bool AcikMi => KapanisZamani is null;
@@ -44,6 +52,23 @@ public class KasaOturumu
     public decimal TahsilatToplami => Toplam(h => h.Tur.TahsilatMi());
 
     public decimal MasrafToplami => TurToplami(KasaHareketTuru.Masraf);
+
+    public decimal ParaCekmeToplami => TurToplami(KasaHareketTuru.ParaCekme);
+
+    public decimal ParaYatirmaToplami => TurToplami(KasaHareketTuru.ParaYatirma);
+
+    public decimal? SayimFarki => SayilanNakit is { } sayilan ? sayilan - BeklenenNakit : null;
+
+    public KasaFarkTuru FarkTuru => SayimFarki switch
+    {
+        null or 0 => KasaFarkTuru.Yok,
+        > 0 => KasaFarkTuru.Fazla,
+        _ => KasaFarkTuru.Eksik
+    };
+
+    public decimal FarkTutari => Math.Abs(SayimFarki ?? 0);
+
+    public decimal? PosFarki => PosToplami is { } pos ? pos - KartToplami : null;
 
     protected KasaOturumu()
     {
@@ -96,6 +121,53 @@ public class KasaOturumu
         }
         _hareketler.Add(hareket);
         return hareket;
+    }
+
+    public KasaHareketi? Kapat(decimal sayilanNakit, decimal? posToplami, DateTime zaman, Guid kullaniciId, string? aciklama = null)
+    {
+        AcikOlmali();
+        if (kullaniciId == Guid.Empty)
+        {
+            throw new ArgumentException("Gün sonunu yapan kullanıcı belli olmalıdır.", nameof(kullaniciId));
+        }
+        if (zaman < AcilisZamani)
+        {
+            throw new KasaHatasi("Gün sonu zamanı kasanın açılışından önce olamaz.");
+        }
+        var sayilan = Para.Kurusa(sayilanNakit);
+        if (sayilan < 0 || !Para.SinirdaMi(sayilan))
+        {
+            throw new KasaHatasi("Sayılan nakit eksi olamaz. Çekmecedeki parayı sayıp girin; boşsa 0 yazın.");
+        }
+        decimal? pos = posToplami is { } p ? Para.Kurusa(p) : null;
+        if (pos is { } posDegeri && (posDegeri < 0 || !Para.SinirdaMi(posDegeri)))
+        {
+            throw new KasaHatasi("POS toplamı eksi olamaz. POS cihazının gün sonu fişindeki toplamı girin.");
+        }
+        string? temizAciklama = null;
+        if (!string.IsNullOrWhiteSpace(aciklama))
+        {
+            temizAciklama = aciklama.Trim();
+            if (temizAciklama.Length > AciklamaEnFazlaUzunluk)
+            {
+                throw new KasaHatasi($"Açıklama en fazla {AciklamaEnFazlaUzunluk} karakter olabilir.");
+            }
+        }
+
+        var fark = sayilan - BeklenenNakit;
+        KasaHareketi? farkHareketi = null;
+        if (fark != 0)
+        {
+            var tur = KasaHareketTuruUzantilari.SayimFarkiTuru(fark);
+            farkHareketi = new KasaHareketi(Id, tur, Math.Abs(fark), zaman, kullaniciId, temizAciklama ?? "Gün sonu sayımı", null, null);
+            _hareketler.Add(farkHareketi);
+        }
+        SayilanNakit = sayilan;
+        PosToplami = pos;
+        KapanisAciklamasi = temizAciklama;
+        KapatanKullaniciId = kullaniciId;
+        KapanisZamani = zaman;
+        return farkHareketi;
     }
 
     public bool SatisYazildiMi(Guid satisId) => _hareketler.Any(h => h.SatisId == satisId);

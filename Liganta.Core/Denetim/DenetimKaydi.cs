@@ -87,6 +87,7 @@ public class DenetimKaydi
         DenetimIslemi.AskidakiKutularBirakildi => "Askıda kalan kutular stoğa döndü",
         DenetimIslemi.KasaAcildi => "Kasa açıldı",
         DenetimIslemi.KasaHareketiEklendi => "Kasaya hareket yazıldı",
+        DenetimIslemi.GunSonuYapildi => "Kasa gün sonu yapıldı",
         _ => islem.ToString()
     };
 
