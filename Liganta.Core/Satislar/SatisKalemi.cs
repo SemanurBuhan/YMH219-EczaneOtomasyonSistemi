@@ -31,6 +31,10 @@ public class SatisKalemi
 
     public bool KarekodluMu => KarekodKutuId is not null;
 
+    public bool KutuAyrildi { get; private set; }
+
+    internal void KutuAyrildiOlarakIsaretle(bool ayrildi) => KutuAyrildi = ayrildi && KarekodluMu;
+
     protected SatisKalemi()
     {
         UrunAdi = null!;

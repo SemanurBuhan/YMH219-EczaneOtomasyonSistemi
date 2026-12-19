@@ -164,7 +164,12 @@ public sealed class SatisServisi : ISatisServisi
     {
         _yetki.Gerektir(Yetki.Satis);
         var satis = await SatisBul(satisId, iptal);
+        var kalem = satis.Kalemler.FirstOrDefault(k => k.Id == kalemId);
         satis.KalemCikar(kalemId);
+        if (kalem is { KutuAyrildi: true })
+        {
+            await _kutular.AyirmayiBirakAsync(kalem.KarekodKutuId!.Value, Simdi, iptal);
+        }
         await _satislar.GuncelleAsync(satis, iptal);
         await _satislar.KaydetAsync(iptal);
     }
@@ -179,15 +184,31 @@ public sealed class SatisServisi : ISatisServisi
         if (tip == OdemeTipi.Kart)
         {
             await StokYeterliligiDenetleAsync(satis, iptal);
-            var pos = await _pos.OdemeCekAsync(new PosIstegi(tutar, satis.SatisNo), iptal);
+            var ayrilanlar = await KutulariAyirAsync(satis, iptal);
+            PosSonucu pos;
+            try
+            {
+                pos = await _pos.OdemeCekAsync(new PosIstegi(tutar, satis.SatisNo), iptal);
+            }
+            catch
+            {
+                await KutulariBirakAsync(satis, ayrilanlar, CancellationToken.None);
+                throw;
+            }
             if (!pos.OnaylandiMi)
             {
+                await KutulariBirakAsync(satis, ayrilanlar, CancellationToken.None);
                 return OdemeSonucu.PosBasarisiz(pos, satis.KalanTutar);
             }
             odeme = satis.OdemeEkle(OdemeTipi.Kart, tutar, Simdi, pos.OnayKodu);
         }
         else
         {
+            if (tutar >= satis.KalanTutar)
+            {
+                await StokYeterliligiDenetleAsync(satis, iptal);
+                await KutulariAyirAsync(satis, iptal);
+            }
             odeme = satis.OdemeEkle(tip, tutar, Simdi);
         }
         await _satislar.GuncelleAsync(satis, iptal);
@@ -215,6 +236,7 @@ public sealed class SatisServisi : ISatisServisi
         _yetki.Gerektir(Yetki.Satis);
         var satis = await SatisBul(satisId, iptal);
         satis.IptalEt(Simdi);
+        await KutulariBirakAsync(satis, satis.Kalemler.Where(k => k.KutuAyrildi).Select(k => k.Id).ToList(), iptal);
         await _satislar.GuncelleAsync(satis, iptal);
         await _satislar.KaydetAsync(iptal);
         await _denetim.KaydetAsync(DenetimIslemi.SatisIptalEdildi, $"{satis.SatisNo} iptal edildi ({Para.Metin(satis.Toplam)}, {satis.Kalemler.Count} satır).", iptal);
@@ -224,6 +246,7 @@ public sealed class SatisServisi : ISatisServisi
     {
         satis.TamamlamaDenetle();
         await StokYeterliligiDenetleAsync(satis, iptal);
+        await KutulariAyirAsync(satis, iptal);
 
         var simdi = Simdi;
         var aciklama = $"Satış {satis.SatisNo}";
@@ -263,13 +286,52 @@ public sealed class SatisServisi : ISatisServisi
                 throw new YetersizStokHatasi(istenen, mevcut, grup.First().UrunAdi);
             }
         }
-        foreach (var kalem in satis.Kalemler.Where(k => k.KarekodluMu))
+    }
+
+    private async Task<IReadOnlyList<Guid>> KutulariAyirAsync(Satis satis, CancellationToken iptal)
+    {
+        var simdi = Simdi;
+        var ayrilanlar = new List<Guid>();
+        var ayrilamayanlar = new List<SatisKalemi>();
+        foreach (var kalem in satis.Kalemler.Where(k => k.KarekodluMu && !k.KutuAyrildi).ToList())
         {
-            var kutu = await _kutular.KutuGetirAsync(kalem.KarekodKutuId!.Value, iptal);
-            if (kutu is null || !kutu.StoktaMi)
+            if (await _kutular.AyirAsync(kalem.KarekodKutuId!.Value, simdi, iptal))
             {
-                throw new SatisHatasi($"{kalem.UrunAdi} kutusu artık stokta değil; başka kasada satılmış olabilir. Satırı silip başka bir kutu okutun.");
+                satis.KutuAyriminiIsaretle(kalem.Id, true);
+                ayrilanlar.Add(kalem.Id);
             }
+            else
+            {
+                ayrilamayanlar.Add(kalem);
+            }
+        }
+
+        if (ayrilamayanlar.Count == 0)
+        {
+            return ayrilanlar;
+        }
+
+        await KutulariBirakAsync(satis, ayrilanlar, CancellationToken.None);
+        var cikarilabilir = satis.KutuSatiriCikarilabilirMi;
+        if (cikarilabilir)
+        {
+            foreach (var kalem in ayrilamayanlar)
+            {
+                satis.KalemCikar(kalem.Id);
+            }
+            await _satislar.GuncelleAsync(satis, CancellationToken.None);
+            await _satislar.KaydetAsync(CancellationToken.None);
+        }
+        throw new KutuBaskaSatistaHatasi(ayrilamayanlar.Select(k => k.UrunAdi).Distinct().ToList(), cikarilabilir);
+    }
+
+    private async Task KutulariBirakAsync(Satis satis, IReadOnlyCollection<Guid> kalemIdler, CancellationToken iptal)
+    {
+        var simdi = Simdi;
+        foreach (var kalem in satis.Kalemler.Where(k => kalemIdler.Contains(k.Id) && k.KutuAyrildi).ToList())
+        {
+            await _kutular.AyirmayiBirakAsync(kalem.KarekodKutuId!.Value, simdi, iptal);
+            satis.KutuAyriminiIsaretle(kalem.Id, false);
         }
     }
 

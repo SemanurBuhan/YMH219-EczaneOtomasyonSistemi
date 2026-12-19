@@ -52,7 +52,20 @@ public class KarekodKutu
 
     public bool MiadiDolmusMu(DateOnly bugun) => SonKullanmaTarihi < bugun;
 
-    public void SatisaCik(DateTime tarih) => DurumDegistir(KarekodKutuDurumu.Stokta, KarekodKutuDurumu.Satildi, "satılamaz", tarih);
+    public bool AyrildiMi => Durum == KarekodKutuDurumu.Ayrildi;
+
+    public void Ayir(DateTime tarih) => DurumDegistir(KarekodKutuDurumu.Stokta, KarekodKutuDurumu.Ayrildi, "satış için ayrılamaz", tarih);
+
+    public void AyirmayiBirak(DateTime tarih) => DurumDegistir(KarekodKutuDurumu.Ayrildi, KarekodKutuDurumu.Stokta, "stoğa geri bırakılamaz", tarih);
+
+    public void SatisaCik(DateTime tarih)
+    {
+        if (Durum == KarekodKutuDurumu.Stokta)
+        {
+            Ayir(tarih);
+        }
+        DurumDegistir(KarekodKutuDurumu.Ayrildi, KarekodKutuDurumu.Satildi, "satılamaz", tarih);
+    }
 
     public void IadeAl(DateTime tarih) => DurumDegistir(KarekodKutuDurumu.Satildi, KarekodKutuDurumu.Stokta, "müşteriden iade alınamaz", tarih);
 

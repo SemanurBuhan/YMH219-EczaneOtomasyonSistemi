@@ -69,6 +69,7 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IStokSayimServisi, StokSayimServisi>();
         hizmetler.AddScoped<IUrunRepository, UrunRepository>();
         hizmetler.AddScoped<IStokRepository, StokRepository>();
+        hizmetler.AddScoped<IKarekodKutuRepository, KarekodKutuRepository>();
         hizmetler.AddScoped<IStokServisi, StokServisi>();
         hizmetler.AddScoped<IFiyatListesiServisi, FiyatListesiServisi>();
         hizmetler.AddScoped<IAnaSayfaOzetServisi, AnaSayfaOzetServisi>();

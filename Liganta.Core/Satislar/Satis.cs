@@ -113,6 +113,10 @@ public class Satis
         ToplamiGuncelle();
     }
 
+    public void KutuAyriminiIsaretle(Guid kalemId, bool ayrildi) => KalemBul(kalemId).KutuAyrildiOlarakIsaretle(ayrildi);
+
+    public bool KutuSatiriCikarilabilirMi => AcikMi && _odemeler.Count == 0;
+
     public void OdemeDogrula(OdemeTipi tip, decimal tutar)
     {
         AcikOlmali();
