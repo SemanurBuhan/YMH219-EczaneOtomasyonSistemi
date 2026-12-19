@@ -5,6 +5,8 @@ using Liganta.Core.Denetim;
 using Liganta.Core.DisSistemler;
 using Liganta.Core.Fiyatlar;
 using Liganta.Core.Isler;
+using Liganta.Core.Cariler;
+using Liganta.Core.Kasalar;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
@@ -84,6 +86,16 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IKullaniciYonetimServisi, KullaniciYonetimServisi>();
         hizmetler.AddScoped<IGirisEkraniServisi, GirisEkraniServisi>();
         hizmetler.AddScoped<IHesapServisi, HesapServisi>();
+        hizmetler.AddScoped<IKasaRepository, KasaRepository>();
+        hizmetler.AddScoped<IHastaRepository, HastaRepository>();
+        hizmetler.AddScoped<ICariHesapRepository, CariHesapRepository>();
+        hizmetler.AddScoped<KasaServisi>();
+        hizmetler.AddScoped<IKasaServisi>(sp => sp.GetRequiredService<KasaServisi>());
+        hizmetler.AddScoped<ISatisOlayDinleyicisi>(sp => sp.GetRequiredService<KasaServisi>());
+        hizmetler.AddScoped<CariServisi>();
+        hizmetler.AddScoped<ICariServisi>(sp => sp.GetRequiredService<CariServisi>());
+        hizmetler.AddScoped<IVeresiyeDefteri>(sp => sp.GetRequiredService<CariServisi>());
+        hizmetler.AddScoped<ISatisOlayDinleyicisi>(sp => sp.GetRequiredService<CariServisi>());
 
         return new UygulamaKokunu(hizmetler.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true }));
     }
