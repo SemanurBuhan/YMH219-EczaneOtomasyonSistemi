@@ -1,3 +1,4 @@
+using Liganta.Core.Cariler;
 using Liganta.Core.Kasalar;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
@@ -60,6 +61,11 @@ internal sealed class KasaHareketiEslemesi : IEntityTypeConfiguration<KasaHareke
         hareket.HasOne<Satis>()
             .WithMany()
             .HasForeignKey(h => h.SatisId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        hareket.HasOne<CariHesap>()
+            .WithMany()
+            .HasForeignKey(h => h.CariHesapId)
             .OnDelete(DeleteBehavior.Restrict);
 
         hareket.HasIndex(h => new { h.KasaOturumuId, h.Tarih });

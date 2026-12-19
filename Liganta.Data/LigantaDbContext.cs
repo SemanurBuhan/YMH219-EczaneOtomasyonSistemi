@@ -1,5 +1,7 @@
+using Liganta.Core.Cariler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Eczane;
+using Liganta.Core.Hastalar;
 using Liganta.Core.Kasalar;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
@@ -47,6 +49,12 @@ public class LigantaDbContext : DbContext
 
     public DbSet<KasaHareketi> KasaHareketleri => Set<KasaHareketi>();
 
+    public DbSet<Hasta> Hastalar => Set<Hasta>();
+
+    public DbSet<CariHesap> CariHesaplar => Set<CariHesap>();
+
+    public DbSet<CariHareket> CariHareketler => Set<CariHareket>();
+
     public static string TurkceKatla(string metin) => throw new NotSupportedException("TurkceKatla yalnızca veritabanı sorgusunda kullanılır.");
 
     protected override void OnConfiguring(DbContextOptionsBuilder secenekler)
@@ -67,12 +75,20 @@ public class LigantaDbContext : DbContext
             model.Entity<StokPartisi>().Property(p => p.Surum).IsRowVersion();
             model.Entity<Satis>().Property<uint>(SurumOzelligi).IsRowVersion();
             model.Entity<KasaOturumu>().Property<uint>(SurumOzelligi).IsRowVersion();
+            model.Entity<Hasta>().ToTable(tablo =>
+            {
+                tablo.HasCheckConstraint(HastaEslemesi.TcBicimiAdi, HastaEslemesi.TcBicimi);
+                tablo.HasCheckConstraint(HastaEslemesi.TelefonBicimiAdi, HastaEslemesi.TelefonBicimi);
+            });
+            model.Entity<Hasta>().Property<uint>(SurumOzelligi).IsRowVersion();
+            model.Entity<CariHesap>().Property<uint>(SurumOzelligi).IsRowVersion();
         }
         else
         {
             model.Entity<Kullanici>().Ignore(k => k.Surum);
             model.Entity<Urun>().Ignore(u => u.Surum);
             model.Entity<StokPartisi>().Ignore(p => p.Surum);
+            model.Entity<CariHareket>().ToTable("cari_hareketleri");
         }
     }
 

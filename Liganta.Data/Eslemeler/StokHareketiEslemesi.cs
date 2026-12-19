@@ -24,7 +24,7 @@ internal sealed class StokHareketiEslemesi : IEntityTypeConfiguration<StokHareke
         hareket.ToTable("hareketler", EslemeSabitleri.StokSemasi, tablo =>
             tablo.HasCheckConstraint("ck_hareketler_miktar_pozitif", "miktar > 0"));
 
-        hareket.HasKey(h => h.Id);
+        hareket.HasKey(h => h.Id).HasName("pk_hareketler");
         hareket.Property(h => h.Id).ValueGeneratedNever();
 
         hareket.Property(h => h.UrunId).IsRequired();

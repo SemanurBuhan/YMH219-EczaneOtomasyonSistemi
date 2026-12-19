@@ -199,12 +199,12 @@ public sealed class SemaVeGocTestleri
             .OrderBy(a => a)
             .ToList();
 
-        Assert.Equal(["kasa_oturumlari", "kullanicilar", "partiler", "satislar", "urunler"], belirtecli);
+        Assert.Equal(["hastalar", "hesaplar", "kasa_oturumlari", "kullanicilar", "partiler", "satislar", "urunler"], belirtecli);
     }
 
     private async Task SemalariSilAsync()
     {
         Npgsql.NpgsqlConnection.ClearAllPools();
-        await _vt.KomutAsync("DROP SCHEMA IF EXISTS kimlik, katalog, stok, satis CASCADE; DROP TABLE IF EXISTS public.\"__EFMigrationsHistory\";");
+        await _vt.KomutAsync("DROP SCHEMA IF EXISTS kimlik, katalog, stok, satis, cari CASCADE; DROP TABLE IF EXISTS public.\"__EFMigrationsHistory\";");
     }
 }

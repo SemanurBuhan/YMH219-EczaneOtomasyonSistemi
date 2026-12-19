@@ -1,3 +1,4 @@
+using Liganta.Core.Hastalar;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
 using Microsoft.EntityFrameworkCore;
@@ -74,6 +75,11 @@ internal sealed class SatisEslemesi : IEntityTypeConfiguration<Satis>
         satis.HasOne<Kullanici>()
             .WithMany()
             .HasForeignKey(s => s.KullaniciId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        satis.HasOne<Hasta>()
+            .WithMany()
+            .HasForeignKey(s => s.HastaId)
             .OnDelete(DeleteBehavior.Restrict);
 
         satis.HasIndex(s => s.Tarih);
