@@ -1,5 +1,6 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
+using Liganta.Core.Isler;
 using Liganta.Core.DisSistemler;
 using Liganta.Core.Kalicilik;
 using Liganta.Core.Karekod;
@@ -28,6 +29,7 @@ public sealed class SatisServisi : ISatisServisi
     private readonly IDenetimKaydedici _denetim;
     private readonly IReadOnlyList<ISatisOlayDinleyicisi> _dinleyiciler;
     private readonly IVeresiyeDefteri? _veresiye;
+    private readonly ISiraliIslem _sira;
 
     public SatisServisi(
         ISatisRepository satislar,
@@ -42,7 +44,8 @@ public sealed class SatisServisi : ISatisServisi
         TimeProvider saat,
         IDenetimKaydedici denetim,
         IEnumerable<ISatisOlayDinleyicisi>? dinleyiciler = null,
-        IVeresiyeDefteri? veresiyeDefteri = null)
+        IVeresiyeDefteri? veresiyeDefteri = null,
+        ISiraliIslem? siraliIslem = null)
     {
         ArgumentNullException.ThrowIfNull(satislar);
         ArgumentNullException.ThrowIfNull(urunler);
@@ -68,6 +71,7 @@ public sealed class SatisServisi : ISatisServisi
         _denetim = denetim;
         _dinleyiciler = dinleyiciler?.ToList() ?? [];
         _veresiye = veresiyeDefteri;
+        _sira = siraliIslem ?? DogrudanSiraliIslem.Ornek;
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
@@ -252,7 +256,7 @@ public sealed class SatisServisi : ISatisServisi
             return OdemeSonucu.Alindi(odeme, satis.KalanTutar, false, $"{odeme.OdemeTipiAdi} {Para.Metin(odeme.Tutar)} alındı. Kalan {Para.Metin(satis.KalanTutar)} için ödeme alın.");
         }
 
-        await TamamlaIcAsync(satis, iptal);
+        satis = await TamamlaIcAsync(satis, iptal);
         return OdemeSonucu.Alindi(odeme, 0, true, $"{odeme.OdemeTipiAdi} {Para.Metin(odeme.Tutar)} alındı. {satis.SatisNo} numaralı satış tamamlandı, stoktan düşüldü.");
     }
 
@@ -260,8 +264,7 @@ public sealed class SatisServisi : ISatisServisi
     {
         _yetki.Gerektir(Yetki.Satis);
         var satis = await SatisBul(satisId, iptal);
-        await TamamlaIcAsync(satis, iptal);
-        return satis;
+        return await TamamlaIcAsync(satis, iptal);
     }
 
     public async Task IptalEtAsync(Guid satisId, CancellationToken iptal = default)
@@ -275,12 +278,23 @@ public sealed class SatisServisi : ISatisServisi
         await _denetim.KaydetAsync(DenetimIslemi.SatisIptalEdildi, $"{satis.SatisNo} iptal edildi ({Para.Metin(satis.Toplam)}, {satis.Kalemler.Count} satır).", iptal);
     }
 
-    private async Task TamamlaIcAsync(Satis satis, CancellationToken iptal)
+    private async Task<Satis> TamamlaIcAsync(Satis satis, CancellationToken iptal)
     {
+        satis.TamamlamaDenetle();
+        var satisId = satis.Id;
+        var anahtarlar = SiraAnahtarlari.UrunStoklari(satis.Kalemler.Select(k => k.UrunId));
+        var tamamlanan = await _sira.SiraylaAsync(anahtarlar, t => StokVeSatisiKaydetAsync(satisId, t), iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.SatisTamamlandi, $"{tamamlanan.SatisNo} tamamlandı: {Para.Metin(tamamlanan.Toplam)}, {tamamlanan.Kalemler.Count} satır.", iptal);
+        await DinleyicilereBildirAsync(tamamlanan);
+        return tamamlanan;
+    }
+
+    private async Task<Satis> StokVeSatisiKaydetAsync(Guid satisId, CancellationToken iptal)
+    {
+        var satis = await SatisBul(satisId, iptal);
         satis.TamamlamaDenetle();
         await StokYeterliligiDenetleAsync(satis, iptal);
         await KutulariAyirAsync(satis, iptal);
-
         if (satis.Odemeler.Any(o => o.OdemeTipi == OdemeTipi.Veresiye))
         {
             await VeresiyeDefteriGerektir().BorcYazAsync(satis, iptal);
@@ -310,8 +324,7 @@ public sealed class SatisServisi : ISatisServisi
         await _satislar.GuncelleAsync(satis, iptal);
         await _stok.KaydetAsync(iptal);
         await _satislar.KaydetAsync(iptal);
-        await _denetim.KaydetAsync(DenetimIslemi.SatisTamamlandi, $"{satis.SatisNo} tamamlandı: {Para.Metin(satis.Toplam)}, {satis.Kalemler.Count} satır.", iptal);
-        await DinleyicilereBildirAsync(satis);
+        return satis;
     }
 
     private IVeresiyeDefteri VeresiyeDefteriGerektir() =>
