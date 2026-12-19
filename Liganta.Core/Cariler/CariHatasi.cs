@@ -6,4 +6,9 @@ public sealed class CariHatasi : Exception
         : base(mesaj)
     {
     }
+
+    public CariHatasi(string mesaj, Exception icHata)
+        : base(mesaj, icHata)
+    {
+    }
 }

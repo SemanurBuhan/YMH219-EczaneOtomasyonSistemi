@@ -10,7 +10,7 @@ namespace Liganta.Core.Kasalar;
 
 public sealed class KasaServisi : IKasaServisi, ISatisOlayDinleyicisi
 {
-    public const int OtomatikAcmaDenemeSayisi = 3;
+    public const int OtomatikAcmaDenemeSayisi = KasaAcici.OtomatikAcmaDenemeSayisi;
 
     private readonly IKasaRepository _kasalar;
     private readonly IYetkiDenetleyici _yetki;
@@ -175,31 +175,8 @@ public sealed class KasaServisi : IKasaServisi, ISatisOlayDinleyicisi
         return hareket;
     }
 
-    private async Task<KasaOturumu> AcikYaDaOtomatikAcAsync(Guid kullaniciId, CancellationToken iptal)
-    {
-        for (var deneme = 1; ; deneme++)
-        {
-            if (await _kasalar.AcikOturumGetirAsync(iptal) is { } acik)
-            {
-                return acik;
-            }
-            var oturum = new KasaOturumu(0, kullaniciId, Simdi, otomatikAcildi: true);
-            await _kasalar.EkleAsync(oturum, iptal);
-            try
-            {
-                await _kasalar.KaydetAsync(iptal);
-                await _denetim.KaydetAsync(DenetimIslemi.KasaAcildi, "Kasa açık değilken ödeme alındı; kasa açılış nakdi ₺0,00 ile kendiliğinden açıldı. Çekmecede para varsa Kasaya para koyma ile girin.", iptal);
-                return oturum;
-            }
-            catch (BenzersizlikHatasi hata) when (deneme >= OtomatikAcmaDenemeSayisi)
-            {
-                throw new KasaHatasi("Kasa şu an açılamadı; başka bir kasa aynı anda açıyor. Birkaç saniye sonra yeniden deneyin.", hata);
-            }
-            catch (BenzersizlikHatasi)
-            {
-            }
-        }
-    }
+    private Task<KasaOturumu> AcikYaDaOtomatikAcAsync(Guid kullaniciId, CancellationToken iptal) =>
+        KasaAcici.AcikYaDaOtomatikAcAsync(_kasalar, _denetim, _saat, kullaniciId, iptal);
 
     private void HerhangiGerektir(Yetki birinci, Yetki ikinci)
     {

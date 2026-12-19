@@ -46,6 +46,15 @@ public class Hasta
 
     public bool KvkkRizasiVarMi => KvkkRizaZamani is not null;
 
+    public string KisaAd
+    {
+        get
+        {
+            var parcalar = AdSoyad.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parcalar.Length < 2 ? AdSoyad : $"{string.Join(' ', parcalar[..^1])} {char.ToUpper(parcalar[^1][0], System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))}.";
+        }
+    }
+
     protected Hasta()
     {
     }

@@ -27,6 +27,7 @@ public sealed class SatisServisi : ISatisServisi
     private readonly TimeProvider _saat;
     private readonly IDenetimKaydedici _denetim;
     private readonly IReadOnlyList<ISatisOlayDinleyicisi> _dinleyiciler;
+    private readonly IVeresiyeDefteri? _veresiye;
 
     public SatisServisi(
         ISatisRepository satislar,
@@ -40,7 +41,8 @@ public sealed class SatisServisi : ISatisServisi
         IOturum oturum,
         TimeProvider saat,
         IDenetimKaydedici denetim,
-        IEnumerable<ISatisOlayDinleyicisi>? dinleyiciler = null)
+        IEnumerable<ISatisOlayDinleyicisi>? dinleyiciler = null,
+        IVeresiyeDefteri? veresiyeDefteri = null)
     {
         ArgumentNullException.ThrowIfNull(satislar);
         ArgumentNullException.ThrowIfNull(urunler);
@@ -65,6 +67,7 @@ public sealed class SatisServisi : ISatisServisi
         _saat = saat;
         _denetim = denetim;
         _dinleyiciler = dinleyiciler?.ToList() ?? [];
+        _veresiye = veresiyeDefteri;
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
@@ -200,6 +203,10 @@ public sealed class SatisServisi : ISatisServisi
         _yetki.Gerektir(Yetki.Satis);
         var satis = await SatisBul(satisId, iptal);
         satis.OdemeDogrula(tip, tutar);
+        if (tip == OdemeTipi.Veresiye)
+        {
+            await VeresiyeDefteriGerektir().VeresiyeDenetleAsync(satis, tutar, iptal);
+        }
 
         Odeme odeme;
         if (tip == OdemeTipi.Kart)
@@ -274,6 +281,11 @@ public sealed class SatisServisi : ISatisServisi
         await StokYeterliligiDenetleAsync(satis, iptal);
         await KutulariAyirAsync(satis, iptal);
 
+        if (satis.Odemeler.Any(o => o.OdemeTipi == OdemeTipi.Veresiye))
+        {
+            await VeresiyeDefteriGerektir().BorcYazAsync(satis, iptal);
+        }
+
         var simdi = Simdi;
         var aciklama = $"Satış {satis.SatisNo}";
         foreach (var kalem in satis.Kalemler.Where(k => k.KarekodluMu))
@@ -301,6 +313,9 @@ public sealed class SatisServisi : ISatisServisi
         await _denetim.KaydetAsync(DenetimIslemi.SatisTamamlandi, $"{satis.SatisNo} tamamlandı: {Para.Metin(satis.Toplam)}, {satis.Kalemler.Count} satır.", iptal);
         await DinleyicilereBildirAsync(satis);
     }
+
+    private IVeresiyeDefteri VeresiyeDefteriGerektir() =>
+        _veresiye ?? throw new SatisHatasi("Veresiye bu kurulumda kullanılamıyor; cari hesap modülü bağlı değil. Nakit ya da kartla alın.");
 
     private async Task DinleyicilereBildirAsync(Satis satis)
     {

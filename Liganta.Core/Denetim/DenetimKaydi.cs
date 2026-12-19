@@ -88,6 +88,12 @@ public class DenetimKaydi
         DenetimIslemi.KasaAcildi => "Kasa açıldı",
         DenetimIslemi.KasaHareketiEklendi => "Kasaya hareket yazıldı",
         DenetimIslemi.GunSonuYapildi => "Kasa gün sonu yapıldı",
+        DenetimIslemi.CariHesapAcildi => "Cari hesap açıldı",
+        DenetimIslemi.CariTahsilatAlindi => "Cari hesaptan tahsilat alındı",
+        DenetimIslemi.CariLimitDegistirildi => "Veresiye limiti değiştirildi",
+        DenetimIslemi.CariHesapPasiflestirildi => "Cari hesap pasifleştirildi",
+        DenetimIslemi.CariHesapAktiflestirildi => "Cari hesap aktifleştirildi",
+        DenetimIslemi.VeresiyeYazildi => "Veresiye yazıldı",
         _ => islem.ToString()
     };
 

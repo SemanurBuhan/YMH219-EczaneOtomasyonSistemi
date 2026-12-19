@@ -10,6 +10,20 @@ public interface IHastaRepository
 
     Task<IReadOnlyList<Hasta>> AraAsync(string metin, int enFazla = 50, CancellationToken iptal = default);
 
+    async Task<IReadOnlyDictionary<Guid, string>> AdlariGetirAsync(IReadOnlyCollection<Guid> hastaIdler, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(hastaIdler);
+        var adlar = new Dictionary<Guid, string>();
+        foreach (var id in hastaIdler.Distinct())
+        {
+            if (await GetirAsync(id, iptal) is { } hasta)
+            {
+                adlar[id] = hasta.AdSoyad;
+            }
+        }
+        return adlar;
+    }
+
     Task EkleAsync(Hasta hasta, CancellationToken iptal = default);
 
     Task GuncelleAsync(Hasta hasta, CancellationToken iptal = default);

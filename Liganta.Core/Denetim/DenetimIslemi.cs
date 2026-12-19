@@ -27,5 +27,11 @@ public enum DenetimIslemi
     AskidakiKutularBirakildi = 22,
     KasaAcildi = 23,
     KasaHareketiEklendi = 24,
-    GunSonuYapildi = 25
+    GunSonuYapildi = 25,
+    CariHesapAcildi = 26,
+    CariTahsilatAlindi = 27,
+    CariLimitDegistirildi = 28,
+    CariHesapPasiflestirildi = 29,
+    CariHesapAktiflestirildi = 30,
+    VeresiyeYazildi = 31
 }
