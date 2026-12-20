@@ -22,6 +22,17 @@ YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. E
 
 - Ürün ve stok: ürün kartı, karekodla mal kabul, ilk biten ilk çıkar, miad ve kritik stok listeleri, depo fiyat listesi onayı, stok sayımı, Excel ve PDF'e aktarma
 - Kullanıcılar ve giriş: ilk kurulum, "Kim çalışıyor?" girişi, yol gösteren hata mesajları ve geçici kilit, rol yetkileri, kullanıcı ekleme ve pasifleştirme, parola sıfırlama ve değiştirme, işlem kaydı, demo paneli
+- Hastalar ve veresiye: hasta kaydı (TC kimlik numarası şifreli saklanır), düzenli kullanılan ilaçların bitiş listesi, SMS ile hatırlatma (simülatörle, hastanın izniyle, mesajda eczane adı yok), veresiye tahsilat ve hesap dökümü, tüm verinin ZIP olarak dışa aktarılması
+
+## Hasta TC anahtarı
+
+Hastaların TC kimlik numaraları veritabanında şifreli saklanır. Şifreleme anahtarını bilgisayarında bir kez User Secrets'a eklersin (anahtar koda ya da GitHub'a girmez). Önce 32 baytlık rastgele bir anahtar üretip base64 olarak yaz, sonra Liganta.UI klasöründe şunu çalıştır:
+
+```
+dotnet user-secrets set "Liganta:TcAnahtari" "<ANAHTAR>"
+```
+
+Anahtar tanımlı değilse program yine açılır; yalnızca TC numaralı hasta kaydedilirken uyarı verir. Anahtar değişirse eski kayıtların TC'si çözülemez, o yüzden yedeğini güvenli yerde tut.
 
 ## Demo hesapları
 
