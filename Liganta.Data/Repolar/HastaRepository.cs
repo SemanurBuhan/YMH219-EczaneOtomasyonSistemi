@@ -8,20 +8,24 @@ namespace Liganta.Data.Repolar;
 public class HastaRepository : IHastaRepository
 {
     private readonly LigantaDbContext _baglam;
+    private readonly ITcKoruyucu _tcKoruyucu;
 
-    public HastaRepository(LigantaDbContext baglam)
+    public HastaRepository(LigantaDbContext baglam, ITcKoruyucu tcKoruyucu)
     {
         ArgumentNullException.ThrowIfNull(baglam);
+        ArgumentNullException.ThrowIfNull(tcKoruyucu);
         _baglam = baglam;
+        _tcKoruyucu = tcKoruyucu;
     }
 
-    public Task<Hasta?> GetirAsync(Guid hastaId, CancellationToken iptal = default) =>
-        _baglam.Hastalar.FirstOrDefaultAsync(h => h.Id == hastaId, iptal);
+    public async Task<Hasta?> GetirAsync(Guid hastaId, CancellationToken iptal = default) =>
+        TcCoz(await _baglam.Hastalar.FirstOrDefaultAsync(h => h.Id == hastaId, iptal));
 
-    public Task<Hasta?> TcIleBulAsync(TcKimlikNo tcKimlikNo, CancellationToken iptal = default)
+    public async Task<Hasta?> TcIleBulAsync(TcKimlikNo tcKimlikNo, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(tcKimlikNo);
-        return _baglam.Hastalar.FirstOrDefaultAsync(h => h.TcKimlikNo == tcKimlikNo, iptal);
+        var ozet = _tcKoruyucu.Ozet(tcKimlikNo);
+        return TcCoz(await _baglam.Hastalar.FirstOrDefaultAsync(h => h.TcOzeti == ozet, iptal));
     }
 
     public async Task<IReadOnlyList<Hasta>> AraAsync(string metin, int enFazla = 50, CancellationToken iptal = default)
@@ -35,7 +39,8 @@ public class HastaRepository : IHastaRepository
         List<Hasta> bulunanlar;
         if (TcKimlikNo.TryOlustur(temiz, out var tc, out _))
         {
-            bulunanlar = await sorgu.Where(h => h.TcKimlikNo == tc).ToListAsync(iptal);
+            var ozet = _tcKoruyucu.Ozet(tc!);
+            bulunanlar = await sorgu.Where(h => h.TcOzeti == ozet).ToListAsync(iptal);
         }
         else if (TelefonMu(temiz, out var telefon))
         {
@@ -51,6 +56,10 @@ public class HastaRepository : IHastaRepository
         else
         {
             bulunanlar = (await sorgu.ToListAsync(iptal)).Where(h => TurkceArama.Iceriyor(h.AdSoyad, temiz)).ToList();
+        }
+        foreach (var hasta in bulunanlar)
+        {
+            TcCoz(hasta);
         }
         return bulunanlar
             .OrderByDescending(h => h.Aktif)
@@ -76,17 +85,40 @@ public class HastaRepository : IHastaRepository
     public async Task EkleAsync(Hasta hasta, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(hasta);
+        TcKoru(hasta);
         await _baglam.Hastalar.AddAsync(hasta, iptal);
     }
 
     public Task GuncelleAsync(Hasta hasta, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(hasta);
+        TcKoru(hasta);
         _baglam.IzlenmiyorsaGuncelle(hasta);
         return Task.CompletedTask;
     }
 
     public Task<int> KaydetAsync(CancellationToken iptal = default) => _baglam.CakismayiCevirerekKaydetAsync(iptal);
+
+    private void TcKoru(Hasta hasta)
+    {
+        if (hasta.TcKimlikNo is { } tc)
+        {
+            hasta.TcKorumasiAta(_tcKoruyucu.Ozet(tc), _tcKoruyucu.Sifrele(tc));
+        }
+        else
+        {
+            hasta.TcKorumasiAta(null, null);
+        }
+    }
+
+    private Hasta? TcCoz(Hasta? hasta)
+    {
+        if (hasta is { TcSifreli: { } sifreli, TcKimlikNo: null })
+        {
+            hasta.TcKimlikNoYukle(_tcKoruyucu.Coz(sifreli));
+        }
+        return hasta;
+    }
 
     private static bool TelefonMu(string metin, out TelefonNumarasi? telefon)
     {

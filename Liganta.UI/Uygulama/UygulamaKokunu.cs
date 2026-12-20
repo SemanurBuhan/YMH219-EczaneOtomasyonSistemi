@@ -54,6 +54,8 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddSingleton<IKarekodCozucu, KarekodCozucu>();
         hizmetler.AddSingleton<FiyatListesiOkuyucu>();
 
+        hizmetler.AddSingleton<ITcKoruyucu>(_ => ayarlar.TcAnahtari is { } anahtar ? TcKoruyucu.Base64Anahtardan(anahtar) : new AnahtarsizTcKoruyucu());
+
         var baglantiCumlesi = ayarlar.BaglantiCumlesi;
         hizmetler.AddDbContextFactory<LigantaDbContext>(secenek => secenek.UseNpgsql(baglantiCumlesi));
         hizmetler.AddScoped<IsTakipcisi>();

@@ -8,9 +8,13 @@ internal sealed class HastaEslemesi : IEntityTypeConfiguration<Hasta>
 {
     public const string AdSoyadAramaIndeksi = "ix_hastalar_ad_soyad_trgm";
 
-    public const string TcBicimiAdi = "ck_hastalar_tc_kimlik_no_bicimi";
+    public const string TcBicimiAdi = "ck_hastalar_tc_ozeti_bicimi";
 
-    public const string TcBicimi = "tc_kimlik_no ~ '^[1-9][0-9]{10}$'";
+    public const string TcBicimi = "(tc_ozeti IS NULL AND tc_sifreli IS NULL) OR (tc_ozeti ~ '^[0-9a-f]{64}$' AND tc_sifreli IS NOT NULL)";
+
+    public const int TcOzetiUzunlugu = 64;
+
+    public const int TcSifreliEnFazlaUzunluk = 120;
 
     public const string TelefonBicimiAdi = "ck_hastalar_telefon_bicimi";
 
@@ -31,11 +35,14 @@ internal sealed class HastaEslemesi : IEntityTypeConfiguration<Hasta>
             .HasMaxLength(Hasta.AdSoyadEnFazlaUzunluk)
             .IsRequired();
 
-        hasta.Property(h => h.TcKimlikNo)
-            .HasConversion(tc => tc!.Deger, deger => TcKimlikNo.Olustur(deger))
-            .HasMaxLength(TcKimlikNo.Uzunluk)
+        hasta.Ignore(h => h.TcKimlikNo);
+
+        hasta.Property(h => h.TcOzeti)
+            .HasMaxLength(TcOzetiUzunlugu)
             .IsFixedLength();
-        hasta.HasIndex(h => h.TcKimlikNo).IsUnique();
+        hasta.HasIndex(h => h.TcOzeti).IsUnique();
+
+        hasta.Property(h => h.TcSifreli).HasMaxLength(TcSifreliEnFazlaUzunluk);
 
         hasta.Property(h => h.Telefon)
             .HasConversion(telefon => telefon!.Deger, deger => TelefonNumarasi.Olustur(deger))

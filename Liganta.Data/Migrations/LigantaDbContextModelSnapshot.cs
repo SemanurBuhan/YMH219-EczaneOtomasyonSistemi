@@ -276,11 +276,16 @@ namespace Liganta.Data.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
-                    b.Property<string>("TcKimlikNo")
-                        .HasMaxLength(11)
-                        .HasColumnType("character(11)")
-                        .HasColumnName("tc_kimlik_no")
+                    b.Property<string>("TcOzeti")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("tc_ozeti")
                         .IsFixedLength();
+
+                    b.Property<string>("TcSifreli")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("tc_sifreli");
 
                     b.Property<string>("Telefon")
                         .HasMaxLength(10)
@@ -290,9 +295,9 @@ namespace Liganta.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_hastalar");
 
-                    b.HasIndex("TcKimlikNo")
+                    b.HasIndex("TcOzeti")
                         .IsUnique()
-                        .HasDatabaseName("ix_hastalar_tc_kimlik_no");
+                        .HasDatabaseName("ix_hastalar_tc_ozeti");
 
                     b.HasIndex("Telefon")
                         .HasDatabaseName("ix_hastalar_telefon");
@@ -301,7 +306,7 @@ namespace Liganta.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_hastalar_sms_izni_kosullari", "NOT sms_izni OR (telefon IS NOT NULL AND kvkk_riza_zamani IS NOT NULL)");
 
-                            t.HasCheckConstraint("ck_hastalar_tc_kimlik_no_bicimi", "tc_kimlik_no ~ '^[1-9][0-9]{10}$'");
+                            t.HasCheckConstraint("ck_hastalar_tc_ozeti_bicimi", "(tc_ozeti IS NULL AND tc_sifreli IS NULL) OR (tc_ozeti ~ '^[0-9a-f]{64}$' AND tc_sifreli IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_hastalar_telefon_bicimi", "telefon ~ '^[2-9][0-9]{9}$'");
                         });

@@ -34,6 +34,10 @@ public class Hasta
 
     public TcKimlikNo? TcKimlikNo { get; private set; }
 
+    public string? TcOzeti { get; private set; }
+
+    public string? TcSifreli { get; private set; }
+
     public TelefonNumarasi? Telefon { get; private set; }
 
     public DateOnly? DogumTarihi { get; private set; }
@@ -123,6 +127,18 @@ public class Hasta
         }
         SmsIzni = izin;
     }
+
+    public void TcKorumasiAta(string? ozet, string? sifreli)
+    {
+        if ((ozet is null) != (sifreli is null))
+        {
+            throw new HastaHatasi("TC özeti ve şifreli TC birlikte verilmeli.");
+        }
+        TcOzeti = ozet;
+        TcSifreli = sifreli;
+    }
+
+    public void TcKimlikNoYukle(TcKimlikNo? tc) => TcKimlikNo = tc;
 
     public void Pasiflestir() => Aktif = false;
 

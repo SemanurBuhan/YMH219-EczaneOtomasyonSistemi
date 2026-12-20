@@ -16,6 +16,15 @@ public sealed class Ayarlar
             .Build();
     }
 
+    public string? TcAnahtari
+    {
+        get
+        {
+            var deger = _yapilandirma["Liganta:TcAnahtari"];
+            return string.IsNullOrWhiteSpace(deger) ? null : deger;
+        }
+    }
+
     public string BaglantiCumlesi
     {
         get
