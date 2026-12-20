@@ -45,6 +45,7 @@ internal sealed class HastaEslemesi : IEntityTypeConfiguration<Hasta>
         hasta.Property(h => h.DogumTarihi);
         hasta.Property(h => h.KayitZamani).IsRequired();
         hasta.Property(h => h.KvkkRizaZamani);
+        hasta.Property(h => h.KvkkRizaSekli).HasMaxLength(Hasta.RizaSekliEnFazlaUzunluk);
         hasta.Property(h => h.SmsIzni).IsRequired();
         hasta.Property(h => h.Aktif).IsRequired();
 

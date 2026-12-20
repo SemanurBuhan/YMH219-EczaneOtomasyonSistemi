@@ -17,7 +17,7 @@ public sealed class SahteHastaRepository : IHastaRepository
 
     public Task<IReadOnlyList<Hasta>> AraAsync(string metin, int enFazla = 50, CancellationToken iptal = default)
         => Task.FromResult<IReadOnlyList<Hasta>>(Hastalar
-            .Where(h => h.AdSoyad.Contains(metin, StringComparison.CurrentCultureIgnoreCase))
+            .Where(h => h.AdSoyad.Contains(metin, StringComparison.CurrentCultureIgnoreCase) || (h.Telefon is not null && h.Telefon.Deger == metin))
             .Take(enFazla)
             .ToList());
 

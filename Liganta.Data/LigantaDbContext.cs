@@ -5,6 +5,7 @@ using Liganta.Core.Hastalar;
 using Liganta.Core.Kasalar;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
+using Liganta.Core.Sms;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
 using Liganta.Data.Eslemeler;
@@ -56,6 +57,8 @@ public class LigantaDbContext : DbContext
     public DbSet<CariHareket> CariHareketler => Set<CariHareket>();
 
     public DbSet<KronikIlac> KronikIlaclar => Set<KronikIlac>();
+
+    public DbSet<SmsMesaji> SmsMesajlari => Set<SmsMesaji>();
 
     public static string TurkceKatla(string metin) => throw new NotSupportedException("TurkceKatla yalnızca veritabanı sorgusunda kullanılır.");
 

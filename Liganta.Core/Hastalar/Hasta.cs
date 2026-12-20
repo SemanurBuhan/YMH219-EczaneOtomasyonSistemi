@@ -7,6 +7,8 @@ public class Hasta
     public const int AdSoyadEnAzUzunluk = 2;
     public const int AdSoyadEnFazlaUzunluk = 100;
     public const int EnBuyukYas = 130;
+    public const string VarsayilanRizaSekli = "İmzalı form";
+    public const int RizaSekliEnFazlaUzunluk = 50;
 
     private string _adSoyad = string.Empty;
 
@@ -39,6 +41,8 @@ public class Hasta
     public DateTime KayitZamani { get; private set; }
 
     public DateTime? KvkkRizaZamani { get; private set; }
+
+    public string? KvkkRizaSekli { get; private set; }
 
     public bool SmsIzni { get; private set; }
 
@@ -92,9 +96,19 @@ public class Hasta
         }
     }
 
-    public void KvkkRizasiAl(DateTime zaman)
+    public void KvkkRizasiAl(DateTime zaman, string sekli = VarsayilanRizaSekli)
     {
-        KvkkRizaZamani ??= zaman;
+        if (KvkkRizaZamani is not null)
+        {
+            return;
+        }
+        var temiz = string.IsNullOrWhiteSpace(sekli) ? VarsayilanRizaSekli : sekli.Trim();
+        if (temiz.Length > RizaSekliEnFazlaUzunluk)
+        {
+            throw new HastaHatasi($"Onay şekli en fazla {RizaSekliEnFazlaUzunluk} karakter olabilir.");
+        }
+        KvkkRizaZamani = zaman;
+        KvkkRizaSekli = temiz;
     }
 
     public void SmsIzniDegistir(bool izin)

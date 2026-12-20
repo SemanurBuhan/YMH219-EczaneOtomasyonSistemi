@@ -257,6 +257,11 @@ namespace Liganta.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("kayit_zamani");
 
+                    b.Property<string>("KvkkRizaSekli")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("kvkk_riza_sekli");
+
                     b.Property<DateTime?>("KvkkRizaZamani")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("kvkk_riza_zamani");
@@ -792,6 +797,75 @@ namespace Liganta.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Liganta.Core.Sms.SmsMesaji", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("durum");
+
+                    b.Property<Guid?>("GonderenKullaniciId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("gonderen_kullanici_id");
+
+                    b.Property<DateTime?>("GonderimZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gonderim_zamani");
+
+                    b.Property<Guid>("HastaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hasta_id");
+
+                    b.Property<string>("HataNedeni")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("hata_nedeni");
+
+                    b.Property<string>("Metin")
+                        .IsRequired()
+                        .HasMaxLength(480)
+                        .HasColumnType("character varying(480)")
+                        .HasColumnName("metin");
+
+                    b.Property<DateTime>("OlusturmaZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("olusturma_zamani");
+
+                    b.Property<string>("Sablon")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("sablon");
+
+                    b.Property<string>("Telefon")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("telefon");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sms_kuyrugu");
+
+                    b.HasIndex("GonderenKullaniciId")
+                        .HasDatabaseName("ix_sms_kuyrugu_gonderen_kullanici_id");
+
+                    b.HasIndex("HastaId")
+                        .HasDatabaseName("ix_sms_kuyrugu_hasta_id");
+
+                    b.HasIndex("OlusturmaZamani")
+                        .HasDatabaseName("ix_sms_kuyrugu_olusturma_zamani");
+
+                    b.ToTable("sms_kuyrugu", "mesaj", t =>
+                        {
+                            t.HasCheckConstraint("ck_sms_kuyrugu_hata_nedeni", "durum <> 'Hata' OR hata_nedeni IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("Liganta.Core.Stok.KarekodKutu", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1227,6 +1301,22 @@ namespace Liganta.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_satis_kalemleri_urunler_urun_id");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Sms.SmsMesaji", b =>
+                {
+                    b.HasOne("Liganta.Core.Kimlik.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("GonderenKullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sms_kuyrugu_kullanicilar_gonderen_kullanici_id");
+
+                    b.HasOne("Liganta.Core.Hastalar.Hasta", null)
+                        .WithMany()
+                        .HasForeignKey("HastaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sms_kuyrugu_hastalar_hasta_id");
                 });
 
             modelBuilder.Entity("Liganta.Core.Stok.KarekodKutu", b =>
