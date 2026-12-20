@@ -28,6 +28,18 @@ public class HastaRepository : IHastaRepository
         return TcCoz(await _baglam.Hastalar.FirstOrDefaultAsync(h => h.TcOzeti == ozet, iptal));
     }
 
+    public async Task<IReadOnlyList<Hasta>> TumunuGetirAsync(int enFazla = 500, CancellationToken iptal = default)
+    {
+        var liste = await _baglam.Hastalar.AsNoTracking().OrderByDescending(h => h.Aktif).ThenBy(h => h.AdSoyad).Take(Math.Max(1, enFazla)).ToListAsync(iptal);
+        foreach (var hasta in liste)
+        {
+            TcCoz(hasta);
+        }
+        return liste.OrderByDescending(h => h.Aktif).ThenBy(h => h.AdSoyad, TurkceArama.Siralayici).ToList();
+    }
+
+    public Task<int> SayAsync(CancellationToken iptal = default) => _baglam.Hastalar.CountAsync(iptal);
+
     public async Task<IReadOnlyList<Hasta>> AraAsync(string metin, int enFazla = 50, CancellationToken iptal = default)
     {
         if (string.IsNullOrWhiteSpace(metin) || enFazla <= 0)

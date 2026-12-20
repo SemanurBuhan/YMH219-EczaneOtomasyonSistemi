@@ -94,6 +94,7 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IHastaRepository, HastaRepository>();
         hizmetler.AddScoped<ICariHesapRepository, CariHesapRepository>();
         hizmetler.AddScoped<IKronikIlacRepository, KronikIlacRepository>();
+        hizmetler.AddScoped<IHastaServisi, HastaServisi>();
         hizmetler.AddScoped<IKronikIlacServisi, KronikIlacServisi>();
         hizmetler.AddSingleton<ISmsGonderici, SmsSimulatoru>();
         hizmetler.AddScoped<ISmsMesajRepository, SmsMesajRepository>();

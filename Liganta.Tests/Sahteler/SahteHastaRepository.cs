@@ -15,6 +15,11 @@ public sealed class SahteHastaRepository : IHastaRepository
     public Task<Hasta?> TcIleBulAsync(TcKimlikNo tcKimlikNo, CancellationToken iptal = default)
         => Task.FromResult(Hastalar.FirstOrDefault(h => h.TcKimlikNo?.Deger == tcKimlikNo.Deger));
 
+    public Task<IReadOnlyList<Hasta>> TumunuGetirAsync(int enFazla = 500, CancellationToken iptal = default)
+        => Task.FromResult<IReadOnlyList<Hasta>>(Hastalar.OrderBy(h => h.AdSoyad).Take(enFazla).ToList());
+
+    public Task<int> SayAsync(CancellationToken iptal = default) => Task.FromResult(Hastalar.Count);
+
     public Task<IReadOnlyList<Hasta>> AraAsync(string metin, int enFazla = 50, CancellationToken iptal = default)
         => Task.FromResult<IReadOnlyList<Hasta>>(Hastalar
             .Where(h => h.AdSoyad.Contains(metin, StringComparison.CurrentCultureIgnoreCase) || (h.Telefon is not null && h.Telefon.Deger == metin))
