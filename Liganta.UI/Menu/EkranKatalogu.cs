@@ -32,7 +32,7 @@ public static class EkranKatalogu
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, "Hastalar ve veresiye", Keys.None, MenuSimgeleri.Hastalar, HastalarOlustur, Yetki.Hastalar, Yetki.CariVeVeresiye),
         new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi),
-        new EkranKaydi(EkranGrubu.Yonetim, "Ayarlar", Keys.None, MenuSimgeleri.Ayarlar, AyarlarOlustur, Yetki.Ayarlar)
+        new EkranKaydi(EkranGrubu.Yonetim, "Ayarlar", Keys.None, MenuSimgeleri.Ayarlar, AyarlarOlustur, Yetki.Ayarlar, Yetki.DisaAktarma)
     ];
 
     public static Control AltEkranOlustur(AltEkranTuru tur, IServiceProvider hizmetler) => tur switch
@@ -109,8 +109,16 @@ public static class EkranKatalogu
     [
         new AyarBolumu("Kullanıcılar ve yetkiler", KullanicilarBolumuOlustur, Yetki.KullaniciYonetimi),
         new AyarBolumu("Görünüm", h => new GorunumBolumu(h.GetRequiredService<TemaYoneticisi>()), Yetki.Ayarlar),
+        new AyarBolumu("Verilerim", VeriDisaAktarmaOlustur, Yetki.DisaAktarma),
         new AyarBolumu("Demo paneli", DemoPaneliOlustur, Yetki.DemoPaneli)
     ];
+
+    private static Control VeriDisaAktarmaOlustur(IServiceProvider hizmetler) =>
+        new VeriDisaAktarmaBolumu(
+            hizmetler.GetRequiredService<TemaYoneticisi>(),
+            hizmetler.GetRequiredService<IVeriDisaAktarmaServisi>(),
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit,
+            hizmetler.GetRequiredService<IsTakipcisi>());
 
     private static Control DemoPaneliOlustur(IServiceProvider hizmetler)
     {
