@@ -97,7 +97,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             return true;
         }
         var oturum = _hizmetler?.GetService<IOturum>();
-        return oturum is null || oturum.YetkisiVarMi(yetki);
+        return oturum is null || oturum.YetkisiVarMi(yetki) || (ekran.AlternatifYetki is { } alternatif && oturum.YetkisiVarMi(alternatif));
     }
 
     public void SablonuUygula(string html, string css, IReadOnlyDictionary<string, string> simgeler)

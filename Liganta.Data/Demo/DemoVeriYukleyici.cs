@@ -2,9 +2,11 @@ using Bogus;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Eczane;
+using Liganta.Core.Hastalar;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
+using Liganta.Core.Zaman;
 using Liganta.Data.Isler;
 using Microsoft.EntityFrameworkCore;
 
@@ -131,7 +133,8 @@ public sealed class DemoVeriYukleyici
         var urunlerEklendi = await UrunleriYukleAsync(baglam, simdi, iptal);
         var kullanicilarEklendi = await KullanicilariYukleAsync(baglam, simdi, iptal);
         var eczaneEklendi = await EczaneyiYukleAsync(baglam, simdi, iptal);
-        return urunlerEklendi || kullanicilarEklendi || eczaneEklendi;
+        var hastalarEklendi = await HastalariYukleAsync(baglam, simdi, iptal);
+        return urunlerEklendi || kullanicilarEklendi || eczaneEklendi || hastalarEklendi;
     }
 
     public async Task SifirlaAsync(LigantaDbContext baglam, DateTime simdi, string? sifirlayanKullaniciAdi, CancellationToken iptal = default)
@@ -150,6 +153,7 @@ public sealed class DemoVeriYukleyici
         await UrunleriYukleAsync(baglam, simdi, iptal);
         await KullanicilariYukleAsync(baglam, simdi, iptal);
         await EczaneyiYukleAsync(baglam, simdi, iptal);
+        await HastalariYukleAsync(baglam, simdi, iptal);
 
         var kullaniciAdi = Kullanici.KullaniciAdiNormallestir(sifirlayanKullaniciAdi ?? string.Empty);
         var sifirlayan = kullaniciAdi.Length == 0
@@ -187,6 +191,8 @@ public sealed class DemoVeriYukleyici
             return;
         }
 
+        await baglam.KronikIlaclar.ExecuteDeleteAsync(iptal);
+        await baglam.Hastalar.ExecuteDeleteAsync(iptal);
         await baglam.StokHareketleri.ExecuteDeleteAsync(iptal);
         await baglam.KarekodKutulari.ExecuteDeleteAsync(iptal);
         await baglam.StokPartileri.ExecuteDeleteAsync(iptal);
@@ -194,6 +200,45 @@ public sealed class DemoVeriYukleyici
         await baglam.DenetimKayitlari.ExecuteDeleteAsync(iptal);
         await baglam.Kullanicilar.ExecuteDeleteAsync(iptal);
         await baglam.EczaneBilgileri.ExecuteDeleteAsync(iptal);
+    }
+
+    private static readonly IReadOnlyList<DemoHastaTanimi> DemoHastalar =
+    [
+        new("Mehmet Kaya", "5321234567", 1959, true, [new("Ator 20 mg 30 tablet", -30, 30, 42), new("Glifor 1000 mg 100 tablet", -28, 30, 42)]),
+        new("Fatma Şahin", "5332345678", 1964, false, [new("Coversyl 5 mg 30 tablet", -20, 30, null)]),
+        new("Ali Demir", "5343456789", 1971, true, [new("Euthyrox 100 mcg 50 tablet", -27, 30, 4)]),
+        new("Zeynep Arslan", "5354567890", 1980, false, [new("Lantus SoloStar kalem", -5, 30, null)]),
+        new("Hasan Çelik", "5365678901", 1948, false, []),
+        new("Elif Yıldırım", "5376789012", 1992, false, [new("Diamicron MR 60 mg 30 tablet", -35, 30, null)])
+    ];
+
+    public async Task<bool> HastalariYukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(baglam);
+
+        if (await baglam.Hastalar.AnyAsync(iptal))
+        {
+            return false;
+        }
+
+        var bugun = TurkiyeSaati.Gun(simdi);
+        foreach (var tanim in DemoHastalar)
+        {
+            var hasta = new Hasta(tanim.AdSoyad, null, TelefonNumarasi.Olustur(tanim.Telefon), new DateOnly(tanim.DogumYili, 3, 15), simdi.AddDays(-60));
+            if (tanim.SmsIzni)
+            {
+                hasta.KvkkRizasiAl(simdi.AddDays(-45));
+                hasta.SmsIzniDegistir(true);
+            }
+            baglam.Hastalar.Add(hasta);
+            foreach (var ilac in tanim.Ilaclar)
+            {
+                var rapor = ilac.RaporGun is { } gun ? bugun.AddDays(gun) : (DateOnly?)null;
+                baglam.KronikIlaclar.Add(new KronikIlac(hasta.Id, ilac.Ad, null, bugun.AddDays(ilac.AlimGunFarki), ilac.SureGun, rapor, bugun));
+            }
+        }
+        await baglam.SaveChangesAsync(iptal);
+        return true;
     }
 
     public async Task<bool> EczaneyiYukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
@@ -355,6 +400,10 @@ public sealed class DemoVeriYukleyici
     }
 
     public sealed record DemoHesabi(string KullaniciAdi, string AdSoyad, Rol Rol, string Parola);
+
+    private sealed record DemoHastaTanimi(string AdSoyad, string Telefon, int DogumYili, bool SmsIzni, IReadOnlyList<DemoKronikIlacTanimi> Ilaclar);
+
+    private sealed record DemoKronikIlacTanimi(string Ad, int AlimGunFarki, int SureGun, int? RaporGun);
 
     public sealed record DemoEczaneTanimi(string Ad, string Il, string Ilce);
 

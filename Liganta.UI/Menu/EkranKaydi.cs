@@ -8,4 +8,5 @@ public sealed record EkranKaydi(
     Keys Kisayol,
     string SvgSimge,
     Func<IServiceProvider, Control> Fabrika,
-    Yetki? GerekliYetki = null);
+    Yetki? GerekliYetki = null,
+    Yetki? AlternatifYetki = null);

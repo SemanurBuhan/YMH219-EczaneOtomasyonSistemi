@@ -105,7 +105,8 @@ public sealed class KasaPostgreSqlTestleri : IAsyncLifetime
         Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar"));
         Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.kasa_oturumlari"));
         Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hesaplar"));
-        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hastalar"));
+        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hastalar WHERE ad_soyad = 'Ayşe Yılmaz'"));
+        Assert.True(await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.kronik_ilaclar") > 0);
         Assert.True(await _vt.TekDegerAsync<long>("SELECT count(*) FROM katalog.urunler") > 0);
     }
 }
