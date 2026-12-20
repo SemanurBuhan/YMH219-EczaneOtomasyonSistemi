@@ -14,6 +14,8 @@ internal static class EslemeSabitleri
 
     public const string MesajSemasi = "mesaj";
 
+    public const string KuralSemasi = "kural";
+
     public const int BarkodUzunlugu = 14;
 
     public const int EnumUzunlugu = 30;

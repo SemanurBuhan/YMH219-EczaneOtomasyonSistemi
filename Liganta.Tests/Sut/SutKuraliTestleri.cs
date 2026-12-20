@@ -70,3 +70,17 @@ public class SutKuraliTestleri
         Assert.Throws<SutHatasi>(() => new KesintiKaydi(null, new DateOnly(2026, 12, 1), 10m, "yok", null, DateTime.UtcNow, Guid.NewGuid()));
     }
 }
+
+public class RiskliGrupKurallariTestleri
+{
+    [Fact]
+    public void E01_Her_Riskli_Grup_Icin_Onayli_Ve_Benzersiz_Kodlu_Kural_Vardir()
+    {
+        var kurallar = RiskliGrupKurallari.Olustur(new DateOnly(2026, 1, 1), DateTime.UtcNow);
+
+        Assert.Equal(Enum.GetValues<RiskliIlacGrubu>().Order(), kurallar.Select(k => k.RiskliGrup!.Value).Order());
+        Assert.Equal(kurallar.Count, kurallar.Select(k => k.Kod).Distinct().Count());
+        Assert.All(kurallar, k => Assert.True(k.TarihteGecerliMi(new DateOnly(2026, 12, 20))));
+        Assert.All(kurallar, k => Assert.Contains("Örnek kural", k.Kaynak));
+    }
+}
