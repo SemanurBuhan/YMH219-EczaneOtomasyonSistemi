@@ -55,6 +55,8 @@ public class LigantaDbContext : DbContext
 
     public DbSet<CariHareket> CariHareketler => Set<CariHareket>();
 
+    public DbSet<KronikIlac> KronikIlaclar => Set<KronikIlac>();
+
     public static string TurkceKatla(string metin) => throw new NotSupportedException("TurkceKatla yalnızca veritabanı sorgusunda kullanılır.");
 
     protected override void OnConfiguring(DbContextOptionsBuilder secenekler)

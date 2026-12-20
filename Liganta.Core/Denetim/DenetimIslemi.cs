@@ -33,5 +33,15 @@ public enum DenetimIslemi
     CariLimitDegistirildi = 28,
     CariHesapPasiflestirildi = 29,
     CariHesapAktiflestirildi = 30,
-    VeresiyeYazildi = 31
+    VeresiyeYazildi = 31,
+    HastaEklendi = 32,
+    HastaGuncellendi = 33,
+    HastaPasiflestirildi = 34,
+    HastaAktiflestirildi = 35,
+    SmsIzniDegistirildi = 36,
+    KronikIlacEklendi = 37,
+    KronikIlacGuncellendi = 38,
+    KronikEsikDegistirildi = 39,
+    SmsGonderildi = 40,
+    TumVeriDisaAktarildi = 41
 }

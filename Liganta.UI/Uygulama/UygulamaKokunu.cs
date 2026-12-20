@@ -6,6 +6,7 @@ using Liganta.Core.DisSistemler;
 using Liganta.Core.Fiyatlar;
 using Liganta.Core.Isler;
 using Liganta.Core.Cariler;
+using Liganta.Core.Hastalar;
 using Liganta.Core.Kasalar;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
@@ -89,6 +90,8 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IKasaRepository, KasaRepository>();
         hizmetler.AddScoped<IHastaRepository, HastaRepository>();
         hizmetler.AddScoped<ICariHesapRepository, CariHesapRepository>();
+        hizmetler.AddScoped<IKronikIlacRepository, KronikIlacRepository>();
+        hizmetler.AddScoped<IKronikIlacServisi, KronikIlacServisi>();
         hizmetler.AddScoped<KasaServisi>();
         hizmetler.AddScoped<IKasaServisi>(sp => sp.GetRequiredService<KasaServisi>());
         hizmetler.AddScoped<ISatisOlayDinleyicisi>(sp => sp.GetRequiredService<KasaServisi>());

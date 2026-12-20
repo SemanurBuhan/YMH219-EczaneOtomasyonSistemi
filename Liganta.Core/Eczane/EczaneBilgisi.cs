@@ -12,6 +12,10 @@ public class EczaneBilgisi
 
     public const int IlceEnFazlaUzunluk = 50;
 
+    public const int VarsayilanKronikBitisEsigiGun = 15;
+
+    public static readonly IReadOnlyList<int> GecerliKronikBitisEsikleri = [5, 10, 15, 30];
+
     public const string AdAlani = "EczaneAdi";
 
     public const string IlAlani = "Il";
@@ -27,6 +31,8 @@ public class EczaneBilgisi
     public string Ilce { get; private set; }
 
     public DateTime OlusturmaTarihi { get; private set; }
+
+    public int KronikBitisEsigiGun { get; private set; } = VarsayilanKronikBitisEsigiGun;
 
     public string KonumMetni => $"{Ilce}, {Il}";
 
@@ -53,6 +59,15 @@ public class EczaneBilgisi
         Ad = Temizle(ad);
         Il = Temizle(il);
         Ilce = Temizle(ilce);
+    }
+
+    public void KronikBitisEsigiAta(int gun)
+    {
+        if (!GecerliKronikBitisEsikleri.Contains(gun))
+        {
+            throw new ArgumentException($"Bitiş eşiği {string.Join(", ", GecerliKronikBitisEsikleri)} günden biri olmalı.", nameof(gun));
+        }
+        KronikBitisEsigiGun = gun;
     }
 
     public override string ToString() => $"{Ad} ({KonumMetni})";

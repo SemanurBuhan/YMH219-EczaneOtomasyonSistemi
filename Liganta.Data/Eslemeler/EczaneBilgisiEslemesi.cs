@@ -27,6 +27,10 @@ internal sealed class EczaneBilgisiEslemesi : IEntityTypeConfiguration<EczaneBil
 
         eczane.Property(e => e.OlusturmaTarihi).IsRequired();
 
+        eczane.Property(e => e.KronikBitisEsigiGun)
+            .HasDefaultValue(EczaneBilgisi.VarsayilanKronikBitisEsigiGun)
+            .IsRequired();
+
         eczane.Ignore(e => e.KonumMetni);
     }
 }
