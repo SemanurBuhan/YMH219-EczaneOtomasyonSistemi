@@ -21,7 +21,7 @@ public sealed class MalKabulOturumUretici : IMalKabulOturumUretici
         {
             var hizmetler = kapsam.ServiceProvider;
             var oturum = new MalKabulOturumu(
-                hizmetler.GetRequiredService<IStokServisi>(),
+                new IslemBasinaKapsamliStokServisi(_kapsamUretici),
                 hizmetler.GetRequiredService<Liganta.Core.Karekod.IKarekodCozucu>(),
                 hizmetler.GetRequiredService<TimeProvider>(),
                 hizmetler.GetRequiredService<IYetkiDenetleyici>());
