@@ -4,7 +4,7 @@ namespace Liganta.Core.Arayuzler;
 
 public interface IReceteServisi
 {
-    Task<ReceteSorguSonucu> EReceteSorgulaAsync(string eReceteNo, CancellationToken iptal = default);
+    Task<ReceteSorguSonucu> EReceteSorgulaAsync(string eReceteNo, Guid? hastaId = null, CancellationToken iptal = default);
 
     Task<Recete> GetirAsync(Guid receteId, CancellationToken iptal = default);
 

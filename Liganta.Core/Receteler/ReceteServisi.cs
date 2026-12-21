@@ -70,7 +70,7 @@ public sealed class ReceteServisi : IReceteServisi
 
     private Guid KullaniciId => _oturum.KullaniciId ?? throw new YetkisizIslemHatasi(Yetki.ReceteKarsilama, false);
 
-    public async Task<ReceteSorguSonucu> EReceteSorgulaAsync(string eReceteNo, CancellationToken iptal = default)
+    public async Task<ReceteSorguSonucu> EReceteSorgulaAsync(string eReceteNo, Guid? hastaId = null, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.ReceteKarsilama);
         var no = Recete.EReceteNoDogrula(eReceteNo);
@@ -90,7 +90,11 @@ public sealed class ReceteServisi : IReceteServisi
         }
 
         var simdi = Simdi;
-        var hasta = await HastaBulYaDaEkleAsync(bilgi.HastaAdSoyad, simdi, iptal);
+        var (hasta, adaylar) = await HastaBelirleAsync(bilgi, hastaId, simdi, iptal);
+        if (hasta is null)
+        {
+            return new ReceteSorguSonucu(null, sonuc.Tur, $"\"{bilgi.HastaAdSoyad}\" adıyla {adaylar.Count} hasta var. Yanlış hastaya bağlanmasın diye otomatik seçilmedi; doğru hastayı seçip tekrar sorgulayın.", false, adaylar);
+        }
         var recete = new Recete(bilgi.EReceteNo, hasta.Id, bilgi.DoktorAdi, bilgi.DoktorBransi, bilgi.Tarih, bilgi.ReceteTuru, bilgi.KatilimStatusu, simdi, KullaniciId);
         var eklenenRaporlar = new Dictionary<string, Rapor>(StringComparer.OrdinalIgnoreCase);
         foreach (var ilac in bilgi.Ilaclar)
@@ -389,17 +393,47 @@ public sealed class ReceteServisi : IReceteServisi
         await _receteler.GetirAsync(receteId, iptal)
         ?? throw new ReceteHatasi("Reçete bulunamadı. Liste yenilenmiş olabilir; e-reçete numarasıyla tekrar sorgulayın.");
 
-    private async Task<Hasta> HastaBulYaDaEkleAsync(string adSoyad, DateTime simdi, CancellationToken iptal)
+    private async Task<(Hasta? Hasta, IReadOnlyList<Hasta> Adaylar)> HastaBelirleAsync(EReceteBilgisi bilgi, Guid? hastaId, DateTime simdi, CancellationToken iptal)
     {
-        var aranan = TurkceArama.Katla(adSoyad.Trim());
-        var adaylar = await _hastalar.AraAsync(adSoyad.Trim(), 20, iptal);
-        var hasta = adaylar.FirstOrDefault(h => h.Aktif && TurkceArama.Katla(h.AdSoyad) == aranan);
-        if (hasta is not null)
+        if (hastaId is { } secilen)
         {
-            return hasta;
+            var hasta = await _hastalar.GetirAsync(secilen, iptal)
+                ?? throw new ReceteHatasi("Seçilen hasta bulunamadı. Hasta listesini yenileyip tekrar seçin.");
+            return (hasta, [hasta]);
         }
-        hasta = new Hasta(adSoyad, null, null, null, simdi);
-        await _hastalar.EkleAsync(hasta, iptal);
-        return hasta;
+
+        TcKimlikNo? tc = null;
+        var tcAnahtariVar = false;
+        if (TcKimlikNo.TryOlustur(bilgi.HastaTcKimlikNo, out var okunan, out _))
+        {
+            tc = okunan;
+            try
+            {
+                if (await _hastalar.TcIleBulAsync(okunan!, iptal) is { } tcIleBulunan)
+                {
+                    return (tcIleBulunan, [tcIleBulunan]);
+                }
+                tcAnahtariVar = true;
+            }
+            catch (HastaHatasi)
+            {
+            }
+        }
+
+        var aranan = TurkceArama.Katla(bilgi.HastaAdSoyad.Trim());
+        var adaylar = (await _hastalar.AraAsync(bilgi.HastaAdSoyad.Trim(), 20, iptal))
+            .Where(h => h.Aktif && TurkceArama.Katla(h.AdSoyad) == aranan && (tc is null || h.TcKimlikNo is null || h.TcKimlikNo.Deger == tc.Deger))
+            .ToList();
+        if (adaylar.Count == 1)
+        {
+            return (adaylar[0], adaylar);
+        }
+        if (adaylar.Count > 1)
+        {
+            return (null, adaylar);
+        }
+        var yeni = new Hasta(bilgi.HastaAdSoyad, tcAnahtariVar ? tc : null, null, null, simdi);
+        await _hastalar.EkleAsync(yeni, iptal);
+        return (yeni, [yeni]);
     }
 }
