@@ -233,6 +233,87 @@ namespace Liganta.Data.Migrations
                     b.ToTable("eczane", "kimlik");
                 });
 
+            modelBuilder.Entity("Liganta.Core.GidenKutusu.GidenMesaj", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DenemeSayisi")
+                        .HasColumnType("integer")
+                        .HasColumnName("deneme_sayisi");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("durum");
+
+                    b.Property<DateTime?>("GonderimZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gonderim_zamani");
+
+                    b.Property<string>("Icerik")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("icerik");
+
+                    b.Property<Guid>("IlgiliKayitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ilgili_kayit_id");
+
+                    b.Property<DateTime>("OlusturmaZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("olusturma_zamani");
+
+                    b.Property<DateTime>("SiradakiDenemeZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("siradaki_deneme_zamani");
+
+                    b.Property<DateTime?>("SonDenemeZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("son_deneme_zamani");
+
+                    b.Property<string>("SonHata")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("son_hata");
+
+                    b.Property<string>("Sonuc")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("sonuc");
+
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tur");
+
+                    b.HasKey("Id")
+                        .HasName("pk_giden_mesajlar");
+
+                    b.HasIndex("IlgiliKayitId")
+                        .HasDatabaseName("ix_giden_mesajlar_ilgili_kayit_id");
+
+                    b.HasIndex("OlusturmaZamani", "Id")
+                        .HasDatabaseName("ix_giden_mesajlar_bekleyen_sirasi")
+                        .HasFilter("durum = 'Bekliyor'");
+
+                    b.ToTable("giden_mesajlar", "mesaj", t =>
+                        {
+                            t.HasCheckConstraint("ck_giden_mesajlar_deneme_sayisi_negatif_degil", "deneme_sayisi >= 0");
+
+                            t.HasCheckConstraint("ck_giden_mesajlar_sonuclanan_zamanli", "durum = 'Bekliyor' OR gonderim_zamani IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("Liganta.Core.Hastalar.Hasta", b =>
                 {
                     b.Property<Guid>("Id")
@@ -585,6 +666,315 @@ namespace Liganta.Data.Migrations
                     b.ToTable("kullanicilar", "kimlik", t =>
                         {
                             t.HasCheckConstraint("ck_kullanicilar_kullanici_adi_kucuk_harf", "kullanici_adi ~ '^[a-z0-9]+(\\.[a-z0-9]+)*$'");
+                        });
+                });
+
+            modelBuilder.Entity("Liganta.Core.Receteler.EslenenKutu", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("BirimFiyat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("birim_fiyat");
+
+                    b.Property<DateTime>("EslemeZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("esleme_zamani");
+
+                    b.Property<string>("HamKarekod")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("ham_karekod");
+
+                    b.Property<Guid>("KarekodKutuId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("karekod_kutu_id");
+
+                    b.Property<Guid>("ReceteKalemiId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recete_kalemi_id");
+
+                    b.Property<string>("UrunAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("urun_adi");
+
+                    b.Property<Guid>("UrunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("urun_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_eslenen_kutular");
+
+                    b.HasIndex("KarekodKutuId")
+                        .HasDatabaseName("ix_eslenen_kutular_karekod_kutu_id");
+
+                    b.HasIndex("ReceteKalemiId")
+                        .HasDatabaseName("ix_eslenen_kutular_recete_kalemi_id");
+
+                    b.HasIndex("UrunId")
+                        .HasDatabaseName("ix_eslenen_kutular_urun_id");
+
+                    b.ToTable("eslenen_kutular", "recete", t =>
+                        {
+                            t.HasCheckConstraint("ck_eslenen_kutular_birim_fiyat_negatif_degil", "birim_fiyat >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Liganta.Core.Receteler.Rapor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("Baslangic")
+                        .HasColumnType("date")
+                        .HasColumnName("baslangic");
+
+                    b.Property<DateOnly>("Bitis")
+                        .HasColumnType("date")
+                        .HasColumnName("bitis");
+
+                    b.Property<string>("Doz")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("doz");
+
+                    b.Property<Guid>("HastaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hasta_id");
+
+                    b.Property<string>("RaporNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("rapor_no");
+
+                    b.Property<string>("TaniAdi")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("tani_adi");
+
+                    b.Property<string>("TaniKodu")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("tani_kodu");
+
+                    b.HasKey("Id")
+                        .HasName("pk_raporlar");
+
+                    b.HasIndex("HastaId", "RaporNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_raporlar_hasta_id_rapor_no");
+
+                    b.ToTable("raporlar", "recete", t =>
+                        {
+                            t.HasCheckConstraint("ck_raporlar_tarih_sirasi", "bitis >= baslangic");
+                        });
+                });
+
+            modelBuilder.Entity("Liganta.Core.Receteler.Recete", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("DoktorAdi")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("doktor_adi");
+
+                    b.Property<string>("DoktorBransi")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("doktor_bransi");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("durum");
+
+                    b.Property<string>("EReceteNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("e_recete_no");
+
+                    b.Property<bool>("ElleGirildi")
+                        .HasColumnType("boolean")
+                        .HasColumnName("elle_girildi");
+
+                    b.Property<Guid>("HastaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hasta_id");
+
+                    b.Property<string>("KatilimStatusu")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("katilim_statusu");
+
+                    b.Property<Guid>("KaydedenKullaniciId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("kaydeden_kullanici_id");
+
+                    b.Property<DateTime>("KayitZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("kayit_zamani");
+
+                    b.Property<string>("Kurum")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kurum");
+
+                    b.Property<string>("ProvizyonNo")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("provizyon_no");
+
+                    b.Property<decimal>("ReceteKatilimPayi")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("recete_katilim_payi");
+
+                    b.Property<string>("ReceteTuru")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("recete_turu");
+
+                    b.Property<string>("RetNedeni")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("ret_nedeni");
+
+                    b.Property<Guid?>("SatisId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("satis_id");
+
+                    b.Property<DateTime>("SonIslemZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("son_islem_zamani");
+
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateOnly>("Tarih")
+                        .HasColumnType("date")
+                        .HasColumnName("tarih");
+
+                    b.HasKey("Id")
+                        .HasName("pk_receteler");
+
+                    b.HasIndex("Durum")
+                        .HasDatabaseName("ix_receteler_durum");
+
+                    b.HasIndex("EReceteNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_receteler_e_recete_no");
+
+                    b.HasIndex("KaydedenKullaniciId")
+                        .HasDatabaseName("ix_receteler_kaydeden_kullanici_id");
+
+                    b.HasIndex("SatisId")
+                        .HasDatabaseName("ix_receteler_satis_id");
+
+                    b.HasIndex("HastaId", "Tarih")
+                        .HasDatabaseName("ix_receteler_hasta_id_tarih");
+
+                    b.ToTable("receteler", "recete", t =>
+                        {
+                            t.HasCheckConstraint("ck_receteler_karsilanan_provizyonlu", "durum <> 'Karsilandi' OR provizyon_no IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_receteler_recete_katilim_payi_negatif_degil", "recete_katilim_payi >= 0");
+
+                            t.HasCheckConstraint("ck_receteler_reddedilen_nedenli", "durum <> 'Reddedildi' OR ret_nedeni IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Liganta.Core.Receteler.ReceteKalemi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AtcKodu")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("atc_kodu");
+
+                    b.Property<string>("Doz")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("doz");
+
+                    b.Property<string>("EtkenMadde")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("etken_madde");
+
+                    b.Property<string>("IlacAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("ilac_adi");
+
+                    b.Property<decimal>("KatilimPayi")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("katilim_payi");
+
+                    b.Property<int>("KullanimSuresiGun")
+                        .HasColumnType("integer")
+                        .HasColumnName("kullanim_suresi_gun");
+
+                    b.Property<int>("KutuAdedi")
+                        .HasColumnType("integer")
+                        .HasColumnName("kutu_adedi");
+
+                    b.Property<Guid?>("RaporId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rapor_id");
+
+                    b.Property<Guid>("ReceteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recete_id");
+
+                    b.Property<int>("SiraNo")
+                        .HasColumnType("integer")
+                        .HasColumnName("sira_no");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recete_kalemleri");
+
+                    b.HasIndex("RaporId")
+                        .HasDatabaseName("ix_recete_kalemleri_rapor_id");
+
+                    b.HasIndex("ReceteId", "SiraNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recete_kalemleri_recete_id_sira_no");
+
+                    b.ToTable("recete_kalemleri", "recete", t =>
+                        {
+                            t.HasCheckConstraint("ck_recete_kalemleri_katilim_payi_negatif_degil", "katilim_payi >= 0");
+
+                            t.HasCheckConstraint("ck_recete_kalemleri_kullanim_suresi_aralikta", "kullanim_suresi_gun BETWEEN 1 AND 365");
+
+                            t.HasCheckConstraint("ck_recete_kalemleri_kutu_adedi_aralikta", "kutu_adedi BETWEEN 1 AND 99");
                         });
                 });
 
@@ -1089,6 +1479,9 @@ namespace Liganta.Data.Migrations
                     b.HasIndex("KaydedenKullaniciId")
                         .HasDatabaseName("ix_kesinti_kayitlari_kaydeden_kullanici_id");
 
+                    b.HasIndex("ReceteId")
+                        .HasDatabaseName("ix_kesinti_kayitlari_recete_id");
+
                     b.HasIndex("Tarih")
                         .HasDatabaseName("ix_kesinti_kayitlari_tarih");
 
@@ -1413,6 +1806,79 @@ namespace Liganta.Data.Migrations
                         .HasConstraintName("fk_kasa_oturumlari_kullanicilar_kapatan_kullanici_id");
                 });
 
+            modelBuilder.Entity("Liganta.Core.Receteler.EslenenKutu", b =>
+                {
+                    b.HasOne("Liganta.Core.Stok.KarekodKutu", null)
+                        .WithMany()
+                        .HasForeignKey("KarekodKutuId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_eslenen_kutular_karekod_kutulari_karekod_kutu_id");
+
+                    b.HasOne("Liganta.Core.Receteler.ReceteKalemi", null)
+                        .WithMany("Kutular")
+                        .HasForeignKey("ReceteKalemiId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_eslenen_kutular_recete_kalemleri_recete_kalemi_id");
+
+                    b.HasOne("Liganta.Core.Urunler.Urun", null)
+                        .WithMany()
+                        .HasForeignKey("UrunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_eslenen_kutular_urunler_urun_id");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Receteler.Rapor", b =>
+                {
+                    b.HasOne("Liganta.Core.Hastalar.Hasta", null)
+                        .WithMany()
+                        .HasForeignKey("HastaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_raporlar_hastalar_hasta_id");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Receteler.Recete", b =>
+                {
+                    b.HasOne("Liganta.Core.Hastalar.Hasta", null)
+                        .WithMany()
+                        .HasForeignKey("HastaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_receteler_hastalar_hasta_id");
+
+                    b.HasOne("Liganta.Core.Kimlik.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("KaydedenKullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_receteler_kullanicilar_kaydeden_kullanici_id");
+
+                    b.HasOne("Liganta.Core.Satislar.Satis", null)
+                        .WithMany()
+                        .HasForeignKey("SatisId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_receteler_satislar_satis_id");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Receteler.ReceteKalemi", b =>
+                {
+                    b.HasOne("Liganta.Core.Receteler.Rapor", null)
+                        .WithMany()
+                        .HasForeignKey("RaporId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_recete_kalemleri_raporlar_rapor_id");
+
+                    b.HasOne("Liganta.Core.Receteler.Recete", null)
+                        .WithMany("Kalemler")
+                        .HasForeignKey("ReceteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recete_kalemleri_receteler_recete_id");
+                });
+
             modelBuilder.Entity("Liganta.Core.Satislar.Odeme", b =>
                 {
                     b.HasOne("Liganta.Core.Satislar.Satis", null)
@@ -1528,6 +1994,12 @@ namespace Liganta.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_kesinti_kayitlari_kullanicilar_kaydeden_kullanici_id");
+
+                    b.HasOne("Liganta.Core.Receteler.Recete", null)
+                        .WithMany()
+                        .HasForeignKey("ReceteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_kesinti_kayitlari_receteler_recete_id");
                 });
 
             modelBuilder.Entity("Liganta.Core.Sut.SutKurali", b =>
@@ -1542,6 +2014,16 @@ namespace Liganta.Data.Migrations
             modelBuilder.Entity("Liganta.Core.Kasalar.KasaOturumu", b =>
                 {
                     b.Navigation("Hareketler");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Receteler.Recete", b =>
+                {
+                    b.Navigation("Kalemler");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Receteler.ReceteKalemi", b =>
+                {
+                    b.Navigation("Kutular");
                 });
 
             modelBuilder.Entity("Liganta.Core.Satislar.Satis", b =>

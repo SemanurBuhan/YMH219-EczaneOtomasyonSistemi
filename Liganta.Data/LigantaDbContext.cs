@@ -1,9 +1,11 @@
 using Liganta.Core.Cariler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Eczane;
+using Liganta.Core.GidenKutusu;
 using Liganta.Core.Hastalar;
 using Liganta.Core.Kasalar;
 using Liganta.Core.Kimlik;
+using Liganta.Core.Receteler;
 using Liganta.Core.Satislar;
 using Liganta.Core.Sms;
 using Liganta.Core.Stok;
@@ -65,6 +67,16 @@ public class LigantaDbContext : DbContext
 
     public DbSet<KesintiKaydi> KesintiKayitlari => Set<KesintiKaydi>();
 
+    public DbSet<Recete> Receteler => Set<Recete>();
+
+    public DbSet<ReceteKalemi> ReceteKalemleri => Set<ReceteKalemi>();
+
+    public DbSet<EslenenKutu> EslenenKutular => Set<EslenenKutu>();
+
+    public DbSet<Rapor> Raporlar => Set<Rapor>();
+
+    public DbSet<GidenMesaj> GidenMesajlar => Set<GidenMesaj>();
+
     public static string TurkceKatla(string metin) => throw new NotSupportedException("TurkceKatla yalnızca veritabanı sorgusunda kullanılır.");
 
     protected override void OnConfiguring(DbContextOptionsBuilder secenekler)
@@ -92,6 +104,8 @@ public class LigantaDbContext : DbContext
             });
             model.Entity<Hasta>().Property<uint>(SurumOzelligi).IsRowVersion();
             model.Entity<CariHesap>().Property<uint>(SurumOzelligi).IsRowVersion();
+            model.Entity<Recete>().Property<uint>(SurumOzelligi).IsRowVersion();
+            model.Entity<GidenMesaj>().Property<uint>(SurumOzelligi).IsRowVersion();
         }
         else
         {
@@ -127,6 +141,14 @@ public class LigantaDbContext : DbContext
             CikarilanlariAyikla(satis.Id, satis.Kalemler, nameof(SatisKalemi.SatisId));
             CikarilanlariAyikla(satis.Id, satis.Odemeler, nameof(Odeme.SatisId));
         }
+        var kalemler = ChangeTracker.Entries<ReceteKalemi>()
+            .Where(e => e.State != EntityState.Deleted)
+            .Select(e => e.Entity)
+            .ToList();
+        foreach (var kalem in kalemler)
+        {
+            CikarilanlariAyikla(kalem.Id, kalem.Kutular, nameof(EslenenKutu.ReceteKalemiId));
+        }
     }
 
     private void HareketAlanKasalariSurumle()
@@ -148,13 +170,13 @@ public class LigantaDbContext : DbContext
         }
     }
 
-    private void CikarilanlariAyikla<T>(Guid satisId, IReadOnlyList<T> mevcutlar, string satisIdOzelligi)
+    private void CikarilanlariAyikla<T>(Guid sahipId, IReadOnlyList<T> mevcutlar, string sahipIdOzelligi)
         where T : class
     {
         var kalanlar = mevcutlar.ToHashSet(ReferenceEqualityComparer.Instance);
         var cikarilanlar = ChangeTracker.Entries<T>()
             .Where(e => e.State != EntityState.Deleted
-                && e.Property<Guid>(satisIdOzelligi).OriginalValue == satisId
+                && e.Property<Guid>(sahipIdOzelligi).OriginalValue == sahipId
                 && !kalanlar.Contains(e.Entity))
             .ToList();
         foreach (var giris in cikarilanlar)

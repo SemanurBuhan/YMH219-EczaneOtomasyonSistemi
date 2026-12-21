@@ -195,6 +195,11 @@ public sealed class DemoVeriYukleyici
         }
 
         await baglam.KesintiKayitlari.ExecuteDeleteAsync(iptal);
+        await baglam.GidenMesajlar.ExecuteDeleteAsync(iptal);
+        await baglam.EslenenKutular.ExecuteDeleteAsync(iptal);
+        await baglam.ReceteKalemleri.ExecuteDeleteAsync(iptal);
+        await baglam.Receteler.ExecuteDeleteAsync(iptal);
+        await baglam.Raporlar.ExecuteDeleteAsync(iptal);
         await baglam.SutKurallari.ExecuteDeleteAsync(iptal);
         await baglam.KronikIlaclar.ExecuteDeleteAsync(iptal);
         await baglam.Hastalar.ExecuteDeleteAsync(iptal);

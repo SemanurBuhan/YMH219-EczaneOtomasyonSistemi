@@ -1,4 +1,5 @@
 using Liganta.Core.Kimlik;
+using Liganta.Core.Receteler;
 using Liganta.Core.Sut;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -40,11 +41,17 @@ internal sealed class KesintiKaydiEslemesi : IEntityTypeConfiguration<KesintiKay
             .HasForeignKey(k => k.IlgiliSutKuraliId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        kayit.HasOne<Recete>()
+            .WithMany()
+            .HasForeignKey(k => k.ReceteId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         kayit.HasOne<Kullanici>()
             .WithMany()
             .HasForeignKey(k => k.KaydedenKullaniciId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        kayit.HasIndex(k => k.ReceteId);
         kayit.HasIndex(k => k.IlgiliSutKuraliId);
         kayit.HasIndex(k => k.KaydedenKullaniciId);
         kayit.HasIndex(k => k.Tarih);
