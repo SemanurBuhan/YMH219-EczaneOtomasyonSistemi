@@ -4,6 +4,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.DisSistemler;
 using Liganta.Core.Fiyatlar;
+using Liganta.Core.GidenKutusu;
 using Liganta.Core.Isler;
 using Liganta.Core.Cariler;
 using Liganta.Core.DisaAktarma;
@@ -12,6 +13,7 @@ using Liganta.Core.Kasalar;
 using Liganta.Core.Sms;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
+using Liganta.Core.Receteler;
 using Liganta.Core.Satislar;
 using Liganta.Core.Sayim;
 using Liganta.Core.Stok;
@@ -53,6 +55,11 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddSingleton<IPosServisi>(sp => new ZamanAsimliPosServisi(
             new PosSimulatoru(sp.GetRequiredService<ISimulatorAyarlari>(), sp.GetRequiredService<TimeProvider>()),
             sp.GetRequiredService<TimeProvider>()));
+        hizmetler.AddSingleton<MedulaSimulatoru>();
+        hizmetler.AddSingleton<IMedulaServisi>(sp => new ZamanAsimliMedulaServisi(
+            sp.GetRequiredService<MedulaSimulatoru>(),
+            sp.GetRequiredService<TimeProvider>()));
+        hizmetler.AddSingleton<GidenKutusuKilidi>();
         hizmetler.AddSingleton<IKarekodCozucu, KarekodCozucu>();
         hizmetler.AddSingleton<FiyatListesiOkuyucu>();
 
@@ -83,6 +90,10 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<ISatisRepository, SatisRepository>();
         hizmetler.AddScoped<IAskidakiKutuRepository, AskidakiKutuRepository>();
         hizmetler.AddScoped<ISatisServisi, SatisServisi>();
+        hizmetler.AddScoped<IReceteRepository, ReceteRepository>();
+        hizmetler.AddScoped<IGidenKutusuRepository, GidenKutusuRepository>();
+        hizmetler.AddScoped<IGidenKutusuServisi, GidenKutusuServisi>();
+        hizmetler.AddScoped<IReceteServisi, ReceteServisi>();
         hizmetler.AddScoped<IYarimSatisServisi, YarimSatisServisi>();
         hizmetler.AddScoped<IFiyatListesiServisi, FiyatListesiServisi>();
         hizmetler.AddScoped<IAnaSayfaOzetServisi, AnaSayfaOzetServisi>();

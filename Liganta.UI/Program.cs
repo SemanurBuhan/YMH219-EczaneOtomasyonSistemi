@@ -1,4 +1,5 @@
 using DevExpress.XtraEditors;
+using Liganta.Core.Arayuzler;
 using Liganta.Core.Gunluk;
 using System.Globalization;
 using Liganta.UI.Ekranlar.Giris;
@@ -39,6 +40,12 @@ static class Program
                 HataYoneticisi.Gunluge);
             temizleyici.BirKezCalistirAsync().GetAwaiter().GetResult();
             temizleyici.Baslat();
+            using var gidenKutusu = new GidenKutusuGondericisi(
+                kok.Hizmetler.GetRequiredService<IServiceScopeFactory>(),
+                TimeProvider.System,
+                HataYoneticisi.Gunluge,
+                kok.Hizmetler.GetRequiredService<ISimulatorAyarlari>());
+            gidenKutusu.Baslat();
             bool yenidenGiris;
             string? girisMesaji = null;
             do
