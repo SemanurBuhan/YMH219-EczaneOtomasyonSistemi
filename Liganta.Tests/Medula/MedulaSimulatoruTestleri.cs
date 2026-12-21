@@ -146,6 +146,17 @@ public class MedulaSimulatoruTestleri
     }
 
     [Fact]
+    public async Task E10_Hasta_Recete_Sorgusu_Coksede_Baglanti_Yok_Doner()
+    {
+        _ayarlar.DurumAyarla(DisSistemTuru.Medula, SimulatorDurumu.Cokus);
+
+        var sonuc = await _medula.HastaninEReceteleriniSorgulaAsync("Mehmet Kaya", null).WaitAsync(Bekleme);
+
+        Assert.Equal(MedulaSonucTuru.BaglantiYok, sonuc.Tur);
+        Assert.Null(sonuc.EReceteNolari);
+    }
+
+    [Fact]
     public async Task Yanit_Gecikmesi_Kadar_Bekler()
     {
         _ayarlar.YanitGecikmesi = TimeSpan.FromSeconds(2);

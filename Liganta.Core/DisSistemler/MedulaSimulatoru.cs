@@ -60,6 +60,20 @@ public sealed class MedulaSimulatoru : IMedulaServisi
         return MedulaSonucu.Sorgulandi(bilgi);
     }
 
+    public async Task<MedulaSonucu> HastaninEReceteleriniSorgulaAsync(string hastaAdSoyad, string? tcKimlikNo, CancellationToken iptal = default)
+    {
+        var durum = await BekleAsync(iptal);
+        if (durum == SimulatorDurumu.Ret)
+        {
+            return MedulaSonucu.Reddedildi(RetNedeni);
+        }
+        var numaralar = DemoEReceteleri.HastaninNumaralari(hastaAdSoyad);
+        lock (_kilit)
+        {
+            return MedulaSonucu.HastaReceteleri(numaralar.Where(n => !_karsilananlar.ContainsKey(n)).ToList());
+        }
+    }
+
     public async Task<MedulaSonucu> ReceteKaydetAsync(MedulaReceteIstegi istek, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(istek);

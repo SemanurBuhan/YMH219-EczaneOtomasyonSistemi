@@ -1,6 +1,6 @@
 namespace Liganta.Core.DisSistemler;
 
-public sealed record MedulaSonucu(MedulaSonucTuru Tur, string Mesaj, string? ProvizyonNo = null, EReceteBilgisi? EReceteBilgisi = null)
+public sealed record MedulaSonucu(MedulaSonucTuru Tur, string Mesaj, string? ProvizyonNo = null, EReceteBilgisi? EReceteBilgisi = null, IReadOnlyList<string>? EReceteNolari = null)
 {
     public bool OnaylandiMi => Tur == MedulaSonucTuru.Onaylandi;
 
@@ -8,6 +8,9 @@ public sealed record MedulaSonucu(MedulaSonucTuru Tur, string Mesaj, string? Pro
 
     public static MedulaSonucu Sorgulandi(EReceteBilgisi bilgi) =>
         new(MedulaSonucTuru.Onaylandi, $"{bilgi.EReceteNo} numaralı e-reçete MEDULA'dan geldi ({bilgi.Ilaclar.Count} ilaç).", null, bilgi);
+
+    public static MedulaSonucu HastaReceteleri(IReadOnlyList<string> eReceteNolari) =>
+        new(MedulaSonucTuru.Onaylandi, $"Hastanın karşılanmamış {eReceteNolari.Count} e-reçetesi var.", null, null, eReceteNolari);
 
     public static MedulaSonucu Onaylandi(string eReceteNo, string provizyonNo) =>
         new(MedulaSonucTuru.Onaylandi, $"{eReceteNo} numaralı reçete MEDULA'ya kaydedildi. Provizyon no: {provizyonNo}.", provizyonNo);

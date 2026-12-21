@@ -47,6 +47,12 @@ public static class DemoEReceteleri
 
     public static IReadOnlyList<string> Numaralar { get; } = Tanimlar.Select(t => t.EReceteNo).ToList();
 
+    public static IReadOnlyList<string> HastaninNumaralari(string hastaAdSoyad)
+    {
+        var aranan = Metin.TurkceArama.Katla((hastaAdSoyad ?? string.Empty).Trim());
+        return Tanimlar.Where(t => Metin.TurkceArama.Katla(t.HastaAdSoyad) == aranan).Select(t => t.EReceteNo).ToList();
+    }
+
     public static EReceteBilgisi? Bul(string eReceteNo, DateOnly bugun)
     {
         var tanim = Tanimlar.FirstOrDefault(t => string.Equals(t.EReceteNo, eReceteNo?.Trim(), StringComparison.OrdinalIgnoreCase));

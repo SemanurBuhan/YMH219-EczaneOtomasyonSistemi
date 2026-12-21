@@ -258,6 +258,28 @@ public sealed class ReceteServisi : IReceteServisi
         return await _receteler.DurumaGoreGetirAsync(durum, 200, iptal);
     }
 
+    public async Task<IReadOnlyList<string>> HastaninDigerEReceteleriAsync(Guid receteId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.ReceteKarsilama);
+        var recete = await ReceteBulAsync(receteId, iptal);
+        var hasta = await _hastalar.GetirAsync(recete.HastaId, iptal);
+        if (hasta is null)
+        {
+            return [];
+        }
+        var sonuc = await _medula.HastaninEReceteleriniSorgulaAsync(hasta.AdSoyad, hasta.TcKimlikNo?.Deger, iptal);
+        if (!sonuc.OnaylandiMi || sonuc.EReceteNolari is not { } numaralar)
+        {
+            return [];
+        }
+        var bugun = TurkiyeSaati.Bugun(_saat);
+        var yereldekiler = (await _receteler.HastaninReceteleriAsync(hasta.Id, TurkiyeSaati.GunBaslangiciUtc(bugun), iptal))
+            .Where(r => r.SatisId is not null || r.Durum is ReceteDurumu.Reddedildi or ReceteDurumu.IptalEdildi)
+            .Select(r => r.EReceteNo)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return numaralar.Where(n => !string.Equals(n, recete.EReceteNo, StringComparison.OrdinalIgnoreCase) && !yereldekiler.Contains(n)).ToList();
+    }
+
     public async Task<IReadOnlyList<Recete>> HastaninOdenecekReceteleriAsync(Guid hastaId, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.ReceteKarsilama);

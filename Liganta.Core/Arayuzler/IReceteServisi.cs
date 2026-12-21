@@ -18,6 +18,8 @@ public interface IReceteServisi
 
     Task<ReceteKarsilamaSonucu> KarsilaAsync(Guid receteId, CancellationToken iptal = default);
 
+    Task<IReadOnlyList<string>> HastaninDigerEReceteleriAsync(Guid receteId, CancellationToken iptal = default);
+
     Task<IReadOnlyList<Recete>> HastaninOdenecekReceteleriAsync(Guid hastaId, CancellationToken iptal = default);
 
     Task<TopluReceteOdemesi> TekOdemedeToplaAsync(Guid hastaId, IReadOnlyCollection<Guid> receteIdleri, CancellationToken iptal = default);

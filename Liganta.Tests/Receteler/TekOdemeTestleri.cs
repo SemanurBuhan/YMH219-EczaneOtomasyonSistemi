@@ -161,6 +161,18 @@ public class TekOdemeTestleri
     }
 
     [Fact]
+    public async Task E09_Hastanin_Bugunku_Diger_EReceteleri_Bulunur_Karsilananlar_Dusulur()
+    {
+        var ilk = (await _servis.EReceteSorgulaAsync("1MK2601")).Recete!;
+
+        Assert.Equal(["1MK2602", "1MK2603"], await _servis.HastaninDigerEReceteleriAsync(ilk.Id));
+
+        await KarsilanmisReceteAsync("1MK2602");
+
+        Assert.Equal(["1MK2603"], await _servis.HastaninDigerEReceteleriAsync(ilk.Id));
+    }
+
+    [Fact]
     public async Task E09_Taslak_Recete_Odemeye_Alinmaz()
     {
         var taslak = (await _servis.EReceteSorgulaAsync("1MK2602")).Recete!;
