@@ -1,13 +1,16 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Denetim;
 using Liganta.Core.DisSistemler;
 using Liganta.Core.GidenKutusu;
 using Liganta.Core.Hastalar;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Receteler;
+using Liganta.Core.Satislar;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
 using Liganta.Data;
+using Liganta.Data.Isler;
 using Liganta.Data.Repolar;
 using Liganta.Tests.Sahteler;
 using Microsoft.EntityFrameworkCore;
@@ -74,6 +77,14 @@ public sealed class ReceteUctanUcaTestleri : IAsyncLifetime
         hizmetler.AddScoped<IReceteRepository, ReceteRepository>();
         hizmetler.AddScoped<IGidenKutusuRepository, GidenKutusuRepository>();
         hizmetler.AddScoped<IGidenKutusuServisi, GidenKutusuServisi>();
+        hizmetler.AddSingleton<IPosServisi>(sp => new ZamanAsimliPosServisi(new PosSimulatoru(sp.GetRequiredService<ISimulatorAyarlari>(), sp.GetRequiredService<TimeProvider>()), sp.GetRequiredService<TimeProvider>()));
+        hizmetler.AddScoped<ISiraliIslem, PostgreSqlSiraliIslem>();
+        hizmetler.AddScoped<IDenetimKaydiRepository, DenetimKaydiRepository>();
+        hizmetler.AddScoped<IDenetimKaydedici, DenetimKaydedici>();
+        hizmetler.AddScoped<IKarekodKutuRepository, KarekodKutuRepository>();
+        hizmetler.AddScoped<IStokServisi, StokServisi>();
+        hizmetler.AddScoped<ISatisRepository, SatisRepository>();
+        hizmetler.AddScoped<ISatisServisi, SatisServisi>();
         hizmetler.AddScoped<IReceteServisi, ReceteServisi>();
         _hizmetler = hizmetler.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         _hizmetler.GetRequiredService<OturumYoneticisi>().Baslat(kullanici, DateTime.UtcNow);
@@ -112,5 +123,26 @@ public sealed class ReceteUctanUcaTestleri : IAsyncLifetime
         Assert.Equal("Karsilandi", await _vt.TekDegerAsync<string>($"SELECT durum FROM recete.receteler WHERE id = '{receteId}'"));
         Assert.StartsWith("PRV", await _vt.TekDegerAsync<string>($"SELECT provizyon_no FROM recete.receteler WHERE id = '{receteId}'"));
         Assert.Equal("Gonderildi", await _vt.TekDegerAsync<string>("SELECT durum FROM mesaj.giden_mesajlar"));
+    }
+
+    [Fact]
+    public async Task E09_Karsilanan_Recetenin_Odemesi_Gercek_Satista_Alinir_Kutular_Satilir()
+    {
+        var receteId = await KapsamdaAsync(async sp => (await sp.GetRequiredService<IReceteServisi>().EReceteSorgulaAsync("2FS2601")).Recete!.Id);
+        foreach (var karekod in _karekodlar)
+        {
+            await KapsamdaAsync(sp => sp.GetRequiredService<IReceteServisi>().KarekodEsleAsync(receteId, karekod));
+        }
+        await KapsamdaAsync(sp => sp.GetRequiredService<IReceteServisi>().KarsilaAsync(receteId));
+        var hastaId = await _vt.TekDegerAsync<Guid>("SELECT id FROM cari.hastalar");
+
+        var toplu = await KapsamdaAsync(sp => sp.GetRequiredService<IReceteServisi>().TekOdemedeToplaAsync(hastaId, [receteId]));
+        var odeme = await KapsamdaAsync(sp => sp.GetRequiredService<ISatisServisi>().OdemeAlAsync(toplu.Satis.Id, OdemeTipi.Nakit, toplu.HastaninOdeyecegi));
+
+        Assert.True(odeme.SatisTamamlandi);
+        Assert.Equal(receteId, await _vt.TekDegerAsync<Guid>($"SELECT recete_id FROM satis.satislar WHERE id = '{toplu.Satis.Id}'"));
+        Assert.Equal(toplu.Satis.Id, await _vt.TekDegerAsync<Guid>($"SELECT satis_id FROM recete.receteler WHERE id = '{receteId}'"));
+        Assert.Equal(2L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM stok.karekod_kutulari WHERE durum = 'Satildi'"));
+        Assert.Equal(toplu.KurumToplami, await _vt.TekDegerAsync<decimal>($"SELECT tutar FROM satis.odemeler WHERE satis_id = '{toplu.Satis.Id}' AND odeme_tipi = 'Kurum'"));
     }
 }

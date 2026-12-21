@@ -6,6 +6,8 @@ public interface ISatisServisi
 {
     Task<Satis> YeniSatisBaslatAsync(Guid? hastaId = null, CancellationToken iptal = default);
 
+    Task<Satis> ReceteliSatisBaslatAsync(Guid hastaId, Guid receteId, CancellationToken iptal = default);
+
     Task<Satis> GetirAsync(Guid satisId, CancellationToken iptal = default);
 
     Task<IReadOnlyList<Satis>> AcikSatislariGetirAsync(CancellationToken iptal = default);

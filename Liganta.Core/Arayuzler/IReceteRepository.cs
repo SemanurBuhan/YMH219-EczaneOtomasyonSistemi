@@ -8,6 +8,8 @@ public interface IReceteRepository
 
     Task<Recete?> EReceteNoIleBulAsync(string eReceteNo, CancellationToken iptal = default);
 
+    Task<IReadOnlyList<Recete>> HastaninReceteleriAsync(Guid hastaId, DateTime kayitBaslangiciUtc, CancellationToken iptal = default);
+
     Task<IReadOnlyList<Recete>> DurumaGoreGetirAsync(ReceteDurumu durum, int enFazla = 200, CancellationToken iptal = default);
 
     Task<Rapor?> RaporBulAsync(Guid hastaId, string raporNo, CancellationToken iptal = default);

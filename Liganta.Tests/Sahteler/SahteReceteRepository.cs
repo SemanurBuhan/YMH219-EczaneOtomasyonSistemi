@@ -20,6 +20,9 @@ public sealed class SahteReceteRepository : IReceteRepository
         return Task.FromResult(Receteler.FirstOrDefault(r => r.EReceteNo == no));
     }
 
+    public Task<IReadOnlyList<Recete>> HastaninReceteleriAsync(Guid hastaId, DateTime kayitBaslangiciUtc, CancellationToken iptal = default) =>
+        Task.FromResult<IReadOnlyList<Recete>>(Receteler.Where(r => r.HastaId == hastaId && r.KayitZamani >= kayitBaslangiciUtc).ToList());
+
     public Task<IReadOnlyList<Recete>> DurumaGoreGetirAsync(ReceteDurumu durum, int enFazla = 200, CancellationToken iptal = default) =>
         Task.FromResult<IReadOnlyList<Recete>>(Receteler.Where(r => r.Durum == durum).Take(enFazla).ToList());
 

@@ -28,6 +28,11 @@ public class ReceteRepository : IReceteRepository
         return Tam.FirstOrDefaultAsync(r => r.EReceteNo == no, iptal);
     }
 
+    public async Task<IReadOnlyList<Recete>> HastaninReceteleriAsync(Guid hastaId, DateTime kayitBaslangiciUtc, CancellationToken iptal = default) =>
+        await Tam.Where(r => r.HastaId == hastaId && r.KayitZamani >= kayitBaslangiciUtc)
+            .OrderBy(r => r.KayitZamani)
+            .ToListAsync(iptal);
+
     public async Task<IReadOnlyList<Recete>> DurumaGoreGetirAsync(ReceteDurumu durum, int enFazla = 200, CancellationToken iptal = default) =>
         await Tam.Where(r => r.Durum == durum)
             .OrderByDescending(r => r.SonIslemZamani)

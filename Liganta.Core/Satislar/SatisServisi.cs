@@ -76,7 +76,19 @@ public sealed class SatisServisi : ISatisServisi
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
 
-    public async Task<Satis> YeniSatisBaslatAsync(Guid? hastaId = null, CancellationToken iptal = default)
+    public Task<Satis> YeniSatisBaslatAsync(Guid? hastaId = null, CancellationToken iptal = default) =>
+        SatisBaslatAsync(hastaId, null, iptal);
+
+    public Task<Satis> ReceteliSatisBaslatAsync(Guid hastaId, Guid receteId, CancellationToken iptal = default)
+    {
+        if (hastaId == Guid.Empty || receteId == Guid.Empty)
+        {
+            throw new SatisHatasi("Reçeteli satış için hasta ve reçete belli olmalı.");
+        }
+        return SatisBaslatAsync(hastaId, receteId, iptal);
+    }
+
+    private async Task<Satis> SatisBaslatAsync(Guid? hastaId, Guid? receteId, CancellationToken iptal)
     {
         _yetki.Gerektir(Yetki.Satis);
         var kullaniciId = _oturum.KullaniciId ?? throw new YetkisizIslemHatasi(Yetki.Satis, false);
@@ -85,7 +97,7 @@ public sealed class SatisServisi : ISatisServisi
         for (var deneme = 1; ; deneme++)
         {
             var sira = await _satislar.GunlukSatisSayisiAsync(gun, iptal) + 1;
-            var satis = new Satis(SatisNumarasi(gun, sira), simdi, kullaniciId, hastaId);
+            var satis = new Satis(SatisNumarasi(gun, sira), simdi, kullaniciId, hastaId, receteId);
             await _satislar.EkleAsync(satis, iptal);
             try
             {

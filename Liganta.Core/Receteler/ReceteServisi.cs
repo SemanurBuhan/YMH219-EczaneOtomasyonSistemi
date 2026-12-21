@@ -5,6 +5,7 @@ using Liganta.Core.Hastalar;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Metin;
+using Liganta.Core.Satislar;
 using Liganta.Core.Stok.Hatalar;
 using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
@@ -24,6 +25,7 @@ public sealed class ReceteServisi : IReceteServisi
     private readonly IYetkiDenetleyici _yetki;
     private readonly IOturum _oturum;
     private readonly TimeProvider _saat;
+    private readonly ISatisServisi? _satislar;
 
     public ReceteServisi(
         IReceteRepository receteler,
@@ -36,7 +38,8 @@ public sealed class ReceteServisi : IReceteServisi
         IMedulaServisi medula,
         IYetkiDenetleyici yetki,
         IOturum oturum,
-        TimeProvider saat)
+        TimeProvider saat,
+        ISatisServisi? satisServisi = null)
     {
         ArgumentNullException.ThrowIfNull(receteler);
         ArgumentNullException.ThrowIfNull(giden);
@@ -60,6 +63,7 @@ public sealed class ReceteServisi : IReceteServisi
         _yetki = yetki;
         _oturum = oturum;
         _saat = saat;
+        _satislar = satisServisi;
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
@@ -248,6 +252,91 @@ public sealed class ReceteServisi : IReceteServisi
     {
         _yetki.Gerektir(Yetki.ReceteKarsilama);
         return await _receteler.DurumaGoreGetirAsync(durum, 200, iptal);
+    }
+
+    public async Task<IReadOnlyList<Recete>> HastaninOdenecekReceteleriAsync(Guid hastaId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.ReceteKarsilama);
+        var bugun = TurkiyeSaati.Bugun(_saat);
+        var receteler = await _receteler.HastaninReceteleriAsync(hastaId, TurkiyeSaati.GunBaslangiciUtc(bugun), iptal);
+        return receteler.Where(r => r.OdenebilirMi).OrderBy(r => r.KayitZamani).ToList();
+    }
+
+    public async Task<TopluReceteOdemesi> TekOdemedeToplaAsync(Guid hastaId, IReadOnlyCollection<Guid> receteIdleri, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.ReceteKarsilama);
+        ArgumentNullException.ThrowIfNull(receteIdleri);
+        var satislar = _satislar ?? throw new InvalidOperationException("Reçete ödemesi için satış servisi bağlanmadı.");
+        var idler = receteIdleri.Distinct().ToList();
+        if (idler.Count == 0)
+        {
+            throw new ReceteHatasi("Ödemesi alınacak en az bir reçete seçin.");
+        }
+        var receteler = new List<Recete>();
+        foreach (var id in idler)
+        {
+            var recete = await ReceteBulAsync(id, iptal);
+            if (recete.HastaId != hastaId)
+            {
+                throw new ReceteHatasi($"{recete.EReceteNo} numaralı reçete başka bir hastanın; tek ödemede yalnızca aynı hastanın reçeteleri toplanır.");
+            }
+            if (!recete.OdenebilirMi)
+            {
+                throw new ReceteHatasi(recete.SatisId is not null
+                    ? $"{recete.EReceteNo} numaralı reçetenin ödemesi zaten alındı."
+                    : $"{recete.EReceteNo} numaralı reçete henüz karşılanmadı ya da reddedildi.");
+            }
+            receteler.Add(recete);
+        }
+        receteler = receteler.OrderBy(r => r.KayitZamani).ToList();
+
+        var satis = await satislar.ReceteliSatisBaslatAsync(hastaId, receteler[0].Id, iptal);
+        try
+        {
+            foreach (var kutu in receteler.SelectMany(r => r.Kalemler).SelectMany(k => k.Kutular))
+            {
+                await satislar.KarekodlaEkleAsync(satis.Id, kutu.HamKarekod, iptal);
+            }
+            satis = await satislar.GetirAsync(satis.Id, iptal);
+            var kurum = Math.Min(receteler.Sum(r => r.KurumPayi), satis.Toplam);
+            if (kurum > 0)
+            {
+                await satislar.OdemeAlAsync(satis.Id, OdemeTipi.Kurum, kurum, iptal);
+            }
+        }
+        catch
+        {
+            await SatisiGeriAlAsync(satislar, satis.Id);
+            throw;
+        }
+
+        var simdi = Simdi;
+        foreach (var recete in receteler)
+        {
+            recete.SatisaBagla(satis.Id, simdi);
+            await _receteler.GuncelleAsync(recete, iptal);
+        }
+        await _receteler.KaydetAsync(iptal);
+        satis = await satislar.GetirAsync(satis.Id, iptal);
+        var fis = receteler.SelectMany(r => r.Kalemler.SelectMany(k => k.Kutular.Select(kutu => new FisSatiri(r.EReceteNo, kutu.UrunAdi, kutu.BirimFiyat, 0m)))
+                .Concat([new FisSatiri(r.EReceteNo, "Reçete katılım payı", 0m, r.ToplamKatilimPayi)]))
+            .ToList();
+        return new TopluReceteOdemesi(satis, receteler, fis);
+    }
+
+    private static async Task SatisiGeriAlAsync(ISatisServisi satislar, Guid satisId)
+    {
+        try
+        {
+            var satis = await satislar.GetirAsync(satisId);
+            if (satis.AcikMi)
+            {
+                await satislar.IptalEtAsync(satisId);
+            }
+        }
+        catch (Exception)
+        {
+        }
     }
 
     public static string ReceteTuruAdi(ReceteTuru tur) => tur switch
