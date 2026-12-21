@@ -1,0 +1,29 @@
+using Liganta.Core.Receteler;
+using Liganta.UI.Tema;
+
+namespace Liganta.UI.Ekranlar.ReceteKarsilama;
+
+public interface IReceteKarsilamaGorunumu
+{
+    void ReceteyiGoster(ReceteEkranVerisi? veri);
+
+    void MesajGoster(string mesaj, DurumRengi renk);
+
+    void MesajiTemizle();
+
+    void BekleniyorGoster(bool bekleniyor, string? aciklama, bool vazgecilebilir);
+
+    void GidenKutusuOzetiniGoster(int bekleyen, int reddedilen, int yarimKalan);
+
+    void OkutmayiTemizle();
+
+    void OkutmayaOdaklan();
+
+    Guid? HastaSec(IReadOnlyList<HastaSecenegi> adaylar);
+
+    ElleReceteGirdisi? ElleReceteIste(string eReceteNo, IReadOnlyList<HastaSecenegi> hastalar, DateOnly bugun);
+
+    Guid? ReceteSec(string baslik, string aciklama, IReadOnlyList<ReceteListeSatiri> satirlar, string? acmaMetni);
+
+    bool OnayIste(string metin, string onayMetni);
+}
