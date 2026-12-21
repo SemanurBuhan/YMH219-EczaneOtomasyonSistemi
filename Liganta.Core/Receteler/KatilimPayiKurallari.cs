@@ -1,16 +1,22 @@
+using Liganta.Core.Metin;
+
 namespace Liganta.Core.Receteler;
 
 public static class KatilimPayiKurallari
 {
-    public const int ReceteBasiSabitKalemSayisi = 3;
-
-    public const decimal ReceteBasiSabitPay = 3.00m;
-
-    public const decimal EkKalemBasinaPay = 1.00m;
-
     public const decimal CalisanOrani = 0.20m;
 
     public const decimal EmekliOrani = 0.10m;
+
+    public static IReadOnlyList<ReceteKatilimDonemi> ReceteDonemleri { get; } =
+    [
+        new(new DateOnly(2026, 1, 1), 3, 3.76m, 1.25m, "SUT 1.8.2, Resmî Gazete 31.12.2025 sayı 33124, yürürlük 1.1.2026")
+    ];
+
+    private static readonly string[] BirKutuSayilanIfadeler =
+    [
+        "enjeksiyon", "enjektor", "enjektabl", "ampul", "flakon", "kalem", "infuzyon", "serum", "mama", "enteral", "beslenme", "majistral"
+    ];
 
     public static decimal IlacOrani(KatilimStatusu statu, bool gecerliRaporluMu) => statu switch
     {
@@ -20,12 +26,29 @@ public static class KatilimPayiKurallari
         _ => CalisanOrani
     };
 
-    public static decimal ReceteBasiPay(KatilimStatusu statu, int kalemSayisi)
+    public static ReceteKatilimDonemi DonemBul(DateOnly receteTarihi) =>
+        ReceteDonemleri.Where(d => d.GecerlilikBaslangici <= receteTarihi).MaxBy(d => d.GecerlilikBaslangici)
+        ?? ReceteDonemleri.MinBy(d => d.GecerlilikBaslangici)!;
+
+    public static bool BirKutuSayilirMi(string ilacAdi)
     {
-        if (statu == KatilimStatusu.Muaf || kalemSayisi <= 0)
+        var katli = TurkceArama.Katla(ilacAdi ?? string.Empty);
+        return BirKutuSayilanIfadeler.Any(katli.Contains);
+    }
+
+    public static int SayilanKutu(ReceteKalemi kalem)
+    {
+        ArgumentNullException.ThrowIfNull(kalem);
+        return BirKutuSayilirMi(kalem.IlacAdi) ? Math.Min(1, kalem.EslenenAdet) : kalem.EslenenAdet;
+    }
+
+    public static decimal ReceteBasiPay(KatilimStatusu statu, int kutuSayisi, DateOnly receteTarihi)
+    {
+        if (statu == KatilimStatusu.Muaf || kutuSayisi <= 0)
         {
             return 0m;
         }
-        return ReceteBasiSabitPay + Math.Max(0, kalemSayisi - ReceteBasiSabitKalemSayisi) * EkKalemBasinaPay;
+        var donem = DonemBul(receteTarihi);
+        return donem.SabitPay + Math.Max(0, kutuSayisi - donem.SabitKutuSayisi) * donem.EkKutuBasinaPay;
     }
 }

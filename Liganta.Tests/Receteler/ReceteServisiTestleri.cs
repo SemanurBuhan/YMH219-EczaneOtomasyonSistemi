@@ -164,9 +164,9 @@ public class ReceteServisiTestleri
         var hesap = await _servis.KatilimPayiHesaplaAsync(recete.Id);
 
         Assert.All(hesap.Kalemler, k => Assert.True(k.RaporluMu));
-        Assert.Equal(3m, hesap.ToplamKatilimPayi);
-        Assert.Equal(3m, recete.ToplamKatilimPayi);
-        Assert.Equal(197m, recete.KurumPayi);
+        Assert.Equal(3.76m, hesap.ToplamKatilimPayi);
+        Assert.Equal(3.76m, recete.ToplamKatilimPayi);
+        Assert.Equal(196.24m, recete.KurumPayi);
     }
 
     [Fact]

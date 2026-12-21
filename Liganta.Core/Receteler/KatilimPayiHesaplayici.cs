@@ -18,7 +18,8 @@ public static class KatilimPayiHesaplayici
 
         var ilacToplami = recete.IlacToplami;
         var ilacKatilimi = kalemler.Sum(k => k.KatilimPayi);
-        var receteBasi = KatilimPayiKurallari.ReceteBasiPay(recete.KatilimStatusu, recete.Kalemler.Count);
+        var kutuSayisi = recete.Kalemler.Sum(KatilimPayiKurallari.SayilanKutu);
+        var receteBasi = KatilimPayiKurallari.ReceteBasiPay(recete.KatilimStatusu, kutuSayisi, recete.Tarih);
         receteBasi = Math.Max(0, Math.Min(receteBasi, ilacToplami - ilacKatilimi));
         return new KatilimPayiHesabi(recete.Id, recete.KatilimStatusu, kalemler, receteBasi, ilacToplami);
     }

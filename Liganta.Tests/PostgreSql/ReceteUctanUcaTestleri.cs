@@ -114,7 +114,7 @@ public sealed class ReceteUctanUcaTestleri : IAsyncLifetime
         Assert.Equal("GidenKutusunda", await _vt.TekDegerAsync<string>($"SELECT durum FROM recete.receteler WHERE id = '{receteId}'"));
         Assert.Equal(2L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM recete.eslenen_kutular"));
         Assert.Equal(2, await _vt.TekDegerAsync<int>("SELECT jsonb_array_length(icerik->'kutular') FROM mesaj.giden_mesajlar WHERE durum = 'Bekliyor'"));
-        Assert.Equal(18.97m, await _vt.TekDegerAsync<decimal>($"SELECT recete_katilim_payi + (SELECT sum(katilim_payi) FROM recete.recete_kalemleri WHERE recete_id = '{receteId}') FROM recete.receteler WHERE id = '{receteId}'"));
+        Assert.Equal(19.73m, await _vt.TekDegerAsync<decimal>($"SELECT recete_katilim_payi + (SELECT sum(katilim_payi) FROM recete.recete_kalemleri WHERE recete_id = '{receteId}') FROM recete.receteler WHERE id = '{receteId}'"));
 
         _ayarlar.DurumAyarla(DisSistemTuru.Medula, SimulatorDurumu.Onay);
         var gonderim = await KapsamdaAsync(sp => sp.GetRequiredService<IGidenKutusuServisi>().BekleyenleriGonderAsync(zamaniBeklemeden: true));
