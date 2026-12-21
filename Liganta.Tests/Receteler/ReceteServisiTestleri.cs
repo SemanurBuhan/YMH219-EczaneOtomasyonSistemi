@@ -170,6 +170,26 @@ public class ReceteServisiTestleri
     }
 
     [Fact]
+    public async Task Demo_Icin_Stoktaki_Uygun_Kutunun_Karekodu_Onerilir_Ve_Okutulabilir()
+    {
+        var recete = (await _servis.EReceteSorgulaAsync("2FS2601")).Recete!;
+        var ramipril = IlacEkle("Delix 5 mg", "Ramipril", "C09AA05", "8699111111116", 64.50m);
+        var amlodipin = IlacEkle("Norvasc 10 mg", "Amlodipin besilat", "C08CA01", "8699666666661", 95m);
+        Kutu(ramipril, "R1");
+        Kutu(amlodipin, "A1");
+
+        var ilk = await _servis.DemoKarekodOnerAsync(recete.Id);
+        await _servis.KarekodEsleAsync(recete.Id, ilk!);
+        var ikinci = await _servis.DemoKarekodOnerAsync(recete.Id);
+        await _servis.KarekodEsleAsync(recete.Id, ikinci!);
+
+        Assert.Contains("<GS>21", ilk);
+        Assert.NotEqual(ilk, ikinci);
+        Assert.True(recete.TumKalemlerEslendiMi);
+        Assert.Null(await _servis.DemoKarekodOnerAsync(recete.Id));
+    }
+
+    [Fact]
     public async Task Muhasebeci_Recete_Sorgulayamaz()
     {
         var oturum = KimlikYardimcisi.OturumAc(Rol.Muhasebeci);

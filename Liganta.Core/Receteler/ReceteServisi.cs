@@ -339,6 +339,35 @@ public sealed class ReceteServisi : IReceteServisi
         }
     }
 
+    public async Task<string?> DemoKarekodOnerAsync(Guid receteId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.ReceteKarsilama);
+        var recete = await ReceteBulAsync(receteId, iptal);
+        if (!recete.DegistirilebilirMi)
+        {
+            return null;
+        }
+        var bugun = TurkiyeSaati.Bugun(_saat);
+        var eslenenler = recete.Kalemler.SelectMany(k => k.Kutular).Select(k => k.KarekodKutuId).ToHashSet();
+        var ilaclar = (await _urunler.ListeleAsync(true, iptal)).OfType<Ilac>().ToList();
+        foreach (var kalem in recete.Kalemler.Where(k => !k.TamamlandiMi))
+        {
+            foreach (var ilac in ilaclar.Where(i => kalem.IlacUyarMi(i.EtkenMadde, i.AtcKodu) && (i.ReceteTuru == ReceteTuru.Normal || i.ReceteTuru == recete.ReceteTuru)))
+            {
+                foreach (var parti in await _stok.UrununPartileriniGetirAsync(ilac.Id, true, iptal))
+                {
+                    var kutu = (await _stok.PartininKutulariniGetirAsync(parti.Id, iptal))
+                        .FirstOrDefault(k => k.StoktaMi && !eslenenler.Contains(k.Id) && k.SonKullanmaTarihi >= bugun);
+                    if (kutu is not null)
+                    {
+                        return $"01{ilac.Barkod.Gtin14}17{kutu.SonKullanmaTarihi:yyMMdd}10{kutu.PartiNo}<GS>21{kutu.SeriNo}";
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     public static string ReceteTuruAdi(ReceteTuru tur) => tur switch
     {
         ReceteTuru.Normal => "normal",

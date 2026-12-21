@@ -22,5 +22,7 @@ public interface IReceteServisi
 
     Task<TopluReceteOdemesi> TekOdemedeToplaAsync(Guid hastaId, IReadOnlyCollection<Guid> receteIdleri, CancellationToken iptal = default);
 
+    Task<string?> DemoKarekodOnerAsync(Guid receteId, CancellationToken iptal = default);
+
     Task<IReadOnlyList<Recete>> DurumaGoreGetirAsync(ReceteDurumu durum, CancellationToken iptal = default);
 }
