@@ -13,4 +13,10 @@ public interface IReceteServisi
     Task<KatilimPayiHesabi> KatilimPayiHesaplaAsync(Guid receteId, CancellationToken iptal = default);
 
     Task KutuEslemesiniKaldirAsync(Guid receteId, Guid eslenenKutuId, CancellationToken iptal = default);
+
+    Task<Recete> ElleReceteOlusturAsync(ElleReceteGirdisi girdi, CancellationToken iptal = default);
+
+    Task<ReceteKarsilamaSonucu> KarsilaAsync(Guid receteId, CancellationToken iptal = default);
+
+    Task<IReadOnlyList<Recete>> DurumaGoreGetirAsync(ReceteDurumu durum, CancellationToken iptal = default);
 }

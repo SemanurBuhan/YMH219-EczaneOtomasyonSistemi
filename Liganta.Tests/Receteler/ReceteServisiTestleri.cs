@@ -1,4 +1,5 @@
 using Liganta.Core.DisSistemler;
+using Liganta.Core.GidenKutusu;
 using Liganta.Core.Hastalar;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
@@ -19,6 +20,7 @@ public class ReceteServisiTestleri
     private readonly ZamanlayiciliSahteSaat _saat = new(Baslangic);
     private readonly SimulatorAyarlari _ayarlar = new() { YanitGecikmesi = TimeSpan.Zero };
     private readonly SahteReceteRepository _receteler = new();
+    private readonly SahteGidenKutusuRepository _giden = new();
     private readonly SahteHastaRepository _hastalar = new();
     private readonly SahteUrunRepository _urunler = new();
     private readonly SahteStokRepository _stok = new();
@@ -27,9 +29,9 @@ public class ReceteServisiTestleri
     public ReceteServisiTestleri()
     {
         var oturum = KimlikYardimcisi.OturumAc(Rol.Kalfa);
-        _servis = new ReceteServisi(_receteler, _hastalar, _urunler, _stok, new KarekodCozucu(),
-            new ZamanAsimliMedulaServisi(new MedulaSimulatoru(_ayarlar, _saat), _saat),
-            new OturumYetkiDenetleyicisi(oturum), oturum, _saat);
+        var medula = new ZamanAsimliMedulaServisi(new MedulaSimulatoru(_ayarlar, _saat), _saat);
+        _servis = new ReceteServisi(_receteler, _giden, new GidenKutusuServisi(_giden, _receteler, medula, _saat), _hastalar, _urunler, _stok, new KarekodCozucu(),
+            medula, new OturumYetkiDenetleyicisi(oturum), oturum, _saat);
         _hastalar.Hastalar.Add(new Hasta("Mehmet Kaya", null, null, new DateOnly(1959, 3, 15), Baslangic.AddDays(-60)));
     }
 
@@ -171,8 +173,9 @@ public class ReceteServisiTestleri
     public async Task Muhasebeci_Recete_Sorgulayamaz()
     {
         var oturum = KimlikYardimcisi.OturumAc(Rol.Muhasebeci);
-        var servis = new ReceteServisi(_receteler, _hastalar, _urunler, _stok, new KarekodCozucu(),
-            new MedulaSimulatoru(_ayarlar, _saat), new OturumYetkiDenetleyicisi(oturum), oturum, _saat);
+        var medula = new MedulaSimulatoru(_ayarlar, _saat);
+        var servis = new ReceteServisi(_receteler, _giden, new GidenKutusuServisi(_giden, _receteler, medula, _saat), _hastalar, _urunler, _stok, new KarekodCozucu(),
+            medula, new OturumYetkiDenetleyicisi(oturum), oturum, _saat);
 
         await Assert.ThrowsAsync<YetkisizIslemHatasi>(() => servis.EReceteSorgulaAsync("2FS2601"));
     }

@@ -1,5 +1,6 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.DisSistemler;
+using Liganta.Core.GidenKutusu;
 using Liganta.Core.Hastalar;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
@@ -13,6 +14,8 @@ namespace Liganta.Core.Receteler;
 public sealed class ReceteServisi : IReceteServisi
 {
     private readonly IReceteRepository _receteler;
+    private readonly IGidenKutusuRepository _giden;
+    private readonly IGidenKutusuServisi _gidenKutusu;
     private readonly IHastaRepository _hastalar;
     private readonly IUrunRepository _urunler;
     private readonly IStokRepository _stok;
@@ -24,6 +27,8 @@ public sealed class ReceteServisi : IReceteServisi
 
     public ReceteServisi(
         IReceteRepository receteler,
+        IGidenKutusuRepository giden,
+        IGidenKutusuServisi gidenKutusu,
         IHastaRepository hastalar,
         IUrunRepository urunler,
         IStokRepository stok,
@@ -34,6 +39,8 @@ public sealed class ReceteServisi : IReceteServisi
         TimeProvider saat)
     {
         ArgumentNullException.ThrowIfNull(receteler);
+        ArgumentNullException.ThrowIfNull(giden);
+        ArgumentNullException.ThrowIfNull(gidenKutusu);
         ArgumentNullException.ThrowIfNull(hastalar);
         ArgumentNullException.ThrowIfNull(urunler);
         ArgumentNullException.ThrowIfNull(stok);
@@ -43,6 +50,8 @@ public sealed class ReceteServisi : IReceteServisi
         ArgumentNullException.ThrowIfNull(oturum);
         ArgumentNullException.ThrowIfNull(saat);
         _receteler = receteler;
+        _giden = giden;
+        _gidenKutusu = gidenKutusu;
         _hastalar = hastalar;
         _urunler = urunler;
         _stok = stok;
@@ -174,6 +183,71 @@ public sealed class ReceteServisi : IReceteServisi
             await _receteler.KaydetAsync(iptal);
         }
         return hesap;
+    }
+
+    public async Task<Recete> ElleReceteOlusturAsync(ElleReceteGirdisi girdi, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.ReceteKarsilama);
+        ArgumentNullException.ThrowIfNull(girdi);
+        if (girdi.Kalemler is not { Count: > 0 })
+        {
+            throw new ReceteHatasi("Reçetede en az bir ilaç olmalı.");
+        }
+        var no = Recete.EReceteNoDogrula(girdi.EReceteNo);
+        if (await _receteler.EReceteNoIleBulAsync(no, iptal) is not null)
+        {
+            throw new ReceteHatasi($"{no} numaralı reçete zaten girilmiş; listeden açın.");
+        }
+        var hasta = await _hastalar.GetirAsync(girdi.HastaId, iptal)
+            ?? throw new ReceteHatasi("Hasta bulunamadı. Önce Hastalar ekranından hastayı ekleyin.");
+        var recete = new Recete(no, hasta.Id, girdi.DoktorAdi, girdi.DoktorBransi, girdi.Tarih, girdi.ReceteTuru, girdi.KatilimStatusu, Simdi, KullaniciId, elleGirildi: true);
+        foreach (var kalem in girdi.Kalemler)
+        {
+            recete.KalemEkle(kalem.IlacAdi, kalem.EtkenMadde, kalem.AtcKodu, kalem.Doz, kalem.KutuAdedi, kalem.KullanimSuresiGun);
+        }
+        await _receteler.EkleAsync(recete, iptal);
+        await _receteler.KaydetAsync(iptal);
+        return recete;
+    }
+
+    public async Task<ReceteKarsilamaSonucu> KarsilaAsync(Guid receteId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.ReceteKarsilama);
+        var recete = await ReceteBulAsync(receteId, iptal);
+        if (!recete.DegistirilebilirMi)
+        {
+            throw new ReceteHatasi(recete.Durum == ReceteDurumu.GidenKutusunda
+                ? "Bu reçete zaten giden kutusunda; bağlantı dönünce gönderilecek."
+                : "Bu reçete daha önce MEDULA'ya gönderildi.");
+        }
+        var hesap = await HesaplaAsync(recete, iptal);
+        recete.KatilimPayiAta(hesap);
+        recete.GidenKutusunaAl(Simdi);
+        var istek = new MedulaReceteIstegi(
+            Guid.NewGuid(),
+            recete.EReceteNo,
+            recete.Kalemler.SelectMany(k => k.Kutular.Select(kutu => new MedulaKutuBilgisi(k.Id, kutu.KarekodKutuId, kutu.HamKarekod, kutu.BirimFiyat))).ToList(),
+            recete.IlacToplami,
+            recete.ToplamKatilimPayi);
+        await _receteler.GuncelleAsync(recete, iptal);
+        await _giden.EkleAsync(new GidenMesaj(GidenMesajTuru.MedulaReceteKaydi, recete.Id, GidenKutusuServisi.IcerikYaz(istek), Simdi), iptal);
+        await _receteler.KaydetAsync(iptal);
+
+        var gonderim = await _gidenKutusu.BekleyenleriGonderAsync(zamaniBeklemeden: true, iptal);
+        var guncel = await _receteler.GetirAsync(recete.Id, iptal) ?? recete;
+        var mesaj = guncel.Durum switch
+        {
+            ReceteDurumu.Karsilandi => $"Reçete MEDULA'ya kaydedildi. Provizyon no: {guncel.ProvizyonNo}. Hastadan {Para.Metin(guncel.ToplamKatilimPayi)} katılım payı alın.",
+            ReceteDurumu.Reddedildi => $"{guncel.RetNedeni} Kutuları hastaya vermeyin; reçeteyi doktora düzelttirin.",
+            _ => $"{gonderim.BaglantiHatasi ?? "MEDULA'ya henüz gönderilemedi."} Reçete giden kutusuna alındı; girdiğiniz bilgiler kaybolmaz, bağlantı dönünce sırayla gönderilir. Hastadan {Para.Metin(guncel.ToplamKatilimPayi)} katılım payını alıp ilaçlarını verebilirsiniz."
+        };
+        return new ReceteKarsilamaSonucu(guncel, hesap, mesaj);
+    }
+
+    public async Task<IReadOnlyList<Recete>> DurumaGoreGetirAsync(ReceteDurumu durum, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.ReceteKarsilama);
+        return await _receteler.DurumaGoreGetirAsync(durum, 200, iptal);
     }
 
     public static string ReceteTuruAdi(ReceteTuru tur) => tur switch
