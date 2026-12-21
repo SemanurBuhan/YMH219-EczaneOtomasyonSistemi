@@ -19,6 +19,9 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
     private static readonly string[] AdimAdlari = ["Reçeteyi bul", "Karekodları okut", "Kontrol et", "MEDULA'ya gönder", "Ödeme"];
 
     private readonly TemaYoneticisi _tema;
+    private readonly Font _adimYazisi = new("Segoe UI Variable Text", 9F);
+    private readonly Font _etkinAdimYazisi = new("Segoe UI Variable Text", 9F, FontStyle.Bold);
+    private Font? _kalinHucreYazisi;
     private ReceteKarsilamaSunucusu? _sunucu;
     private ReceteEkranVerisi? _veri;
     private DurumRengi? _mesajRengi;
@@ -432,7 +435,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             var gecildiMi = adimNo < (int)etkin;
             adim.Appearance.BackColor = etkinMi ? palet.AnaDugme : gecildiMi ? tamam.Zemin : palet.Yuzey;
             adim.Appearance.ForeColor = etkinMi ? Color.White : gecildiMi ? tamam.Yazi : palet.IkincilMetin;
-            adim.Appearance.Font = etkinMi ? new Font("Segoe UI Variable Text", 9F, FontStyle.Bold) : new Font("Segoe UI Variable Text", 9F);
+            adim.Appearance.Font = etkinMi ? _etkinAdimYazisi : _adimYazisi;
             adim.Appearance.Options.UseBackColor = true;
             adim.Appearance.Options.UseForeColor = true;
             adim.Appearance.Options.UseFont = true;
@@ -586,6 +589,9 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         if (disposing)
         {
             _tema.TemaDegisti -= TemaDegisti;
+            _adimYazisi.Dispose();
+            _etkinAdimYazisi.Dispose();
+            _kalinHucreYazisi?.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -678,7 +684,8 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         {
             var renk = satir.Tamam ? DurumRengi.Uygun : satir.Kismi ? DurumRengi.Uyari : DurumRengi.Risk;
             e.Appearance.ForeColor = _tema.DurumRenginiGetir(renk).Yazi;
-            e.Appearance.Font = new Font(e.Appearance.Font, FontStyle.Bold);
+            _kalinHucreYazisi ??= new Font(e.Appearance.Font, FontStyle.Bold);
+            e.Appearance.Font = _kalinHucreYazisi;
         }
         else if (e.Column.FieldName is nameof(TabloSatiri.Kullanim) or nameof(TabloSatiri.Rapor))
         {
