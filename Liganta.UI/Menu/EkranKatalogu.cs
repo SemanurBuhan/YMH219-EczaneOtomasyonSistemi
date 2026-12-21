@@ -11,6 +11,7 @@ using Liganta.UI.Ekranlar.Kasa;
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Ekranlar.PerakendeSatis;
 using Liganta.UI.Ekranlar.Raporlar;
+using Liganta.UI.Ekranlar.ReceteKarsilama;
 using Liganta.UI.Ekranlar.Sayim;
 using Liganta.UI.Ekranlar.SiparisVeAlim;
 using Liganta.UI.Ekranlar.StokVeUrunler;
@@ -26,6 +27,7 @@ public static class EkranKatalogu
     public static IReadOnlyList<EkranKaydi> Ekranlar { get; } =
     [
         new EkranKaydi(EkranGrubu.GunIci, "Ana sayfa", Keys.None, MenuSimgeleri.AnaSayfa, AnaSayfaOlustur),
+        new EkranKaydi(EkranGrubu.GunIci, "Reçete karşıla", Keys.F4, MenuSimgeleri.Recete, ReceteKarsilamaOlustur, Yetki.ReceteKarsilama),
         new EkranKaydi(EkranGrubu.GunIci, "Perakende satış", Keys.F5, MenuSimgeleri.SatisCantasi, h => SatisOlustur(h), Yetki.Satis),
         new EkranKaydi(EkranGrubu.GunIci, "Kasa", Keys.None, MenuSimgeleri.Kasa, KasaOlustur),
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
@@ -63,6 +65,18 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<IKarekodCozucu>(),
             hizmetler.GetRequiredService<IsTakipcisi>()),
             acilacakSatis);
+        return ekran;
+    }
+
+    private static Control ReceteKarsilamaOlustur(IServiceProvider hizmetler)
+    {
+        var ekran = new ReceteKarsilamaEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        ekran.SunucuBagla(new ReceteKarsilamaSunucusu(
+            ekran,
+            hizmetler.GetRequiredService<IServiceScopeFactory>(),
+            hizmetler.GetRequiredService<IKarekodCozucu>(),
+            hizmetler.GetRequiredService<TimeProvider>(),
+            hizmetler.GetRequiredService<IsTakipcisi>()));
         return ekran;
     }
 
