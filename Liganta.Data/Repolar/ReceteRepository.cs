@@ -34,6 +34,17 @@ public class ReceteRepository : IReceteRepository
         return _baglam.Raporlar.FirstOrDefaultAsync(r => r.HastaId == hastaId && r.RaporNo == no, iptal);
     }
 
+    public async Task<IReadOnlyList<Rapor>> RaporlariGetirAsync(IReadOnlyCollection<Guid> raporIdleri, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(raporIdleri);
+        if (raporIdleri.Count == 0)
+        {
+            return [];
+        }
+        var idler = raporIdleri.Distinct().ToList();
+        return await _baglam.Raporlar.Where(r => idler.Contains(r.Id)).ToListAsync(iptal);
+    }
+
     public async Task EkleAsync(Recete recete, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(recete);

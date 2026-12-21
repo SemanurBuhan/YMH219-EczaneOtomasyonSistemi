@@ -10,6 +10,8 @@ public interface IReceteRepository
 
     Task<Rapor?> RaporBulAsync(Guid hastaId, string raporNo, CancellationToken iptal = default);
 
+    Task<IReadOnlyList<Rapor>> RaporlariGetirAsync(IReadOnlyCollection<Guid> raporIdleri, CancellationToken iptal = default);
+
     Task EkleAsync(Recete recete, CancellationToken iptal = default);
 
     Task RaporEkleAsync(Rapor rapor, CancellationToken iptal = default);

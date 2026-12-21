@@ -162,6 +162,20 @@ public sealed class ReceteServisi : IReceteServisi
         await _receteler.KaydetAsync(iptal);
     }
 
+    public async Task<KatilimPayiHesabi> KatilimPayiHesaplaAsync(Guid receteId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.ReceteKarsilama);
+        var recete = await ReceteBulAsync(receteId, iptal);
+        var hesap = await HesaplaAsync(recete, iptal);
+        if (recete.DegistirilebilirMi)
+        {
+            recete.KatilimPayiAta(hesap);
+            await _receteler.GuncelleAsync(recete, iptal);
+            await _receteler.KaydetAsync(iptal);
+        }
+        return hesap;
+    }
+
     public static string ReceteTuruAdi(ReceteTuru tur) => tur switch
     {
         ReceteTuru.Normal => "normal",
@@ -171,6 +185,13 @@ public sealed class ReceteServisi : IReceteServisi
         ReceteTuru.Turuncu => "turuncu",
         _ => tur.ToString()
     };
+
+    private async Task<KatilimPayiHesabi> HesaplaAsync(Recete recete, CancellationToken iptal)
+    {
+        var raporIdleri = recete.Kalemler.Where(k => k.RaporId is not null).Select(k => k.RaporId!.Value).ToList();
+        var raporlar = await _receteler.RaporlariGetirAsync(raporIdleri, iptal);
+        return KatilimPayiHesaplayici.Hesapla(recete, raporlar);
+    }
 
     private async Task<Recete> ReceteBulAsync(Guid receteId, CancellationToken iptal) =>
         await _receteler.GetirAsync(receteId, iptal)

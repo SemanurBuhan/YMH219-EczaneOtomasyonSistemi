@@ -151,6 +151,23 @@ public class ReceteServisiTestleri
     }
 
     [Fact]
+    public async Task Raporlu_Ilaclarda_Emekli_Hasta_Yalnizca_Recete_Basi_Pay_Oder()
+    {
+        var recete = (await _servis.EReceteSorgulaAsync("1MK2601")).Recete!;
+        var ator = IlacEkle("Ator 20 mg", "Atorvastatin", "C10AA05", "8699444444441", 120m);
+        var glifor = IlacEkle("Glifor 1000 mg", "Metformin hidroklorür", "A10BA02", "8699555555551", 80m);
+        await _servis.KarekodEsleAsync(recete.Id, Kutu(ator, "A1"));
+        await _servis.KarekodEsleAsync(recete.Id, Kutu(glifor, "G1"));
+
+        var hesap = await _servis.KatilimPayiHesaplaAsync(recete.Id);
+
+        Assert.All(hesap.Kalemler, k => Assert.True(k.RaporluMu));
+        Assert.Equal(3m, hesap.ToplamKatilimPayi);
+        Assert.Equal(3m, recete.ToplamKatilimPayi);
+        Assert.Equal(197m, recete.KurumPayi);
+    }
+
+    [Fact]
     public async Task Muhasebeci_Recete_Sorgulayamaz()
     {
         var oturum = KimlikYardimcisi.OturumAc(Rol.Muhasebeci);

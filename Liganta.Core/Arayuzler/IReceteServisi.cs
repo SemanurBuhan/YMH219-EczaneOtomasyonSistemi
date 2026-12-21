@@ -10,5 +10,7 @@ public interface IReceteServisi
 
     Task<EslenenKutu> KarekodEsleAsync(Guid receteId, string hamKarekod, CancellationToken iptal = default);
 
+    Task<KatilimPayiHesabi> KatilimPayiHesaplaAsync(Guid receteId, CancellationToken iptal = default);
+
     Task KutuEslemesiniKaldirAsync(Guid receteId, Guid eslenenKutuId, CancellationToken iptal = default);
 }

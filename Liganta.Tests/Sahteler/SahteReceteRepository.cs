@@ -23,6 +23,9 @@ public sealed class SahteReceteRepository : IReceteRepository
     public Task<Rapor?> RaporBulAsync(Guid hastaId, string raporNo, CancellationToken iptal = default) =>
         Task.FromResult(Raporlar.FirstOrDefault(r => r.HastaId == hastaId && r.RaporNo == raporNo.Trim()));
 
+    public Task<IReadOnlyList<Rapor>> RaporlariGetirAsync(IReadOnlyCollection<Guid> raporIdleri, CancellationToken iptal = default) =>
+        Task.FromResult<IReadOnlyList<Rapor>>(Raporlar.Where(r => raporIdleri.Contains(r.Id)).ToList());
+
     public Task EkleAsync(Recete recete, CancellationToken iptal = default)
     {
         if (Receteler.Any(r => r.EReceteNo == recete.EReceteNo))

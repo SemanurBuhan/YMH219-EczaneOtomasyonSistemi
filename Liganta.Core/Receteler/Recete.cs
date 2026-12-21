@@ -146,6 +146,21 @@ public partial class Recete
         IslemYapildi(zaman);
     }
 
+    public void KatilimPayiAta(KatilimPayiHesabi hesap)
+    {
+        ArgumentNullException.ThrowIfNull(hesap);
+        DegistirilebilirOlmali();
+        if (hesap.ReceteId != Id)
+        {
+            throw new ReceteHatasi("Katılım payı hesabı başka bir reçeteye ait.");
+        }
+        foreach (var satir in hesap.Kalemler)
+        {
+            KalemBul(satir.KalemId).KatilimPayiAta(satir.KatilimPayi);
+        }
+        ReceteKatilimPayi = decimal.Round(hesap.ReceteBasiPay, 2, MidpointRounding.AwayFromZero);
+    }
+
     public void GidenKutusunaAl(DateTime zaman)
     {
         DegistirilebilirOlmali();
