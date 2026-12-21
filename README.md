@@ -22,6 +22,7 @@ YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. E
 
 - Ürün ve stok: ürün kartı, karekodla mal kabul, ilk biten ilk çıkar, miad ve kritik stok listeleri, depo fiyat listesi onayı, stok sayımı, Excel ve PDF'e aktarma
 - Kullanıcılar ve giriş: ilk kurulum, "Kim çalışıyor?" girişi, yol gösteren hata mesajları ve geçici kilit, rol yetkileri, kullanıcı ekleme ve pasifleştirme, parola sıfırlama ve değiştirme, işlem kaydı, demo paneli
+- Reçete karşılama: e-reçeteyi MEDULA'dan sorgulama (simülatörle), kutuları karekodla reçeteye eşleme, SUT'a göre katılım payı (reçete başı ve ilaç payı), MEDULA cevap vermezse reçetenin giden kutusunda beklemesi (girilen bilgi kaybolmaz, bağlantı dönünce sırayla gönderilir), aynı hastanın reçetelerini tek ödemede ve tek fişte toplama
 - Hastalar ve veresiye: hasta kaydı (TC kimlik numarası şifreli saklanır), düzenli kullanılan ilaçların bitiş listesi, SMS ile hatırlatma (simülatörle, hastanın izniyle, mesajda eczane adı yok), veresiye tahsilat ve hesap dökümü, tüm verinin ZIP olarak dışa aktarılması
 
 ## Hasta TC anahtarı
