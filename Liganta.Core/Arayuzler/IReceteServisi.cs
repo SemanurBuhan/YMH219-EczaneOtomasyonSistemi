@@ -1,0 +1,14 @@
+using Liganta.Core.Receteler;
+
+namespace Liganta.Core.Arayuzler;
+
+public interface IReceteServisi
+{
+    Task<ReceteSorguSonucu> EReceteSorgulaAsync(string eReceteNo, CancellationToken iptal = default);
+
+    Task<Recete> GetirAsync(Guid receteId, CancellationToken iptal = default);
+
+    Task<EslenenKutu> KarekodEsleAsync(Guid receteId, string hamKarekod, CancellationToken iptal = default);
+
+    Task KutuEslemesiniKaldirAsync(Guid receteId, Guid eslenenKutuId, CancellationToken iptal = default);
+}
