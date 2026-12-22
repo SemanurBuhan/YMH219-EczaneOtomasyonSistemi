@@ -25,7 +25,7 @@ public sealed class OrnekSutDuyuruKaynagi : ISutDuyuruKaynagi
                 "Raporda yazan LDL değerinin son 6 ay içinde ölçülmüş olması gerekiyor; önceden süre yoktu.",
                 "Raporlu statin kullanan hastalar.",
                 gelecekAy,
-                $"{OrnekNotu} SUT 4.2.28.B maddesinde değişiklik: Statin grubu ilaçların raporlu reçetelerinde raporda belirtilen LDL kolesterol değeri, reçete tarihinden en fazla 6 ay önce ölçülmüş olmalıdır. Bu değişiklik {SutKuralMetni.Tarih(gelecekAy)} tarihinden sonra karşılanan reçetelere uygulanır.",
+                $"{OrnekNotu} Bu metin gerçek bir SUT maddesine dayanmaz, statin kuralının nasıl değişebileceğini gösteren örnektir: Statin grubu ilaçların raporlu reçetelerinde raporda belirtilen LDL kolesterol değeri, reçete tarihinden en fazla 6 ay önce ölçülmüş olmalıdır. Bu değişiklik {SutKuralMetni.Tarih(gelecekAy)} tarihinden sonra karşılanan reçetelere uygulanır.",
                 new("STATIN-LDL", RiskliIlacGrubu.Statin, "Statin için raporda son 6 ay içinde ölçülmüş LDL kolesterol değeri bulunmalı",
                     SutKuralTipi.LaboratuvarEsigi, SutKapsamTipi.Atc, "C10AA", """{"test":"LDL","birim":"mg/dL","enAz":130,"enFazlaGunOnce":180}""",
                     SutKuralSonucu.Uyari, Kaynak(SutDuyuruTuru.ResmiGazete, $"ORNEK-RG-{donem}-1", statinYayin)),
@@ -56,5 +56,5 @@ public sealed class OrnekSutDuyuruKaynagi : ISutDuyuruKaynagi
     private static DateOnly Gec(DateOnly tarih, DateOnly ayBasi) => tarih < ayBasi ? ayBasi : tarih;
 
     private static string Kaynak(SutDuyuruTuru tur, string no, DateOnly yayin) =>
-        $"{SutKurali.OrnekKaynakOneki}: {tur.Ad()} örnek duyurusu {no}, {yayin:dd.MM.yyyy}";
+        $"{SutKurali.OrnekKaynakOneki}: {tur.Ad()} {no}, {yayin:dd.MM.yyyy}";
 }
