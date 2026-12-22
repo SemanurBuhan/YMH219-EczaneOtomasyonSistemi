@@ -14,7 +14,7 @@ public sealed class MiktarSiniriDegerlendirici : SutKuralDegerlendirici
         var simdiki = kalem.KutuAdedi * IlacMetni.KutudakiAdet(kalem.IlacAdi);
         var onceki = AyniKapsamdakiGecmis(kural, baglam)
             .Where(g => g.Tarih >= baslangic)
-            .Sum(g => g.KutuAdedi * IlacMetni.KutudakiAdet(g.IlacAdi));
+            .Sum(baglam.Adet);
         var toplam = simdiki + onceki;
         return toplam > enFazla
             ? Ihlal(kural, $"{gun} günde {toplam} adet oluyor (bu reçete {simdiki}, önceki {onceki}); sınır {enFazla} adet.")

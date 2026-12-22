@@ -22,10 +22,12 @@ public sealed class SutKontrolServisi : ISutKontrolServisi
     public async Task<ReceteKontrolSonucu> KontrolEtAsync(Recete recete, CancellationToken iptal = default)
     {
         ArgumentNullException.ThrowIfNull(recete);
+        iptal.ThrowIfCancellationRequested();
         var kurallar = await _kurallar.TarihteGecerliKurallariGetirAsync(recete.Tarih, iptal);
         var raporIdleri = recete.Kalemler.Where(k => k.RaporId is not null).Select(k => k.RaporId!.Value).Distinct().ToList();
         var raporlar = raporIdleri.Count == 0 ? [] : await _receteler.RaporlariGetirAsync(raporIdleri, iptal);
         var gecmis = await GecmisiGetirAsync(recete, iptal);
+        iptal.ThrowIfCancellationRequested();
         return _motor.KontrolEt(new SutKontrolBaglami(recete, raporlar, gecmis), kurallar);
     }
 

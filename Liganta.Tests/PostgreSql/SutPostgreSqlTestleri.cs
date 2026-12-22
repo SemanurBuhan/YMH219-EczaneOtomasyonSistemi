@@ -1,4 +1,8 @@
+using System.Diagnostics;
+using Liganta.Core.Receteler;
 using Liganta.Core.Sut;
+using Liganta.Core.Urunler;
+using Microsoft.EntityFrameworkCore;
 using Liganta.Data.Repolar;
 
 namespace Liganta.Tests.PostgreSql;
@@ -63,5 +67,36 @@ public sealed class SutPostgreSqlTestleri : IAsyncLifetime
         Assert.Equal("Yeni sürüm", Assert.Single(aralik, k => k.Kod == "DENEME-DOZ").Aciklama);
         Assert.DoesNotContain(aralik, k => k.Kod == "DENEME-ONAYSIZ");
         Assert.Contains(aralik, k => k.Kod == "STATIN-LDL");
+    }
+    [Fact]
+    public async Task E07_Gercek_Veritabaninda_Recete_Kontrolu_1_Saniyeden_Kisa_Surer()
+    {
+        Guid hastaId;
+        Guid kullaniciId;
+        await using (var baglam = _vt.YeniBaglam())
+        {
+            hastaId = (await baglam.Hastalar.FirstAsync()).Id;
+            kullaniciId = (await baglam.Kullanicilar.FirstAsync()).Id;
+        }
+        var recete = new Recete("1MK2601", hastaId, "Dr. Selim Ateş", "Aile hekimliği", new DateOnly(2026, 12, 22), ReceteTuru.Normal, KatilimStatusu.Emekli, DateTime.UtcNow, kullaniciId);
+        recete.KalemEkle("Atorvastatin 20 mg 30 film tablet", "Atorvastatin", "C10AA05", "1x1", 1, 30);
+        recete.KalemEkle("Finasterid 5 mg 30 tablet", "Finasterid", "G04CB01", "1x1", 1, 30);
+        recete.KalemEkle("Klopidogrel 75 mg 28 film tablet", "Klopidogrel", "B01AC04", "1x1", 1, 28);
+
+        await using var okuma = _vt.YeniBaglam();
+        var servis = new SutKontrolServisi(new SutKuralRepository(okuma), new ReceteRepository(okuma), new SutKuralMotoru());
+        await servis.KontrolEtAsync(recete);
+        var enIyi = long.MaxValue;
+        ReceteKontrolSonucu? sonuc = null;
+        for (var i = 0; i < 3; i++)
+        {
+            var sure = Stopwatch.StartNew();
+            sonuc = await servis.KontrolEtAsync(recete);
+            enIyi = Math.Min(enIyi, sure.ElapsedMilliseconds);
+        }
+
+        Assert.Equal(KontrolDurumu.Uyari, sonuc!.Kalemler[0].Durum);
+        Assert.Equal(KontrolDurumu.Uyari, sonuc.Kalemler[1].Durum);
+        Assert.True(enIyi < 1000, $"Kontrol {enIyi} ms sürdü.");
     }
 }

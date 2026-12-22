@@ -36,8 +36,8 @@ public abstract class SutKuralDegerlendirici : ISutKuralDegerlendirici
     protected static KuralBulgusu Edilemedi(SutKurali kural, string gerekce) =>
         KuralBulgusu.Olustur(kural, KontrolDurumu.KontrolEdilemedi, gerekce);
 
-    protected static IEnumerable<GecmisIlac> AyniKapsamdakiGecmis(SutKurali kural, SutKontrolBaglami baglam) =>
-        baglam.Gecmis.Where(g => kural.KapsamaGirerMi(g.IlacAdi, g.EtkenMadde, g.AtcKodu, g.ReceteTuru));
+    protected static IReadOnlyList<GecmisIlac> AyniKapsamdakiGecmis(SutKurali kural, SutKontrolBaglami baglam) =>
+        baglam.KapsamdakiGecmis(kural);
 
     protected static string Tarih(DateOnly tarih) => tarih.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture);
 

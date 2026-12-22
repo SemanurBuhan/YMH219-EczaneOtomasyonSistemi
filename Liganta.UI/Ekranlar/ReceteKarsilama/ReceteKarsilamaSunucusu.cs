@@ -34,6 +34,8 @@ public sealed class ReceteKarsilamaSunucusu
     private IReadOnlyList<string> _digerler = [];
     private CancellationTokenSource? _odemeIptali;
     private ReceteKontrolSonucu? _kontrol;
+    private Guid? _kontrolEdilen;
+    private CancellationTokenSource? _kontrolIptali;
 
     public ReceteKarsilamaSunucusu(IReceteKarsilamaGorunumu gorunum, IServiceScopeFactory kapsamlar, IKarekodCozucu karekod, TimeProvider saat, IsTakipcisi isler)
     {
@@ -188,7 +190,7 @@ public sealed class ReceteKarsilamaSunucusu
 
         if (_receteId is not { } id)
         {
-            _kontrol = null;
+            KontrolIptal();
             _gorunum.KontrolSonucunuGoster(null, false, null);
             _gorunum.ReceteyiGoster(null);
             _gorunum.OkutmayaOdaklan();
@@ -224,27 +226,69 @@ public sealed class ReceteKarsilamaSunucusu
         var digerler = _digerler.Where(n => !odenmemisler.Any(o => string.Equals(o.EReceteNo, n, StringComparison.OrdinalIgnoreCase))).ToList();
         _gorunum.ReceteyiGoster(new ReceteEkranVerisi(ReceteEkranOzeti.Olustur(recete), baslik, digerler, odenecekler, kalan));
         _gorunum.OkutmayaOdaklan();
-        await KontrolEtAsync(sp, recete, iptal);
+        KontrolBaslat(recete.Id);
     }
 
-    public const string KontrolHatasiMesaji = "Kontroller yapılamadı. İlaçları elle kontrol edin; reçeteyi yeniden açınca kontrol tekrar denenir.";
+    public const string KontrolHatasiMesaji = "Kontroller yapılamadı. İlaçları elle kontrol edin; reçeteyi F8 ile bekletip yeniden açınca kontrol tekrar denenir.";
 
-    private async Task KontrolEtAsync(IServiceProvider sp, Recete recete, CancellationToken iptal)
+    private void KontrolIptal()
     {
-        if (_kontrol?.ReceteId == recete.Id)
+        _kontrolIptali?.Cancel();
+        _kontrolIptali?.Dispose();
+        _kontrolIptali = null;
+        _kontrolEdilen = null;
+        _kontrol = null;
+    }
+
+    private void KontrolBaslat(Guid receteId)
+    {
+        if (_kontrol?.ReceteId == receteId)
         {
             _gorunum.KontrolSonucunuGoster(_kontrol, false, null);
             return;
         }
-        _kontrol = null;
+        if (_kontrolEdilen == receteId)
+        {
+            return;
+        }
+        KontrolIptal();
+        var iptal = new CancellationTokenSource();
+        _kontrolIptali = iptal;
+        _kontrolEdilen = receteId;
         _gorunum.KontrolSonucunuGoster(null, true, null);
+        var kontrolIptali = iptal.Token;
+        _isler.Baslat(isIptali => KontrolEtAsync(receteId, isIptali, kontrolIptali));
+    }
+
+    private async Task KontrolEtAsync(Guid receteId, CancellationToken isIptali, CancellationToken kontrolIptali)
+    {
+        using var bagli = CancellationTokenSource.CreateLinkedTokenSource(isIptali, kontrolIptali);
+        var iptal = bagli.Token;
         try
         {
-            _kontrol = await sp.GetRequiredService<ISutKontrolServisi>().KontrolEtAsync(recete, iptal);
-            _gorunum.KontrolSonucunuGoster(_kontrol, false, null);
+            var sonuc = await Task.Run(async () =>
+            {
+                await using var kapsam = _kapsamlar.CreateAsyncScope();
+                var sp = kapsam.ServiceProvider;
+                var recete = await sp.GetRequiredService<IReceteServisi>().GetirAsync(receteId, iptal);
+                return await sp.GetRequiredService<ISutKontrolServisi>().KontrolEtAsync(recete, iptal);
+            }, iptal);
+            if (iptal.IsCancellationRequested || _kontrolEdilen != receteId)
+            {
+                return;
+            }
+            _kontrol = sonuc;
+            _gorunum.KontrolSonucunuGoster(sonuc, false, null);
         }
-        catch (Exception hata) when (hata is not OperationCanceledException)
+        catch (Exception) when (iptal.IsCancellationRequested)
         {
+        }
+        catch (Exception hata)
+        {
+            if (_kontrolEdilen != receteId)
+            {
+                return;
+            }
             HataYoneticisi.Gunluge("SUT kontrolü", hata);
             _gorunum.KontrolSonucunuGoster(null, false, KontrolHatasiMesaji);
         }
