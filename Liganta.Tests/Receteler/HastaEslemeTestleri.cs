@@ -77,14 +77,28 @@ public class HastaEslemeTestleri
         Assert.Equal(Tc, _hastalar.Hastalar.Single(h => h.Id == sonuc.Recete.HastaId).TcKimlikNo?.Deger);
     }
 
+    [Fact]
+    public async Task Yeni_Acilan_Hastaya_EReceteden_Gelen_Dogum_Tarihi_Yazilir()
+    {
+        _medula.DogumTarihi = new DateOnly(2018, 5, 4);
+
+        var sonuc = await _servis.EReceteSorgulaAsync("1MK2601");
+
+        var hasta = _hastalar.Hastalar.Single(h => h.Id == sonuc.Recete!.HastaId);
+        Assert.Equal(new DateOnly(2018, 5, 4), hasta.DogumTarihi);
+        Assert.Equal(8, hasta.Yas(new DateOnly(2026, 12, 21)));
+    }
+
     private sealed class TcliMedula : IMedulaServisi
     {
         public string? HastaTc { get; set; }
 
+        public DateOnly? DogumTarihi { get; set; }
+
         public string SistemAdi => "MEDULA";
 
         public Task<MedulaSonucu> EReceteSorgulaAsync(string eReceteNo, CancellationToken iptal = default) =>
-            Task.FromResult(MedulaSonucu.Sorgulandi(DemoEReceteleri.Bul(eReceteNo, new DateOnly(2026, 12, 21))! with { HastaTcKimlikNo = HastaTc }));
+            Task.FromResult(MedulaSonucu.Sorgulandi(DemoEReceteleri.Bul(eReceteNo, new DateOnly(2026, 12, 21))! with { HastaTcKimlikNo = HastaTc, HastaDogumTarihi = DogumTarihi }));
 
         public Task<MedulaSonucu> HastaninEReceteleriniSorgulaAsync(string hastaAdSoyad, string? tcKimlikNo, string acikEReceteNo, CancellationToken iptal = default) =>
             Task.FromResult(MedulaSonucu.HastaReceteleri([]));

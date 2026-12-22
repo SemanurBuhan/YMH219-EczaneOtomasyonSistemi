@@ -38,7 +38,7 @@ public sealed class EReceteUretimKaynagi : IEReceteUretimKaynagi
     {
         await using var baglam = await _fabrika.CreateDbContextAsync(iptal);
         var hastalar = await new HastaRepository(baglam, _tcKoruyucu).TumunuGetirAsync(500, iptal);
-        return hastalar.Where(h => h.Aktif).Select(h => new UretimHastasi(h.Id, h.AdSoyad, h.TcKimlikNo?.Deger)).ToList();
+        return hastalar.Where(h => h.Aktif).Select(h => new UretimHastasi(h.Id, h.AdSoyad, h.TcKimlikNo?.Deger, h.DogumTarihi, EReceteUretici.CinsiyetTahmini(h.AdSoyad))).ToList();
     }
 
     public async Task<IReadOnlyList<SutKurali>> KurallarAsync(DateOnly tarih, CancellationToken iptal = default)

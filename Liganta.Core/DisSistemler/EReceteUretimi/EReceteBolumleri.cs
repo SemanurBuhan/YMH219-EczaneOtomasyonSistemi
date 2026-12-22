@@ -10,7 +10,7 @@ public static class EReceteBolumleri
     private static readonly string[] Sprey = ["1x2", "2x2"];
     private static readonly string[] Gabapentin = ["3x1", "3x2", "3x3", "3x4", "3x5"];
 
-    private static IlacGrubu G(string atc, string tani, string taniAdi, bool raporlu, string[] dozlar) => new(atc, tani, taniAdi, raporlu, dozlar);
+    private static IlacGrubu G(string atc, string tani, string taniAdi, bool raporlu, string[] dozlar, HastaCinsiyeti? cinsiyet = null) => new(atc, tani, taniAdi, raporlu, dozlar, cinsiyet);
 
     public static IReadOnlyList<ReceteBolumu> Tumu { get; } =
     [
@@ -95,7 +95,7 @@ public static class EReceteBolumleri
         ]),
         new("Üroloji", ["Dr. Okan Yurt", "Dr. Deniz Kara"],
         [
-            G("G04CB", "N40", "Benign prostat hiperplazisi", true, GundeBir),
+            G("G04CB", "N40", "Benign prostat hiperplazisi", true, GundeBir, HastaCinsiyeti.Erkek),
             G("J01MA", "N39.0", "İdrar yolu enfeksiyonu", false, GundeIki),
             G("J01CR", "N39.0", "İdrar yolu enfeksiyonu", false, GundeIki),
             G("M01AE", "N20.0", "Böbrek taşı", false, GundeIki)
@@ -127,6 +127,6 @@ public static class EReceteBolumleri
             G("R06AE", "J30.4", "Alerjik rinit", false, GundeBir),
             G("R03DC", "J45.9", "Astım", true, GundeBir),
             G("N02BE", "R50.9", "Ateş", false, Agri)
-        ])
+        ], CocukBolumu: true)
     ];
 }

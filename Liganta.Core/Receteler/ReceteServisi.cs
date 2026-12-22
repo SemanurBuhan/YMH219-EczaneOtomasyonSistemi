@@ -454,7 +454,7 @@ public sealed class ReceteServisi : IReceteServisi
         {
             return (null, adaylar);
         }
-        var yeni = new Hasta(bilgi.HastaAdSoyad, tcAnahtariVar ? tc : null, null, null, simdi);
+        var yeni = new Hasta(bilgi.HastaAdSoyad, tcAnahtariVar ? tc : null, null, bilgi.HastaDogumTarihi, simdi);
         await _hastalar.EkleAsync(yeni, iptal);
         return (yeni, [yeni]);
     }

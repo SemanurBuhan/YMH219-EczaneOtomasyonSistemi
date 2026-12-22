@@ -119,6 +119,8 @@ public class EReceteUreticiTestleri
         var kardesliSayisi = 0;
         var bolumler = new HashSet<string>();
         var birlesimler = new Dictionary<string, int>();
+        var cocukSayisi = 0;
+        var prostatSayisi = 0;
 
         foreach (var no in Numaralar(500))
         {
@@ -155,6 +157,16 @@ public class EReceteUreticiTestleri
                     }
                 }
                 Assert.Equal(bilgi.Ilaclar.Count, bilgi.Ilaclar.Select(i => i.IlacAdi).Distinct().Count());
+                var dogum = Assert.IsType<DateOnly>(bilgi.HastaDogumTarihi);
+                var hasta = new UretimHastasi(Guid.Empty, bilgi.HastaAdSoyad, null, dogum);
+                var cocukBolumu = bilgi.DoktorBransi == "Çocuk sağlığı ve hastalıkları";
+                Assert.True(cocukBolumu == hasta.CocukMu(Bugun), $"{bilgi.DoktorBransi}, {hasta.Yas(Bugun)} yaş");
+                cocukSayisi += cocukBolumu ? 1 : 0;
+                if (bilgi.Ilaclar.Any(i => i.AtcKodu!.StartsWith("G04CB")))
+                {
+                    Assert.Equal(HastaCinsiyeti.Erkek, EReceteUretici.CinsiyetTahmini(bilgi.HastaAdSoyad));
+                    prostatSayisi++;
+                }
                 bolumler.Add(bilgi.DoktorBransi!);
             }
             var birlesim = string.Join("+", uretilen.Ana.Ilaclar.Select(i => i.IlacAdi).Order());
@@ -172,6 +184,53 @@ public class EReceteUreticiTestleri
         Assert.InRange(siniflar.Count(s => s != ReceteSenaryosu.Uygun), 100, 225);
         Assert.InRange(kayitliSayisi, 175, 325);
         Assert.InRange(kardesliSayisi, 60, 140);
+        Assert.True(cocukSayisi > 0 && prostatSayisi > 0, $"{cocukSayisi} çocuk, {prostatSayisi} prostat reçetesi");
+    }
+
+    [Theory]
+    [InlineData("Mehmet Ali Kaya", HastaCinsiyeti.Erkek)]
+    [InlineData("Ayşe Demir", HastaCinsiyeti.Kadin)]
+    [InlineData("SEMANUR BUHAN", HastaCinsiyeti.Kadin)]
+    [InlineData("Deniz", HastaCinsiyeti.Kadin)]
+    [InlineData("Xyz Abc", null)]
+    [InlineData("", null)]
+    public void Cinsiyet_Addan_Tahmin_Edilir_Bilinmeyende_Bos_Kalir(string ad, HastaCinsiyeti? beklenen)
+    {
+        Assert.Equal(beklenen, EReceteUretici.CinsiyetTahmini(ad));
+    }
+
+    [Fact]
+    public void Prostat_Ilaci_Yalnizca_Erkege_Cocuk_Bolumu_Yalnizca_Cocuga_Uyar()
+    {
+        var bugun = Bugun;
+        var kadin = new UretimHastasi(Guid.Empty, "Ayşe Demir", null, bugun.AddYears(-60), HastaCinsiyeti.Kadin);
+        var cinsiyetsiz = new UretimHastasi(Guid.Empty, "Xyz Abc", null, null, null);
+        var cocuk = new UretimHastasi(Guid.Empty, "Ali Demir", null, bugun.AddYears(-8), HastaCinsiyeti.Erkek);
+        var prostat = EReceteBolumleri.Tumu.SelectMany(b => b.Gruplar).Single(g => g.AtcOneki == "G04CB");
+        var cocukBolumu = EReceteBolumleri.Tumu.Single(b => b.CocukBolumu);
+
+        Assert.False(prostat.HastayaUyarMi(kadin));
+        Assert.False(prostat.HastayaUyarMi(cinsiyetsiz));
+        Assert.True(prostat.HastayaUyarMi(cocuk with { DogumTarihi = bugun.AddYears(-70) }));
+        Assert.Equal([cocukBolumu], EReceteUretici.UyumluBolumler(_kaynak.Ilaclar, cocuk, bugun));
+        Assert.DoesNotContain(cocukBolumu, EReceteUretici.UyumluBolumler(_kaynak.Ilaclar, kadin, bugun));
+        Assert.DoesNotContain(cocukBolumu, EReceteUretici.UyumluBolumler(_kaynak.Ilaclar, cinsiyetsiz, bugun));
+    }
+
+    [Fact]
+    public async Task Yalnizca_Prostat_Ilaci_Stoktaysa_Hasta_Erkek_Ve_Yetiskin_Olur()
+    {
+        var kaynak = new SahteEReceteUretimKaynagi();
+        kaynak.Ilaclar.RemoveAll(i => i.AtcKodu is not { } atc || !atc.StartsWith("G04CB"));
+        kaynak.Hastalar.Clear();
+        var uretici = new EReceteUretici(kaynak);
+
+        foreach (var no in Numaralar(30))
+        {
+            var bilgi = (await uretici.UretAsync(no, Bugun))!.Ana;
+            Assert.Equal(HastaCinsiyeti.Erkek, EReceteUretici.CinsiyetTahmini(bilgi.HastaAdSoyad));
+            Assert.False(new UretimHastasi(Guid.Empty, bilgi.HastaAdSoyad, null, bilgi.HastaDogumTarihi).CocukMu(Bugun));
+        }
     }
 
     [Theory]

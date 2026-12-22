@@ -12,7 +12,8 @@ public sealed record EReceteBilgisi(
     ReceteTuru ReceteTuru,
     KatilimStatusu KatilimStatusu,
     IReadOnlyList<EReceteIlacBilgisi> Ilaclar,
-    string? HastaTcKimlikNo = null);
+    string? HastaTcKimlikNo = null,
+    DateOnly? HastaDogumTarihi = null);
 
 public sealed record EReceteIlacBilgisi(
     string IlacAdi,

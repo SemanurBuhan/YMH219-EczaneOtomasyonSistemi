@@ -18,11 +18,34 @@ public sealed partial class EReceteUretici
 
     private const string NumaraKarakterleri = "ABCDEFGHJKLMNPRSTUVYZ0123456789";
 
-    private static readonly string[] Adlar =
+    public const double CocukOrani = 0.12;
+
+    private static readonly string[] ErkekAdlari =
     [
-        "Ahmet", "Mehmet", "Mustafa", "Ali", "Hüseyin", "Hasan", "İbrahim", "Murat", "Emre", "Yusuf", "Ömer", "Kadir", "Baran", "Azad", "Serhat",
+        "Ahmet", "Mehmet", "Mustafa", "Ali", "Hüseyin", "Hasan", "İbrahim", "Murat", "Emre", "Yusuf", "Ömer", "Kadir", "Baran", "Azad", "Serhat"
+    ];
+
+    private static readonly string[] KadinAdlari =
+    [
         "Ayşe", "Fatma", "Emine", "Hatice", "Zeynep", "Meryem", "Şerife", "Sultan", "Hacer", "Merve", "Büşra", "Berfin", "Rojin", "Delal", "Songül"
     ];
+
+    private static readonly string[] DigerErkekAdlari =
+    [
+        "Yakup", "Veli", "Osman", "Ramazan", "Hakan", "Kemal", "Selim", "Burak", "Cem", "Can", "Okan", "Volkan", "Zafer", "Onur", "Tolga", "Serkan",
+        "Tuncay", "Murat", "Halil", "Süleyman", "Abdullah", "Mahmut", "Recep", "Salih", "Fırat", "Mehmet Ali", "Şeyhmus", "Mazlum", "Ferhat"
+    ];
+
+    private static readonly string[] DigerKadinAdlari =
+    [
+        "Elif", "Gül", "Leyla", "Sibel", "Derya", "Ebru", "Selin", "Melek", "Nur", "Pınar", "Esra", "Aslı", "Deniz", "Gülsüm", "Hanife", "Rukiye",
+        "Sema", "Semanur", "Nurcan", "Dilan", "Hülya", "Sevgi", "Yasemin", "Kübra", "Rabia", "Esma", "Havva", "Zehra", "Nermin"
+    ];
+
+    private static readonly Dictionary<string, HastaCinsiyeti> Cinsiyetler = ErkekAdlari.Concat(DigerErkekAdlari).Select(a => (a, HastaCinsiyeti.Erkek))
+        .Concat(KadinAdlari.Concat(DigerKadinAdlari).Select(a => (a, HastaCinsiyeti.Kadin)))
+        .GroupBy(x => TurkceArama.Katla(x.a))
+        .ToDictionary(g => g.Key, g => g.First().Item2);
 
     private static readonly string[] Soyadlar =
     [
@@ -83,7 +106,15 @@ public sealed partial class EReceteUretici
         };
 
         var kayitli = hastalar.Count > 0 && zar.NextDouble() < 0.5 ? hastalar[zar.Next(hastalar.Count)] : null;
-        var hasta = kayitli ?? YeniHasta(zar, hastalar);
+        if (kayitli is not null && UyumluBolumler(ilaclar, kayitli, bugun).Count == 0)
+        {
+            kayitli = null;
+        }
+        var hasta = kayitli ?? YeniHasta(zar, hastalar, bugun, ilaclar);
+        if (UyumluBolumler(ilaclar, hasta, bugun).Count == 0)
+        {
+            return null;
+        }
         var statu = Statu(zar);
         IReadOnlyList<GecmisIlac> gecmis = kayitli is null ? [] : await _kaynak.GecmisAsync(kayitli.Id, bugun, iptal);
 
@@ -165,10 +196,14 @@ public sealed partial class EReceteUretici
         EReceteBilgisi? son = null;
         for (var deneme = 0; deneme < DenemeSayisi; deneme++)
         {
-            if (hastaDegisebilirse is not null && deneme == DenemeSayisi / 2 && gecmis.Count > 0)
+            if (hastaDegisebilirse is not null && deneme == DenemeSayisi / 2 && (gecmis.Count > 0 || hasta.CocukMu(bugun)))
             {
-                hasta = YeniHasta(zar, hastaDegisebilirse);
-                gecmis = [];
+                var yeni = YeniHasta(zar, hastaDegisebilirse, bugun, ilaclar, cocukOlabilir: false);
+                if (UyumluBolumler(ilaclar, yeni, bugun).Count > 0)
+                {
+                    hasta = yeni;
+                    gecmis = [];
+                }
             }
             var aday = AdayOlustur(zar, no, bugun, hedef, ilaclar, hasta, statu);
             son = aday;
@@ -182,10 +217,19 @@ public sealed partial class EReceteUretici
 
     private static EReceteBilgisi AdayOlustur(TohumluZar zar, string no, DateOnly bugun, ReceteSenaryosu hedef, IReadOnlyList<UretimIlaci> ilaclar, UretimHastasi hasta, KatilimStatusu statu)
     {
-        var bolumler = EReceteBolumleri.Tumu.Where(b => b.Gruplar.Any(g => ilaclar.Any(g.Kapsar))).ToList();
-        var bolum = bolumler[zar.Next(bolumler.Count)];
+        var bolumler = UyumluBolumler(ilaclar, hasta, bugun);
+        var agirliklar = bolumler.Select(b => ilaclar.Count(i => b.Gruplar.Any(g => g.HastayaUyarMi(hasta) && g.Kapsar(i)))).ToList();
+        var secim = zar.Next(agirliklar.Sum());
+        var sira = 0;
+        while (secim >= agirliklar[sira])
+        {
+            secim -= agirliklar[sira];
+            sira++;
+        }
+        var bolum = bolumler[sira];
+        var gruplar = bolum.Gruplar.Where(g => g.HastayaUyarMi(hasta)).ToList();
         var secilenler = new List<(UretimIlaci Ilac, IlacGrubu Grup)>();
-        var ilkGruplar = bolum.Gruplar.Where(g => ilaclar.Any(g.Kapsar)).ToList();
+        var ilkGruplar = gruplar.Where(g => ilaclar.Any(g.Kapsar)).ToList();
         var ilkGrup = ilkGruplar[zar.Next(ilkGruplar.Count)];
         var ilkAdaylar = ilaclar.Where(ilkGrup.Kapsar).ToList();
         var ilk = ilkAdaylar[zar.Next(ilkAdaylar.Count)];
@@ -196,7 +240,7 @@ public sealed partial class EReceteUretici
             : 1 + zar.Next(2);
         for (var deneme = 0; secilenler.Count < hedefSayi && deneme < 12; deneme++)
         {
-            var grup = bolum.Gruplar[zar.Next(bolum.Gruplar.Count)];
+            var grup = gruplar[zar.Next(gruplar.Count)];
             var adaylar = ilaclar
                 .Where(i => grup.Kapsar(i) && i.ReceteTuru == renk && secilenler.All(s => s.Ilac.UrunId != i.UrunId && !AyniEtkenMadde(s.Ilac, i)))
                 .ToList();
@@ -222,7 +266,7 @@ public sealed partial class EReceteUretici
             kalemler.Add(new EReceteIlacBilgisi(ilac.Ad, ilac.EtkenMadde, ilac.AtcKodu, doz, kutu, KullanimSuresi(ilac.Ad, doz, kutu) ?? TahminiSure(grup, zar), rapor));
         }
         var hekim = bolum.Hekimler[zar.Next(bolum.Hekimler.Count)];
-        return new EReceteBilgisi(no, hasta.AdSoyad, hekim, bolum.Ad, bugun, renk, statu, kalemler, hasta.TcKimlikNo);
+        return new EReceteBilgisi(no, hasta.AdSoyad, hekim, bolum.Ad, bugun, renk, statu, kalemler, hasta.TcKimlikNo, hasta.DogumTarihi);
     }
 
     public static int? KullanimSuresi(string ilacAdi, string doz, int kutuAdedi)
@@ -263,16 +307,57 @@ public sealed partial class EReceteUretici
         return sayi < 0.55 ? KatilimStatusu.Calisan : sayi < 0.9 ? KatilimStatusu.Emekli : KatilimStatusu.Muaf;
     }
 
-    private static UretimHastasi YeniHasta(TohumluZar zar, IReadOnlyList<UretimHastasi> kayitlilar)
+    private static HastaCinsiyeti Karsi(HastaCinsiyeti cinsiyet) =>
+        cinsiyet == HastaCinsiyeti.Erkek ? HastaCinsiyeti.Kadin : HastaCinsiyeti.Erkek;
+
+    public static HastaCinsiyeti? CinsiyetTahmini(string? adSoyad)
+    {
+        var parcalar = (adSoyad ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parcalar.Length == 0)
+        {
+            return null;
+        }
+        if (parcalar.Length > 2 && Cinsiyetler.TryGetValue(TurkceArama.Katla($"{parcalar[0]} {parcalar[1]}"), out var ikili))
+        {
+            return ikili;
+        }
+        return Cinsiyetler.TryGetValue(TurkceArama.Katla(parcalar[0]), out var cinsiyet) ? cinsiyet : null;
+    }
+
+    public static IReadOnlyList<ReceteBolumu> UyumluBolumler(IReadOnlyList<UretimIlaci> ilaclar, UretimHastasi hasta, DateOnly bugun)
+    {
+        ArgumentNullException.ThrowIfNull(ilaclar);
+        ArgumentNullException.ThrowIfNull(hasta);
+        return EReceteBolumleri.Tumu
+            .Where(b => b.HastayaUyarMi(hasta, bugun) && b.Gruplar.Any(g => g.HastayaUyarMi(hasta) && ilaclar.Any(g.Kapsar)))
+            .ToList();
+    }
+
+    private static UretimHastasi YeniHasta(TohumluZar zar, IReadOnlyList<UretimHastasi> kayitlilar, DateOnly bugun, IReadOnlyList<UretimIlaci> ilaclar, bool cocukOlabilir = true)
     {
         var dolu = kayitlilar.Select(h => TurkceArama.Katla(h.AdSoyad)).ToHashSet();
-        string ad;
-        do
+        var ilkCinsiyet = zar.NextDouble() < 0.5 ? HastaCinsiyeti.Erkek : HastaCinsiyeti.Kadin;
+        var ilkCocuk = zar.NextDouble() < CocukOrani && cocukOlabilir;
+        var tc = TcUret(zar);
+        UretimHastasi? ilk = null;
+        foreach (var (cinsiyet, cocuk) in new[] { (ilkCinsiyet, ilkCocuk), (ilkCinsiyet, false), (Karsi(ilkCinsiyet), false), (Karsi(ilkCinsiyet), true) })
         {
-            ad = $"{Adlar[zar.Next(Adlar.Length)]} {Soyadlar[zar.Next(Soyadlar.Length)]}";
+            var adlar = cinsiyet == HastaCinsiyeti.Erkek ? ErkekAdlari : KadinAdlari;
+            string ad;
+            do
+            {
+                ad = $"{adlar[zar.Next(adlar.Length)]} {Soyadlar[zar.Next(Soyadlar.Length)]}";
+            }
+            while (dolu.Contains(TurkceArama.Katla(ad)));
+            var yas = cocuk ? 1 + zar.Next(ReceteBolumu.YetiskinYasi - 1) : ReceteBolumu.YetiskinYasi + zar.Next(68);
+            var hasta = new UretimHastasi(Guid.Empty, ad, tc, bugun.AddYears(-yas).AddDays(-zar.Next(1, 365)), cinsiyet);
+            ilk ??= hasta;
+            if (UyumluBolumler(ilaclar, hasta, bugun).Count > 0)
+            {
+                return hasta;
+            }
         }
-        while (dolu.Contains(TurkceArama.Katla(ad)));
-        return new UretimHastasi(Guid.Empty, ad, TcUret(zar));
+        return ilk!;
     }
 
     public static string TcUret(TohumluZar zar)

@@ -59,9 +59,9 @@ public sealed class SahteEReceteUretimKaynagi : IEReceteUretimKaynagi
 
     public List<UretimHastasi> Hastalar { get; } =
     [
-        new(new Guid(101, 0, 0, new byte[8]), "Mehmet Kaya", "10000000146"),
-        new(new Guid(102, 0, 0, new byte[8]), "Fatma Şahin", null),
-        new(new Guid(103, 0, 0, new byte[8]), "Hasan Çelik", null)
+        new(new Guid(101, 0, 0, new byte[8]), "Mehmet Kaya", "10000000146", new DateOnly(1958, 3, 15), HastaCinsiyeti.Erkek),
+        new(new Guid(102, 0, 0, new byte[8]), "Fatma Şahin", null, new DateOnly(1964, 3, 15), HastaCinsiyeti.Kadin),
+        new(new Guid(103, 0, 0, new byte[8]), "Hasan Çelik", null, new DateOnly(2016, 3, 15), HastaCinsiyeti.Erkek)
     ];
 
     public List<SutKurali> Kurallar { get; } = RiskliGrupKurallari.Olustur(new DateOnly(2026, 1, 1), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)).ToList();
