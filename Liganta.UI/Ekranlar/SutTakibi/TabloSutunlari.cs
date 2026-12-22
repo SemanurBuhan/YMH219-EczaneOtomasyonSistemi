@@ -44,7 +44,8 @@ public static class TabloSutunlari
     {
         ArgumentNullException.ThrowIfNull(gorunum);
         var tablo = gorunum.GridControl;
-        var yazi = Olcu.Yazi(tablo);
+        tablo.ForceInitialize();
+        var yazi = gorunum.PaintAppearance.Row.GetFont() ?? Olcu.Yazi(tablo);
         var bosluk = Olcu.Ol(tablo, 18);
         var toplam = 0;
         foreach (GridColumn sutun in gorunum.Columns)
