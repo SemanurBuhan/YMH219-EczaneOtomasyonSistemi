@@ -78,7 +78,8 @@ public sealed class TemaYoneticisi : IDisposable
     private void YenidenCozumle()
     {
         var yeni = Cozumle(_ayarlar.Tema);
-        var degisti = !ReferenceEquals(yeni, Etkin);
+        var eski = Etkin;
+        var degisti = !ReferenceEquals(yeni, eski);
         Etkin = yeni;
         if (_baslatildi)
         {
@@ -86,7 +87,20 @@ public sealed class TemaYoneticisi : IDisposable
         }
         if (degisti)
         {
+            AcikPencereleriBoya(eski, yeni);
             TemaDegisti?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private static void AcikPencereleriBoya(TemaPaleti eski, TemaPaleti yeni)
+    {
+        var eslesme = TemaRenkGecisi.Eslesme(eski, yeni);
+        foreach (Form pencere in Application.OpenForms)
+        {
+            if (!pencere.IsDisposed)
+            {
+                TemaRenkGecisi.Uygula(pencere, eslesme);
+            }
         }
     }
 
