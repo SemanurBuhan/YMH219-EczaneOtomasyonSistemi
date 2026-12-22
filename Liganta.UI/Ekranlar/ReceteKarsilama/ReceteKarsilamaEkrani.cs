@@ -351,7 +351,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             var okutmaYuk = Math.Max(_okutma.Height, dugmeYuk);
             var sol = new List<(Control, int, int)>
             {
-                (_okutma, Math.Min(Ol(420), Math.Max(Ol(240), genislik * 2 / 5)), okutmaYuk),
+                (_okutma, Math.Min(Ol(420), Math.Max(Ol(240), genislik * 2 / 5)), _okutma.Height),
                 (_demoKutu, Olcu.DugmeGenisligi(_demoKutu), dugmeYuk),
                 (_elleRecete, Olcu.DugmeGenisligi(_elleRecete), dugmeYuk)
             };
