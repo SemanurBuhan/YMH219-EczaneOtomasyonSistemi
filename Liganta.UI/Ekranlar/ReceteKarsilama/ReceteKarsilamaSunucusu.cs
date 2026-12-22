@@ -8,6 +8,7 @@ using Liganta.Core.Kimlik;
 using Liganta.Core.Receteler;
 using Liganta.Core.Satislar;
 using Liganta.Core.Stok.Hatalar;
+using Liganta.Core.Sut;
 using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
 using Liganta.UI.Ekranlar.MalKabul;
@@ -32,6 +33,7 @@ public sealed class ReceteKarsilamaSunucusu
     private Guid? _satisId;
     private IReadOnlyList<string> _digerler = [];
     private CancellationTokenSource? _odemeIptali;
+    private ReceteKontrolSonucu? _kontrol;
 
     public ReceteKarsilamaSunucusu(IReceteKarsilamaGorunumu gorunum, IServiceScopeFactory kapsamlar, IKarekodCozucu karekod, TimeProvider saat, IsTakipcisi isler)
     {
@@ -186,6 +188,8 @@ public sealed class ReceteKarsilamaSunucusu
 
         if (_receteId is not { } id)
         {
+            _kontrol = null;
+            _gorunum.KontrolSonucunuGoster(null, false, null);
             _gorunum.ReceteyiGoster(null);
             _gorunum.OkutmayaOdaklan();
             return;
@@ -220,6 +224,30 @@ public sealed class ReceteKarsilamaSunucusu
         var digerler = _digerler.Where(n => !odenmemisler.Any(o => string.Equals(o.EReceteNo, n, StringComparison.OrdinalIgnoreCase))).ToList();
         _gorunum.ReceteyiGoster(new ReceteEkranVerisi(ReceteEkranOzeti.Olustur(recete), baslik, digerler, odenecekler, kalan));
         _gorunum.OkutmayaOdaklan();
+        await KontrolEtAsync(sp, recete, iptal);
+    }
+
+    public const string KontrolHatasiMesaji = "Kontroller yapılamadı. İlaçları elle kontrol edin; reçeteyi yeniden açınca kontrol tekrar denenir.";
+
+    private async Task KontrolEtAsync(IServiceProvider sp, Recete recete, CancellationToken iptal)
+    {
+        if (_kontrol?.ReceteId == recete.Id)
+        {
+            _gorunum.KontrolSonucunuGoster(_kontrol, false, null);
+            return;
+        }
+        _kontrol = null;
+        _gorunum.KontrolSonucunuGoster(null, true, null);
+        try
+        {
+            _kontrol = await sp.GetRequiredService<ISutKontrolServisi>().KontrolEtAsync(recete, iptal);
+            _gorunum.KontrolSonucunuGoster(_kontrol, false, null);
+        }
+        catch (Exception hata) when (hata is not OperationCanceledException)
+        {
+            HataYoneticisi.Gunluge("SUT kontrolü", hata);
+            _gorunum.KontrolSonucunuGoster(null, false, KontrolHatasiMesaji);
+        }
     }
 
     public static ReceteBasligi BaslikOlustur(Recete recete, Hasta? hasta, DateOnly bugun)

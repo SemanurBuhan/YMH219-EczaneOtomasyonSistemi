@@ -75,7 +75,8 @@ public class EtkilesimTestleri
 
         Assert.Equal(EtkilesimTuru.IlacBesin, bulgu.Tur);
         Assert.Equal(KontrolDurumu.Uyari, bulgu.Durum);
-        Assert.StartsWith("Kahve ve süt ürünleri", bulgu.Gerekce);
+        Assert.Equal("Kahve ve süt ürünleri", bulgu.KarsiTaraf);
+        Assert.Contains("aç karnına", bulgu.Gerekce);
     }
 
     [Fact]

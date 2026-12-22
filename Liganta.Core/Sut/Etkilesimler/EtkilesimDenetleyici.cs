@@ -51,7 +51,7 @@ public sealed class EtkilesimDenetleyici : IEtkilesimDenetleyici
             }
             foreach (var besin in _ilacBesin.Where(b => b.Eslesir(kalem.AtcKodu)))
             {
-                bulgular.Add(new EtkilesimBulgusu(kalem.Id, besin.Kod, EtkilesimTuru.IlacBesin, besin.Siddet, besin.Besin, $"{besin.Besin}: {besin.Aciklama}", _kaynak));
+                bulgular.Add(new EtkilesimBulgusu(kalem.Id, besin.Kod, EtkilesimTuru.IlacBesin, besin.Siddet, besin.Besin, besin.Aciklama, _kaynak));
             }
         }
         return bulgular

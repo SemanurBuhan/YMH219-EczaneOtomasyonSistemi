@@ -1,4 +1,5 @@
 using Liganta.Core.Receteler;
+using Liganta.Core.Sut;
 using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ekranlar.ReceteKarsilama;
@@ -6,6 +7,8 @@ namespace Liganta.UI.Ekranlar.ReceteKarsilama;
 public interface IReceteKarsilamaGorunumu
 {
     void ReceteyiGoster(ReceteEkranVerisi? veri);
+
+    void KontrolSonucunuGoster(ReceteKontrolSonucu? sonuc, bool kontrolEdiliyor, string? hata);
 
     void MesajGoster(string mesaj, DurumRengi renk);
 
