@@ -41,5 +41,5 @@ public abstract class SutKuralDegerlendirici : ISutKuralDegerlendirici
 
     protected static string Tarih(DateOnly tarih) => tarih.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture);
 
-    protected static string Sayi(decimal sayi) => sayi.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
+    protected static string Sayi(decimal sayi) => sayi.ToString("#,0.##", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
 }

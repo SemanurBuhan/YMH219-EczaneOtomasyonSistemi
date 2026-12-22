@@ -16,6 +16,7 @@ using Liganta.Core.Kimlik;
 using Liganta.Core.Receteler;
 using Liganta.Core.Satislar;
 using Liganta.Core.Sayim;
+using Liganta.Core.Sut;
 using Liganta.Core.Stok;
 using Liganta.Core.UrunKarti;
 using Liganta.Data;
@@ -94,6 +95,9 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IGidenKutusuRepository, GidenKutusuRepository>();
         hizmetler.AddScoped<IGidenKutusuServisi, GidenKutusuServisi>();
         hizmetler.AddScoped<IReceteServisi, ReceteServisi>();
+        hizmetler.AddScoped<ISutKuralRepository, SutKuralRepository>();
+        hizmetler.AddSingleton<ISutKuralMotoru, SutKuralMotoru>();
+        hizmetler.AddScoped<ISutKontrolServisi, SutKontrolServisi>();
         hizmetler.AddScoped<IYarimSatisServisi, YarimSatisServisi>();
         hizmetler.AddScoped<IFiyatListesiServisi, FiyatListesiServisi>();
         hizmetler.AddScoped<IAnaSayfaOzetServisi, AnaSayfaOzetServisi>();

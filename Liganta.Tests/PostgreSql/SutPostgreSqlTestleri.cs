@@ -1,3 +1,6 @@
+using Liganta.Core.Sut;
+using Liganta.Data.Repolar;
+
 namespace Liganta.Tests.PostgreSql;
 
 [Collection(PostgreSqlKoleksiyonu.Ad)]
@@ -35,5 +38,30 @@ public sealed class SutPostgreSqlTestleri : IAsyncLifetime
 
         Assert.NotNull(hata);
         Assert.Contains("ix_sut_kurallari_kod_gecerlilik_baslangic", hata.Message);
+    }
+    [Fact]
+    public async Task E02_Depo_Yalnizca_Recete_Tarihinde_Gecerli_Ve_Onayli_Kurallari_Getirir()
+    {
+        await using (var baglam = _vt.YeniBaglam())
+        {
+            var eski = new SutKurali("DENEME-DOZ", null, "Eski sürüm", SutKuralTipi.Doz, SutKapsamTipi.EtkenMadde, "deneme", """{"gunlukEnFazlaMg":100}""", SutKuralSonucu.Uyari, new DateOnly(2026, 1, 1), RiskliGrupKurallari.OrnekKaynak);
+            eski.OnayiSistemdenVer(DateTime.UtcNow);
+            eski.Sonlandir(new DateOnly(2026, 6, 30));
+            var yeni = new SutKurali("DENEME-DOZ", null, "Yeni sürüm", SutKuralTipi.Doz, SutKapsamTipi.EtkenMadde, "deneme", """{"gunlukEnFazlaMg":50}""", SutKuralSonucu.Uyari, new DateOnly(2026, 7, 1), RiskliGrupKurallari.OrnekKaynak);
+            yeni.OnayiSistemdenVer(DateTime.UtcNow);
+            var onaysiz = new SutKurali("DENEME-ONAYSIZ", null, "Onay bekliyor", SutKuralTipi.Doz, SutKapsamTipi.EtkenMadde, "deneme", """{"gunlukEnFazlaMg":10}""", SutKuralSonucu.Uyari, new DateOnly(2026, 1, 1), RiskliGrupKurallari.OrnekKaynak);
+            baglam.SutKurallari.AddRange(eski, yeni, onaysiz);
+            await baglam.SaveChangesAsync();
+        }
+
+        await using var okuma = _vt.YeniBaglam();
+        var depo = new SutKuralRepository(okuma);
+        var mayis = await depo.TarihteGecerliKurallariGetirAsync(new DateOnly(2026, 5, 10));
+        var aralik = await depo.TarihteGecerliKurallariGetirAsync(new DateOnly(2026, 12, 22));
+
+        Assert.Equal("Eski sürüm", Assert.Single(mayis, k => k.Kod == "DENEME-DOZ").Aciklama);
+        Assert.Equal("Yeni sürüm", Assert.Single(aralik, k => k.Kod == "DENEME-DOZ").Aciklama);
+        Assert.DoesNotContain(aralik, k => k.Kod == "DENEME-ONAYSIZ");
+        Assert.Contains(aralik, k => k.Kod == "STATIN-LDL");
     }
 }
