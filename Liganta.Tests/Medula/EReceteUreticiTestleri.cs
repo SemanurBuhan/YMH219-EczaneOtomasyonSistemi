@@ -94,6 +94,7 @@ public class EReceteUreticiTestleri
         var kayitliSayisi = 0;
         var kardesliSayisi = 0;
         var bolumler = new HashSet<string>();
+        var birlesimler = new Dictionary<string, int>();
 
         foreach (var no in Numaralar(500))
         {
@@ -132,12 +133,17 @@ public class EReceteUreticiTestleri
                 Assert.Equal(bilgi.Ilaclar.Count, bilgi.Ilaclar.Select(i => i.IlacAdi).Distinct().Count());
                 bolumler.Add(bilgi.DoktorBransi!);
             }
+            var birlesim = string.Join("+", uretilen.Ana.Ilaclar.Select(i => i.IlacAdi).Order());
+            birlesimler[birlesim] = birlesimler.GetValueOrDefault(birlesim) + 1;
             siniflar.Add(Sinif(uretilen.Ana));
             kayitliSayisi += kayitliAdlar.Contains(uretilen.Ana.HastaAdSoyad) ? 1 : 0;
             kardesliSayisi += uretilen.Kardesler.Count > 0 ? 1 : 0;
         }
 
         Assert.True(bolumler.Count >= 12, $"{bolumler.Count} bölüm");
+        var enSik = birlesimler.MaxBy(b => b.Value);
+        Assert.True(enSik.Value <= 25, $"{enSik.Key} {enSik.Value} reçetede");
+        Assert.True(birlesimler.Count >= 200, $"{birlesimler.Count} farklı ilaç birleşimi");
         Assert.InRange(siniflar.Count(s => s == ReceteSenaryosu.Uygun), 275, 400);
         Assert.InRange(siniflar.Count(s => s != ReceteSenaryosu.Uygun), 100, 225);
         Assert.InRange(kayitliSayisi, 175, 325);
@@ -218,9 +224,22 @@ public class EReceteUreticiTestleri
     }
 
     [Fact]
+    public void Tohumlu_Zar_Ayni_Tohumla_Ayni_Diziyi_Verir_Ve_Sinirda_Kalir()
+    {
+        var a = new TohumluZar(EReceteUretici.Tohum("7QK3M2X"));
+        var b = new TohumluZar(EReceteUretici.Tohum("7QK3M2X"));
+        var sayilar = Enumerable.Range(0, 1000).Select(_ => a.Next(14)).ToList();
+
+        Assert.Equal(sayilar, Enumerable.Range(0, 1000).Select(_ => b.Next(14)));
+        Assert.All(sayilar, s => Assert.InRange(s, 0, 13));
+        Assert.Equal(14, sayilar.Distinct().Count());
+        Assert.Throws<ArgumentOutOfRangeException>(() => a.Next(0));
+    }
+
+    [Fact]
     public void Uretilen_Tc_Kimlik_Numaralari_Algoritmaya_Uyar()
     {
-        var zar = new Random(7);
+        var zar = new TohumluZar(7);
         for (var i = 0; i < 200; i++)
         {
             Assert.True(TcKimlikNo.GecerliMi(EReceteUretici.TcUret(zar)));
@@ -314,5 +333,27 @@ public class EReceteUreticiTestleri
 
         Assert.False(sonuc.OnaylandiMi);
         Assert.Contains("bulunamadı", sonuc.Mesaj);
+    }
+
+    [Fact]
+    public void Siradaki_Recete_Senaryosu_Varsayilanda_Rastgeledir_Secilir_Ve_Sifirlanir()
+    {
+        var ayarlar = new SimulatorAyarlari();
+        Assert.Equal(ReceteSenaryosu.Rastgele, ayarlar.SiradakiReceteSenaryosu);
+
+        ayarlar.SiradakiReceteSenaryosu = ReceteSenaryosu.Etkilesimli;
+        Assert.Equal(ReceteSenaryosu.Etkilesimli, ayarlar.SiradakiReceteSenaryosu);
+
+        ayarlar.VarsayilanaDon();
+        Assert.Equal(ReceteSenaryosu.Rastgele, ayarlar.SiradakiReceteSenaryosu);
+    }
+
+    [Fact]
+    public void Tanimsiz_Recete_Senaryosu_Reddedilir()
+    {
+        var ayarlar = new SimulatorAyarlari();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => ayarlar.SiradakiReceteSenaryosu = (ReceteSenaryosu)99);
+        Assert.Equal(ReceteSenaryosu.Rastgele, ayarlar.SiradakiReceteSenaryosu);
     }
 }
