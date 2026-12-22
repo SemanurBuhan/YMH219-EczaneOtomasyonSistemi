@@ -4,6 +4,7 @@ using Liganta.Core.Isler;
 using Liganta.Core.Urunler;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Menu;
+using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ekranlar.AnaSayfa;
@@ -25,6 +26,11 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
     {
         _tema = tema;
         InitializeComponent();
+        foreach (var alt in new[] { toplamAlt, kritikAlt, miatAlt })
+        {
+            alt.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+            alt.Appearance.Options.UseTextOptions = true;
+        }
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;
@@ -64,6 +70,7 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         kritikAlt.Text = "Siparişe ihtiyaç duyan ürün";
         miatDeger.Text = $"{stok.MiadiYaklasanKutuSayisi.ToString("N0", Turkce)} kutu";
         miatAlt.Text = $"{stok.MiadiYaklasanPartiSayisi} parti, satış değeri {Para.Metin(stok.MiadiYaklasanToplamDeger)}";
+        KartlariYerlestir();
     }
 
     public void IsleriGoster(IReadOnlyList<IlgilenilecekIs> isler)
@@ -80,8 +87,9 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         islerAciklamasi.Text = isler.Count == 0 ? "Şu an ilgilenmeniz gereken bir iş yok." : "Önem sırasına göre";
         foreach (var isBilgisi in isler)
         {
-            var satir = new IsSatiriKontrolu { Margin = new Padding(0, 0, 0, 8), Width = SatirGenisligi() };
+            var satir = new IsSatiriKontrolu { Margin = new Padding(0, 0, 0, 8) };
             satir.Doldur(isBilgisi, _tema?.Etkin ?? TemaPaleti.Aydinlik);
+            satir.GenisligiAyarla(SatirGenisligi());
             satir.BaglantiTikladi += (_, _) => IsBaglantisiTiklandi(isBilgisi);
             islerListesi.Controls.Add(satir);
         }
@@ -119,14 +127,52 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         base.Dispose(disposing);
     }
 
-    private int SatirGenisligi() => Math.Max(300, islerListesi.ClientSize.Width - SystemInformation.VerticalScrollBarWidth);
+    private int SatirGenisligi() => Math.Max(Olcu.Ol(this, 160), islerListesi.Width - SystemInformation.VerticalScrollBarWidth - Olcu.Ol(this, 2));
 
     private void IslerListesiBoyutuDegisti(object? gonderen, EventArgs e)
     {
         var genislik = SatirGenisligi();
-        foreach (Control satir in islerListesi.Controls)
+        islerListesi.SuspendLayout();
+        foreach (var satir in islerListesi.Controls.OfType<IsSatiriKontrolu>())
         {
-            satir.Width = genislik;
+            satir.GenisligiAyarla(genislik);
+        }
+        islerListesi.ResumeLayout(true);
+        if (islerListesi.HorizontalScroll.Visible)
+        {
+            islerListesi.AutoScroll = false;
+            islerListesi.AutoScroll = true;
+        }
+    }
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        KartlariYerlestir();
+        base.OnLayout(e);
+    }
+
+    private void KartlariYerlestir()
+    {
+        if (kartDuzeni is null || toplamKarti is null)
+        {
+            return;
+        }
+        var kartGen = Math.Max(Olcu.Ol(this, 80), (ClientSize.Width - Padding.Horizontal) / 3 - toplamKarti.Margin.Horizontal - toplamKarti.Padding.Horizontal);
+        var altYuk = new[] { toplamAlt, kritikAlt, miatAlt }.Max(a => Olcu.Yukseklik(a, kartGen));
+        var baslikYuk = Olcu.SatirYuksekligi(Olcu.Yazi(toplamBaslik)) + Olcu.Ol(this, 4);
+        var degerYuk = Olcu.SatirYuksekligi(Olcu.Yazi(toplamDeger)) + Olcu.Ol(this, 2);
+        foreach (var baslik in new[] { toplamBaslik, kritikBaslik, miatBaslik })
+        {
+            baslik.Height = baslikYuk;
+        }
+        foreach (var deger in new[] { toplamDeger, kritikDeger, miatDeger })
+        {
+            deger.Height = degerYuk;
+        }
+        var yukseklik = toplamKarti.Padding.Vertical + baslikYuk + degerYuk + altYuk + Olcu.Ol(this, 6) + kartDuzeni.Padding.Vertical;
+        if (kartDuzeni.Height != yukseklik)
+        {
+            kartDuzeni.Height = yukseklik;
         }
     }
 

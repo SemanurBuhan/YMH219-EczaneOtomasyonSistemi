@@ -52,6 +52,8 @@ partial class IsSatiriKontrolu
         icerikPaneli.TabIndex = 1;
         baslikEtiketi.Appearance.Font = new System.Drawing.Font("Segoe UI Variable Display", 10.5F, System.Drawing.FontStyle.Bold);
         baslikEtiketi.Appearance.Options.UseFont = true;
+        baslikEtiketi.Appearance.Options.UseTextOptions = true;
+        baslikEtiketi.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
         baslikEtiketi.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
         baslikEtiketi.Dock = System.Windows.Forms.DockStyle.Top;
         baslikEtiketi.Name = "baslikEtiketi";

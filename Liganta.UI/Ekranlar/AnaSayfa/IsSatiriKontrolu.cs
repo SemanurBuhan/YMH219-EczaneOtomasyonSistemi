@@ -1,4 +1,5 @@
 using Liganta.Core.AnaSayfa;
+using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ekranlar.AnaSayfa;
@@ -32,6 +33,17 @@ public partial class IsSatiriKontrolu : UserControl
         onemSeridi.Appearance.Options.UseBackColor = true;
         baglantiEtiketi.Appearance.ForeColor = palet.Baglanti;
         baglantiEtiketi.Appearance.Options.UseForeColor = true;
+    }
+
+    public void GenisligiAyarla(int genislik)
+    {
+        var baglantiGen = Olcu.Genislik(baglantiEtiketi) + Olcu.Ol(this, 24);
+        baglantiEtiketi.Width = baglantiGen;
+        var icerikGen = Math.Max(Olcu.Ol(this, 80), genislik - onemSeridi.Width - baglantiGen - icerikPaneli.Padding.Horizontal);
+        var baslikYuk = Olcu.Yukseklik(baslikEtiketi, icerikGen);
+        baslikEtiketi.Height = baslikYuk + Olcu.Ol(this, 4);
+        var aciklamaYuk = Olcu.Yukseklik(aciklamaEtiketi, icerikGen);
+        Size = new Size(genislik, icerikPaneli.Padding.Vertical + baslikEtiketi.Height + aciklamaYuk + Olcu.Ol(this, 4));
     }
 
     private void BaglantiTiklandi(object? gonderen, EventArgs e) => BaglantiTikladi?.Invoke(this, EventArgs.Empty);
