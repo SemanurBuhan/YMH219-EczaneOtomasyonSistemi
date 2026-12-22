@@ -3,13 +3,20 @@ using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.Isler;
 using Liganta.UI.Ekranlar.UrunKarti;
+using DevExpress.XtraLayout.Utils;
 using Liganta.UI.Menu;
+using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ekranlar.StokVeUrunler;
 
-public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, IEkranKisayollari, IAltEkranIsteyen
+public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, IEkranKisayollari, IAltEkranIsteyen, IEnAzYukseklikBildiren
 {
+    public const int YanYanaSiniri = 1100;
+    public const int CipSatiriSiniri = 1140;
+
+    private bool _ikiSatirFiltre;
+    private bool _yerlesiyor;
     private readonly TemaYoneticisi? _tema;
     private IsTakipcisi? _isler;
     private StokVeUrunlerSunucusu? _sunucu;
@@ -30,6 +37,79 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
             RenkleriUygula();
         }
         PartiPaneliniTemizle();
+        bilgiEtiketi.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+    }
+
+    private int Ol(int piksel) => Olcu.Ol(this, piksel);
+
+    public int EnAzYukseklik(int genislik) =>
+        genislik >= Ol(YanYanaSiniri) ? 0 : baslikPaneli.Height + filtreDuzeni.Height + (bilgiSeridi.Visible ? bilgiSeridi.Height : 0) + disaAktarma.Height + Ol(300) + Ol(340);
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        DuzeniAyarla();
+        base.OnLayout(e);
+    }
+
+    private void DuzeniAyarla()
+    {
+        if (_yerlesiyor || ClientSize.Width <= 0)
+        {
+            return;
+        }
+        _yerlesiyor = true;
+        try
+        {
+            var ikiSatir = ClientSize.Width < Ol(CipSatiriSiniri);
+            if (ikiSatir != _ikiSatirFiltre)
+            {
+                _ikiSatirFiltre = ikiSatir;
+                filtreDuzeni.BeginUpdate();
+                if (ikiSatir)
+                {
+                    tumuOgesi.Move(aramaOgesi, InsertType.Bottom);
+                    miatOgesi.Move(tumuOgesi, InsertType.Right);
+                    kritikOgesi.Move(miatOgesi, InsertType.Right);
+                    tukenenOgesi.Move(kritikOgesi, InsertType.Right);
+                }
+                else
+                {
+                    tumuOgesi.Move(turOgesi, InsertType.Right);
+                    miatOgesi.Move(tumuOgesi, InsertType.Right);
+                    kritikOgesi.Move(miatOgesi, InsertType.Right);
+                    tukenenOgesi.Move(kritikOgesi, InsertType.Right);
+                }
+                filtreDuzeni.EndUpdate();
+            }
+            var filtreYuk = (ikiSatir ? 2 : 1) * Ol(40) + Ol(16) + (ikiSatir ? Ol(4) : 0);
+            if (filtreDuzeni.Height != filtreYuk)
+            {
+                filtreDuzeni.Height = filtreYuk;
+            }
+            if (bilgiSeridi.Visible)
+            {
+                var metinGen = Math.Max(Ol(120), bilgiSeridi.Width - bilgiSeridi.Padding.Horizontal - fiyatGozdenGecirDugmesi.Width - bilgiEtiketi.Padding.Horizontal);
+                var seritYuk = Math.Max(Olcu.DugmeYuksekligi(fiyatGozdenGecirDugmesi), Olcu.Yukseklik(bilgiEtiketi, metinGen)) + bilgiSeridi.Padding.Vertical;
+                if (bilgiSeridi.Height != seritYuk)
+                {
+                    bilgiSeridi.Height = seritYuk;
+                }
+            }
+            var yanYana = ClientSize.Width >= Ol(YanYanaSiniri);
+            if (bolucu.Horizontal != yanYana)
+            {
+                bolucu.Horizontal = yanYana;
+            }
+            var hedef = yanYana ? Ol(360) : Ol(340);
+            if (bolucu.SplitterPosition != hedef)
+            {
+                bolucu.SplitterPosition = hedef;
+            }
+        }
+        finally
+        {
+            _yerlesiyor = false;
+        }
     }
 
     public event EventHandler<AltEkranTuru>? AltEkranIstendi;
