@@ -102,7 +102,8 @@ public sealed class KasaPostgreSqlTestleri : IAsyncLifetime
             await new DemoVeriYukleyici(new Pbkdf2ParolaOzetleyici(Pbkdf2ParolaOzetleyici.EnAzTekrar)).SifirlaAsync(baglam, DateTime.UtcNow, "eczaci");
         }
 
-        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar"));
+        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar WHERE satis_no = 'S-1' OR hasta_id IS NOT NULL"));
+        Assert.True(await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar") > 1000);
         Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.kasa_oturumlari"));
         Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hesaplar"));
         Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hastalar WHERE ad_soyad = 'Ayşe Yılmaz'"));

@@ -58,6 +58,10 @@ Demo veritabanı ilk açılışta Kapitol Eczanesi'ni (Bismil/Diyarbakır) ve bu
 | kalfa | Kalfa2026 | Oğuzhan Dereköylü | Kalfa: satış, reçete, mal kabul, stok |
 | muhasebeci | Muhasebe2026 | Sevgül Ilgaztepe | Muhasebeci: fatura, cari, kasa raporları, dışa aktarma |
 
+### Demo stoğu
+
+Demo stoğunda 1.000 ilaç ve 200 ilaç dışı ürün var. İlaç adları, barkodları, ATC kodları ve reçete türleri TİTCK'nın 15.12.2026 tarihli aktif ürünler listesinden seçildi (950 normal, 30 yeşil, 12 kırmızı, 4 mor, 4 turuncu reçeteli). İlaç dışı ürünlerin markaları uydurmadır. **Fiyatlar örnektir**, resmî fiyat listesinden alınmadı. Demo verisi son 90 günün satışlarıyla gelir (hafta içi yoğun, pazar sakin); "Demo verisini sıfırla" bu verinin hepsini birkaç saniyede baştan yükler.
+
 ## Not
 
 Projede gerçek hasta bilgisi yok, bütün veriler deneme amaçlı. MEDULA, İTS ve yazarkasa gerçek sistemlere bağlanmıyor; yerlerine onları taklit eden sınıflar kullanılıyor.

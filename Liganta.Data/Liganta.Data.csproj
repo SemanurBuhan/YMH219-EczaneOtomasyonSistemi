@@ -1,6 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <EmbeddedResource Include="Demo\Kaynaklar\demo-ilaclar.csv" LogicalName="Liganta.Data.Demo.Kaynaklar.demo-ilaclar.csv" />
+    <EmbeddedResource Include="Demo\Kaynaklar\demo-ilac-disi.csv" LogicalName="Liganta.Data.Demo.Kaynaklar.demo-ilac-disi.csv" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Liganta.Core\Liganta.Core.csproj" />
   </ItemGroup>
 

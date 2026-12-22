@@ -4,6 +4,7 @@ using Liganta.Core.Denetim;
 using Liganta.Core.Eczane;
 using Liganta.Core.Hastalar;
 using Liganta.Core.Kimlik;
+using Liganta.Core.Satislar;
 using Liganta.Core.Stok;
 using Liganta.Core.Sut;
 using Liganta.Core.Urunler;
@@ -38,79 +39,13 @@ public sealed class DemoVeriYukleyici
 
     public static readonly DemoEczaneTanimi DemoEczane = new("Kapitol Eczanesi", "Diyarbakır", "Bismil");
 
-    private static readonly IReadOnlyList<IlacTanimi> Ilaclar =
-    [
-        new("Parasetamol 500 mg 20 tablet", "Parasetamol", "N02BE01", ReceteTuru.Normal, false),
-        new("İbuprofen 400 mg 20 film tablet", "İbuprofen", "M01AE01", ReceteTuru.Normal, false),
-        new("Naproksen sodyum 550 mg 20 film tablet", "Naproksen sodyum", "M01AE02", ReceteTuru.Normal, true),
-        new("Diklofenak sodyum 75 mg 20 tablet", "Diklofenak sodyum", "M01AB05", ReceteTuru.Normal, true),
-        new("Asetilsalisilik asit 100 mg 30 tablet", "Asetilsalisilik asit", "B01AC06", ReceteTuru.Normal, false),
-        new("Amoksisilin 1000 mg 16 film tablet", "Amoksisilin", "J01CA04", ReceteTuru.Normal, true),
-        new("Amoksisilin ve klavulanik asit 1000 mg 14 film tablet", "Amoksisilin, klavulanik asit", "J01CR02", ReceteTuru.Normal, true),
-        new("Sefuroksim aksetil 500 mg 10 film tablet", "Sefuroksim aksetil", "J01DC02", ReceteTuru.Normal, true),
-        new("Azitromisin 500 mg 3 film tablet", "Azitromisin", "J01FA10", ReceteTuru.Normal, true),
-        new("Klaritromisin 500 mg 14 film tablet", "Klaritromisin", "J01FA09", ReceteTuru.Normal, true),
-        new("Siprofloksasin 500 mg 14 film tablet", "Siprofloksasin", "J01MA02", ReceteTuru.Normal, true),
-        new("Atorvastatin 20 mg 30 film tablet", "Atorvastatin", "C10AA05", ReceteTuru.Normal, true),
-        new("Rosuvastatin 10 mg 28 film tablet", "Rosuvastatin", "C10AA07", ReceteTuru.Normal, true),
-        new("Ezetimib 10 mg 28 tablet", "Ezetimib", "C10AX09", ReceteTuru.Normal, true),
-        new("Metformin 1000 mg 100 film tablet", "Metformin hidroklorür", "A10BA02", ReceteTuru.Normal, true),
-        new("Gliklazid 60 mg 30 değiştirilmiş salımlı tablet", "Gliklazid", "A10BB09", ReceteTuru.Normal, true),
-        new("Amlodipin 10 mg 30 tablet", "Amlodipin besilat", "C08CA01", ReceteTuru.Normal, true),
-        new("Ramipril 5 mg 28 tablet", "Ramipril", "C09AA05", ReceteTuru.Normal, true),
-        new("Valsartan 160 mg 28 film tablet", "Valsartan", "C09CA03", ReceteTuru.Normal, true),
-        new("Metoprolol süksinat 50 mg 30 uzatılmış salımlı tablet", "Metoprolol süksinat", "C07AB02", ReceteTuru.Normal, true),
-        new("Levotiroksin sodyum 100 mcg 50 tablet", "Levotiroksin sodyum", "H03AA01", ReceteTuru.Normal, true),
-        new("Pantoprazol 40 mg 28 enterik tablet", "Pantoprazol", "A02BC02", ReceteTuru.Normal, true),
-        new("Omeprazol 20 mg 28 kapsül", "Omeprazol", "A02BC01", ReceteTuru.Normal, true),
-        new("Lansoprazol 30 mg 28 kapsül", "Lansoprazol", "A02BC03", ReceteTuru.Normal, true),
-        new("Montelukast 10 mg 28 film tablet", "Montelukast sodyum", "R03DC03", ReceteTuru.Normal, true),
-        new("Setirizin 10 mg 20 film tablet", "Setirizin dihidroklorür", "R06AE07", ReceteTuru.Normal, false),
-        new("Desloratadin 5 mg 20 film tablet", "Desloratadin", "R06AX27", ReceteTuru.Normal, true),
-        new("Salbutamol 100 mcg inhaler 200 doz", "Salbutamol", "R03AC02", ReceteTuru.Normal, true),
-        new("Flutikazon propiyonat 50 mcg nazal sprey 120 doz", "Flutikazon propiyonat", "R01AD08", ReceteTuru.Normal, true),
-        new("Gabapentin 300 mg 50 kapsül", "Gabapentin", "N03AX12", ReceteTuru.Normal, true),
-        new("Sertralin 50 mg 28 film tablet", "Sertralin", "N06AB06", ReceteTuru.Normal, true),
-        new("Essitalopram 10 mg 28 film tablet", "Essitalopram", "N06AB10", ReceteTuru.Normal, true),
-        new("Finasterid 5 mg 28 film tablet", "Finasterid", "G04CB01", ReceteTuru.Normal, true),
-        new("Enoksaparin sodyum 4000 IU 2 kullanıma hazır enjektör", "Enoksaparin sodyum", "B01AB05", ReceteTuru.Normal, true),
-        new("Varfarin sodyum 5 mg 25 tablet", "Varfarin sodyum", "B01AA03", ReceteTuru.Normal, true),
-        new("Klopidogrel 75 mg 28 film tablet", "Klopidogrel", "B01AC04", ReceteTuru.Normal, true),
-        new("Morfin sülfat 10 mg 30 tablet", "Morfin sülfat", "N02AA01", ReceteTuru.Kirmizi, true),
-        new("Fentanil 25 mcg/saat 5 transdermal flaster", "Fentanil", "N02AB03", ReceteTuru.Kirmizi, true),
-        new("Metilfenidat 10 mg 30 tablet", "Metilfenidat hidroklorür", "N06BA04", ReceteTuru.Kirmizi, true),
-        new("Alprazolam 0,5 mg 30 tablet", "Alprazolam", "N05BA12", ReceteTuru.Yesil, true),
-        new("Diazepam 10 mg 25 tablet", "Diazepam", "N05BA01", ReceteTuru.Yesil, true),
-        new("Klonazepam 2 mg 30 tablet", "Klonazepam", "N03AE01", ReceteTuru.Yesil, true)
-    ];
-
-    private static readonly IReadOnlyList<IlacDisiUrunTanimi> IlacDisiUrunler =
-    [
-        new("Nemlendirici yüz kremi 50 ml", UrunKategorisi.Dermokozmetik),
-        new("Güneş koruyucu krem SPF 50 50 ml", UrunKategorisi.Dermokozmetik),
-        new("Akneye eğilimli cilt için temizleme jeli 200 ml", UrunKategorisi.Dermokozmetik),
-        new("Onarıcı dudak balmı 15 ml", UrunKategorisi.Dermokozmetik),
-        new("Kuru cilt için vücut losyonu 400 ml", UrunKategorisi.Dermokozmetik),
-        new("Dijital ateş ölçer", UrunKategorisi.MedikalMalzeme),
-        new("Koldan ölçer tansiyon aleti", UrunKategorisi.MedikalMalzeme),
-        new("Steril gazlı bez 10x10 cm 20 adet", UrunKategorisi.MedikalMalzeme),
-        new("Elastik bandaj 10 cm", UrunKategorisi.MedikalMalzeme),
-        new("Kan şekeri ölçüm stribi 50 adet", UrunKategorisi.MedikalMalzeme),
-        new("Üç katlı cerrahi maske 50 adet", UrunKategorisi.MedikalMalzeme),
-        new("Kalem tipi insülin iğne ucu 4 mm 100 adet", UrunKategorisi.MedikalMalzeme),
-        new("D3 vitamini 1000 IU 60 tablet", UrunKategorisi.BesinTakviyesi),
-        new("Omega 3 balık yağı 1000 mg 60 kapsül", UrunKategorisi.BesinTakviyesi),
-        new("Magnezyum 250 mg 30 tablet", UrunKategorisi.BesinTakviyesi),
-        new("C vitamini 1000 mg 20 efervesan tablet", UrunKategorisi.BesinTakviyesi),
-        new("Bebek pişik kremi 100 ml", UrunKategorisi.BebekUrunu),
-        new("Bebek şampuanı 300 ml", UrunKategorisi.BebekUrunu),
-        new("Geniş ağızlı biberon 250 ml", UrunKategorisi.BebekUrunu),
-        new("El dezenfektanı 500 ml", UrunKategorisi.Diger)
-    ];
-
     private readonly HashSet<string> _kullanilanBarkodlar = [];
 
     private readonly HashSet<string> _kullanilanSeriNolar = [];
+
+    private readonly HashSet<(Guid, string)> _kullanilanPartiNolar = [];
+
+    private List<HazirSatis>? _satisPlani;
 
     private readonly IParolaOzetleyici _parolaOzetleyici;
 
@@ -127,20 +62,41 @@ public sealed class DemoVeriYukleyici
         _parolaOzetleyici = parolaOzetleyici;
     }
 
-    public async Task<bool> YukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
+    public async Task<bool> YukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default, IProgress<string>? ilerleme = null)
     {
         ArgumentNullException.ThrowIfNull(baglam);
 
-        var urunlerEklendi = await UrunleriYukleAsync(baglam, simdi, iptal);
-        var kullanicilarEklendi = await KullanicilariYukleAsync(baglam, simdi, iptal);
-        var eczaneEklendi = await EczaneyiYukleAsync(baglam, simdi, iptal);
-        var hastalarEklendi = await HastalariYukleAsync(baglam, simdi, iptal);
-        var kurallarEklendi = await KurallariYukleAsync(baglam, simdi, iptal);
-        var kesintilerEklendi = await KesintileriYukleAsync(baglam, simdi, iptal);
-        return urunlerEklendi || kullanicilarEklendi || eczaneEklendi || hastalarEklendi || kurallarEklendi || kesintilerEklendi;
+        var otomatik = baglam.ChangeTracker.AutoDetectChangesEnabled;
+        baglam.ChangeTracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            ilerleme?.Report(IlerlemeUrunler);
+            var urunlerEklendi = await UrunleriYukleAsync(baglam, simdi, iptal);
+            ilerleme?.Report(IlerlemeKisiler);
+            var kullanicilarEklendi = await KullanicilariYukleAsync(baglam, simdi, iptal);
+            var eczaneEklendi = await EczaneyiYukleAsync(baglam, simdi, iptal);
+            var hastalarEklendi = await HastalariYukleAsync(baglam, simdi, iptal);
+            var kurallarEklendi = await KurallariYukleAsync(baglam, simdi, iptal);
+            var kesintilerEklendi = await KesintileriYukleAsync(baglam, simdi, iptal);
+            ilerleme?.Report(IlerlemeSatislar);
+            var satislarEklendi = await SatisGecmisiniYukleAsync(baglam, iptal);
+            return urunlerEklendi || kullanicilarEklendi || eczaneEklendi || hastalarEklendi || kurallarEklendi || kesintilerEklendi || satislarEklendi;
+        }
+        finally
+        {
+            baglam.ChangeTracker.AutoDetectChangesEnabled = otomatik;
+        }
     }
 
-    public async Task SifirlaAsync(LigantaDbContext baglam, DateTime simdi, string? sifirlayanKullaniciAdi, CancellationToken iptal = default)
+    public const string IlerlemeSilme = "Eski demo verisi siliniyor";
+
+    public const string IlerlemeUrunler = "1.200 ürün, stok partileri ve karekodlu kutular yükleniyor";
+
+    public const string IlerlemeKisiler = "Kullanıcılar, hastalar ve SUT kuralları yükleniyor";
+
+    public const string IlerlemeSatislar = "90 günlük satış geçmişi yükleniyor";
+
+    public async Task SifirlaAsync(LigantaDbContext baglam, DateTime simdi, string? sifirlayanKullaniciAdi, CancellationToken iptal = default, IProgress<string>? ilerleme = null)
     {
         ArgumentNullException.ThrowIfNull(baglam);
 
@@ -150,15 +106,11 @@ public sealed class DemoVeriYukleyici
             await PostgreSqlSiraliIslem.VeriKilidiniTekBasinaAlAsync(baglam, iptal);
         }
 
+        ilerleme?.Report(IlerlemeSilme);
         await TumVeriyiSilAsync(baglam, iptal);
         baglam.ChangeTracker.Clear();
 
-        await UrunleriYukleAsync(baglam, simdi, iptal);
-        await KullanicilariYukleAsync(baglam, simdi, iptal);
-        await EczaneyiYukleAsync(baglam, simdi, iptal);
-        await HastalariYukleAsync(baglam, simdi, iptal);
-        await KurallariYukleAsync(baglam, simdi, iptal);
-        await KesintileriYukleAsync(baglam, simdi, iptal);
+        await YukleAsync(baglam, simdi, iptal, ilerleme);
 
         var kullaniciAdi = Kullanici.KullaniciAdiNormallestir(sifirlayanKullaniciAdi ?? string.Empty);
         var sifirlayan = kullaniciAdi.Length == 0
@@ -175,6 +127,43 @@ public sealed class DemoVeriYukleyici
 
         await islem.CommitAsync(iptal);
         baglam.ChangeTracker.Clear();
+    }
+
+    public async Task<bool> SatisGecmisiniYukleAsync(LigantaDbContext baglam, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(baglam);
+
+        var plan = _satisPlani;
+        _satisPlani = null;
+        if (plan is null || plan.Count == 0 || await baglam.Satislar.AnyAsync(iptal))
+        {
+            return false;
+        }
+        var kullanicilar = await baglam.Kullanicilar.Where(k => k.Rol == Rol.Eczaci || k.Rol == Rol.Kalfa).OrderBy(k => k.OlusturmaTarihi).ToListAsync(iptal);
+        var eczaci = kullanicilar.FirstOrDefault(k => k.Rol == Rol.Eczaci);
+        var kalfa = kullanicilar.FirstOrDefault(k => k.Rol == Rol.Kalfa) ?? eczaci;
+        if (eczaci is null || kalfa is null)
+        {
+            return false;
+        }
+        foreach (var hazir in plan)
+        {
+            var satisNo = SatisServisi.SatisNumarasi(hazir.Plan.Gun, hazir.Plan.Sira);
+            var zaman = hazir.Plan.Zaman;
+            var satis = new Satis(satisNo, zaman, hazir.Plan.Eczaci ? eczaci.Id : kalfa.Id);
+            foreach (var (urun, partiId, miktar) in hazir.Kalemler)
+            {
+                satis.KalemEkle(urun.Id, urun.Ad, miktar, urun.SatisFiyati, urun.KdvOrani, islemZamani: zaman);
+                baglam.StokHareketleri.Add(new StokHareketi(urun.Id, partiId, StokHareketTuru.Satis, miktar, zaman, $"Satış {satisNo}"));
+            }
+            var odemeZamani = zaman.AddSeconds(40);
+            satis.OdemeEkle(hazir.Plan.Kart ? OdemeTipi.Kart : OdemeTipi.Nakit, satis.Toplam, odemeZamani,
+                hazir.Plan.Kart ? $"D{hazir.Plan.Gun:yyMMdd}{hazir.Plan.Sira:0000}" : null);
+            satis.Tamamla(odemeZamani);
+            baglam.Satislar.Add(satis);
+        }
+        await baglam.SaveChangesAsync(iptal);
+        return true;
     }
 
     private static async Task TumVeriyiSilAsync(LigantaDbContext baglam, CancellationToken iptal)
@@ -217,10 +206,10 @@ public sealed class DemoVeriYukleyici
 
     private static readonly IReadOnlyList<DemoHastaTanimi> DemoHastalar =
     [
-        new("Mehmet Kaya", "5321234567", 1959, true, [new("Ator 20 mg 30 tablet", -30, 30, 42), new("Glifor 1000 mg 100 tablet", -28, 30, 42)]),
-        new("Fatma Şahin", "5332345678", 1964, false, [new("Coversyl 5 mg 30 tablet", -20, 30, null)]),
+        new("Mehmet Kaya", "5321234567", 1959, true, [new("Ator 20 mg 30 film tablet", -30, 30, 42), new("Glifor 1000 mg 100 film tablet", -28, 30, 42)]),
+        new("Fatma Şahin", "5332345678", 1964, false, [new("Coversyl 5 mg 30 film tablet", -20, 30, null)]),
         new("Ali Demir", "5343456789", 1971, true, [new("Euthyrox 100 mcg 50 tablet", -27, 30, 4)]),
-        new("Zeynep Arslan", "5354567890", 1980, false, [new("Lantus SoloStar kalem", -5, 30, null)]),
+        new("Zeynep Arslan", "5354567890", 1980, false, [new("Lantus Solostar 100 U/ml 3 ml .lik kartuş içeren enj. kalemi", -5, 30, null)]),
         new("Hasan Çelik", "5365678901", 1948, false, []),
         new("Elif Yıldırım", "5376789012", 1992, false, [new("Diamicron MR 60 mg 30 tablet", -35, 30, null)])
     ];
@@ -319,6 +308,7 @@ public sealed class DemoVeriYukleyici
         _rastgele = new Randomizer(Tohum);
         _kullanilanBarkodlar.Clear();
         _kullanilanSeriNolar.Clear();
+        _kullanilanPartiNolar.Clear();
 
         Doldur(baglam, simdi);
         await baglam.SaveChangesAsync(iptal);
@@ -350,80 +340,135 @@ public sealed class DemoVeriYukleyici
 
     private void Doldur(LigantaDbContext baglam, DateTime simdi)
     {
-        for (var sira = 0; sira < Ilaclar.Count; sira++)
+        var bugun = TurkiyeSaati.Gun(simdi);
+        var urunler = new List<(Urun Urun, double Populerlik)>();
+        foreach (var tanim in DemoUrunKatalogu.Ilaclar)
         {
-            var tanim = Ilaclar[sira];
-            var ilac = new Ilac(
-                tanim.Ad,
-                YeniBarkod(),
-                _rastgele.Decimal(35m, 950m).YuvarlaKurus(),
-                10,
-                _rastgele.Int(5, 20),
-                tanim.EtkenMadde,
-                tanim.ReceteTuru,
-                tanim.AtcKodu,
-                tanim.Receteli);
-            baglam.Urunler.Add(ilac);
-            PartileriEkle(baglam, ilac, simdi, KritikAltindaMi(sira));
+            var ilac = new Ilac(tanim.Ad, new Barkod(tanim.Barkod), tanim.Fiyat, 10, 2, tanim.EtkenMadde, tanim.ReceteTuru, tanim.AtcKodu, tanim.Receteli);
+            urunler.Add((ilac, DemoStokPlani.Populerlik(tanim)));
+        }
+        foreach (var tanim in DemoUrunKatalogu.IlacDisiUrunler)
+        {
+            var urun = new IlacDisiUrun(tanim.Ad, new Barkod(tanim.Barkod), tanim.Fiyat, tanim.KdvOrani, 2, tanim.Kategori, tanim.Marka);
+            urunler.Add((urun, DemoStokPlani.Populerlik(tanim)));
+        }
+        foreach (var (urun, _) in urunler)
+        {
+            _kullanilanBarkodlar.Add(urun.Barkod.Deger);
         }
 
-        for (var sira = 0; sira < IlacDisiUrunler.Count; sira++)
+        var toplamAgirlik = urunler.Sum(u => u.Populerlik);
+        var gunlukBirim = DemoStokPlani.GunlukSatisSayisi(bugun, new Randomizer(Tohum)) * 1.6;
+        var birikimli = new double[urunler.Count];
+        var toplam = 0.0;
+        for (var i = 0; i < urunler.Count; i++)
         {
-            var tanim = IlacDisiUrunler[sira];
-            var urun = new IlacDisiUrun(
-                tanim.Ad,
-                YeniBarkod(),
-                _rastgele.Decimal(40m, 1500m).YuvarlaKurus(),
-                20,
-                _rastgele.Int(3, 12),
-                tanim.Kategori);
-            baglam.Urunler.Add(urun);
-            PartileriEkle(baglam, urun, simdi, KritikAltindaMi(sira + 3));
+            toplam += urunler[i].Populerlik;
+            birikimli[i] = toplam;
         }
+
+        var satislar = new List<PlanliSatis>();
+        var satilan = new int[urunler.Count];
+        for (var gun = bugun.AddDays(-DemoStokPlani.GecmisGunSayisi); gun < bugun; gun = gun.AddDays(1))
+        {
+            var adet = DemoStokPlani.GunlukSatisSayisi(gun, _rastgele);
+            var zamanlar = Enumerable.Range(0, adet).Select(_ => DemoStokPlani.SatisSaati(_rastgele)).Order().ToList();
+            for (var sira = 0; sira < adet; sira++)
+            {
+                var kalemler = new List<(int Sira, int Miktar)>();
+                var kalemSayisi = DemoStokPlani.KalemSayisi(_rastgele);
+                for (var k = 0; k < kalemSayisi; k++)
+                {
+                    var secim = Array.BinarySearch(birikimli, _rastgele.Double() * toplam);
+                    var indeks = Math.Min(urunler.Count - 1, secim < 0 ? ~secim : secim);
+                    if (kalemler.Any(x => x.Sira == indeks))
+                    {
+                        continue;
+                    }
+                    var miktar = urunler[indeks].Urun is IlacDisiUrun && _rastgele.Bool(0.15f) ? 2 : 1;
+                    kalemler.Add((indeks, miktar));
+                    satilan[indeks] += miktar;
+                }
+                satislar.Add(new PlanliSatis(gun, sira + 1, TurkiyeSaati.GunBaslangiciUtc(gun) + zamanlar[sira], _rastgele.Bool(0.55f), _rastgele.Bool(0.4f), kalemler));
+            }
+        }
+
+        var eskiPartiler = new Guid?[urunler.Count];
+        for (var i = 0; i < urunler.Count; i++)
+        {
+            var (urun, populerlik) = urunler[i];
+            var aylik = populerlik / toplamAgirlik * gunlukBirim * 30;
+            urun.KritikStokSeviyesiBelirle(Math.Clamp((int)Math.Round(aylik * 0.5), 2, 30));
+            baglam.Urunler.Add(urun);
+            eskiPartiler[i] = PartileriEkle(baglam, urun, simdi, KalanMiktar(urun, aylik), satilan[i]);
+        }
+
+        _satisPlani = satislar
+            .Select(s => s with { Kalemler = s.Kalemler.Where(k => eskiPartiler[k.Sira] is not null).ToList() })
+            .Where(s => s.Kalemler.Count > 0)
+            .Select(s => new HazirSatis(s, s.Kalemler.Select(k => (urunler[k.Sira].Urun, eskiPartiler[k.Sira]!.Value, k.Miktar)).ToList()))
+            .ToList();
     }
 
-    private static bool KritikAltindaMi(int sira) => sira % 7 == 3;
-
-    private void PartileriEkle(LigantaDbContext baglam, Urun urun, DateTime simdi, bool kritikAltinda)
+    private int KalanMiktar(Urun urun, double aylik)
     {
-        var partiSayisi = kritikAltinda ? 1 : _rastgele.Int(1, 3);
-        var kullanilanPartiNolar = new HashSet<string>();
-
-        for (var i = 0; i < partiSayisi; i++)
+        var zar = _rastgele.Double();
+        if (zar < DemoStokPlani.TukenmisOrani)
         {
-            string partiNo;
-            do
-            {
-                partiNo = _rastgele.String2(7, PartiKarakterleri);
-            }
-            while (!kullanilanPartiNolar.Add(partiNo));
-
-            var girisTarihi = simdi.Date.AddDays(-_rastgele.Int(5, 150)).AddHours(_rastgele.Int(6, 15)).AddMinutes(_rastgele.Int(0, 59));
-            var bugun = DateOnly.FromDateTime(simdi);
-            var sonKullanma = _rastgele.Bool(0.3f)
-                ? bugun.AddDays(_rastgele.Int(30, 90))
-                : bugun.AddDays(_rastgele.Int(180, 900));
-
-            var miktar = kritikAltinda
-                ? Math.Max(1, urun.KritikStokSeviyesi / 3)
-                : _rastgele.Int(Math.Max(2, urun.KritikStokSeviyesi / partiSayisi + 1), 30);
-
-            var alisFiyati = (urun.SatisFiyati * _rastgele.Decimal(0.68m, 0.85m)).YuvarlaKurus();
-
-            var parti = new StokPartisi(urun.Id, partiNo, sonKullanma, miktar, alisFiyati, girisTarihi);
-            baglam.StokPartileri.Add(parti);
-
-            if (urun.KarekodTakibiGerekir)
-            {
-                var gtin = new Barkod(urun.Barkod.Gtin14);
-                for (var adet = 0; adet < miktar; adet++)
-                {
-                    baglam.KarekodKutulari.Add(new KarekodKutu(gtin, YeniSeriNo(), partiNo, sonKullanma, parti.Id));
-                }
-            }
-
-            baglam.StokHareketleri.Add(new StokHareketi(urun.Id, parti.Id, StokHareketTuru.MalKabul, miktar, girisTarihi, GirisAciklamasi));
+            return 0;
         }
+        if (zar < DemoStokPlani.TukenmisOrani + DemoStokPlani.KritikOrani)
+        {
+            return Math.Max(1, _rastgele.Int(1, Math.Max(1, urun.KritikStokSeviyesi - 1)));
+        }
+        return urun.KritikStokSeviyesi + _rastgele.Int(1, Math.Max(3, (int)Math.Round(aylik * 1.5)));
+    }
+
+    private Guid? PartileriEkle(LigantaDbContext baglam, Urun urun, DateTime simdi, int kalan, int satilan)
+    {
+        if (kalan == 0 && satilan == 0)
+        {
+            return null;
+        }
+        var bugun = TurkiyeSaati.Gun(simdi);
+        var ikiParti = kalan >= 4 && _rastgele.Bool(0.4f);
+        var eskiKalan = ikiParti ? kalan / 3 : kalan;
+        var miadiYakin = kalan > 0 && _rastgele.Bool((float)DemoStokPlani.MiadiYaklasanOrani);
+        var eski = PartiOlustur(baglam, urun, simdi.Date.AddDays(-_rastgele.Int(DemoStokPlani.GecmisGunSayisi + 5, DemoStokPlani.GecmisGunSayisi + 40)),
+            miadiYakin && !ikiParti ? bugun.AddDays(_rastgele.Int(20, 85)) : bugun.AddDays(_rastgele.Int(150, 600)), eskiKalan, eskiKalan + satilan);
+        if (ikiParti)
+        {
+            PartiOlustur(baglam, urun, simdi.Date.AddDays(-_rastgele.Int(5, 40)),
+                miadiYakin ? bugun.AddDays(_rastgele.Int(20, 85)) : bugun.AddDays(_rastgele.Int(300, 900)), kalan - eskiKalan, kalan - eskiKalan);
+        }
+        return eski.Id;
+    }
+
+    private StokPartisi PartiOlustur(LigantaDbContext baglam, Urun urun, DateTime girisGunu, DateOnly sonKullanma, int kalan, int gelen)
+    {
+        string partiNo;
+        do
+        {
+            partiNo = _rastgele.String2(7, PartiKarakterleri);
+        }
+        while (!_kullanilanPartiNolar.Add((urun.Id, partiNo)));
+        var girisTarihi = DateTime.SpecifyKind(girisGunu, DateTimeKind.Utc).AddHours(_rastgele.Int(6, 12)).AddMinutes(_rastgele.Int(0, 59));
+        var alisFiyati = (urun.SatisFiyati * _rastgele.Decimal(0.68m, 0.85m)).YuvarlaKurus();
+        var parti = new StokPartisi(urun.Id, partiNo, sonKullanma, kalan, alisFiyati, girisTarihi);
+        baglam.StokPartileri.Add(parti);
+        if (urun.KarekodTakibiGerekir)
+        {
+            var gtin = new Barkod(urun.Barkod.Gtin14);
+            for (var adet = 0; adet < kalan; adet++)
+            {
+                baglam.KarekodKutulari.Add(new KarekodKutu(gtin, YeniSeriNo(), partiNo, sonKullanma, parti.Id));
+            }
+        }
+        if (gelen > 0)
+        {
+            baglam.StokHareketleri.Add(new StokHareketi(urun.Id, parti.Id, StokHareketTuru.MalKabul, gelen, girisTarihi, GirisAciklamasi));
+        }
+        return parti;
     }
 
     private Barkod YeniBarkod()
@@ -459,9 +504,9 @@ public sealed class DemoVeriYukleyici
 
     public sealed record DemoEczaneTanimi(string Ad, string Il, string Ilce);
 
-    private sealed record IlacTanimi(string Ad, string EtkenMadde, string AtcKodu, ReceteTuru ReceteTuru, bool Receteli);
+    private sealed record PlanliSatis(DateOnly Gun, int Sira, DateTime Zaman, bool Kart, bool Eczaci, IReadOnlyList<(int Sira, int Miktar)> Kalemler);
 
-    private sealed record IlacDisiUrunTanimi(string Ad, UrunKategorisi Kategori);
+    private sealed record HazirSatis(PlanliSatis Plan, IReadOnlyList<(Urun Urun, Guid PartiId, int Miktar)> Kalemler);
 }
 
 internal static class KurusUzantisi
