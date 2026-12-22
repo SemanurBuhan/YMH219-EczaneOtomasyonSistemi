@@ -51,7 +51,8 @@ public static class UstCubukSablonu
         return $$"""
             .cubuk { display: flex; align-items: center; height: 100%; padding: 0 {{SagBosluk}}px 0 32px; background-color: {{Onaltilik(tema.Yuzey)}}; border-bottom: 1px solid {{Onaltilik(tema.Cizgi)}}; }
             .bosluk { flex-grow: 1; }
-            .rozet { display: flex; align-items: center; height: 30px; padding: 0 10px; margin-left: 8px; border-radius: 15px; font-size: 13.5px; }
+            .rozet { display: flex; align-items: center; flex-shrink: 0; white-space: nowrap; height: 30px; padding: 0 10px; margin-left: 8px; border-radius: 15px; font-size: 13.5px; }
+            .rozet div { white-space: nowrap; }
             .nokta { width: 8px; height: 8px; margin-right: 7px; border-radius: 4px; }
             .uygun { background-color: {{Onaltilik(uygun.Zemin)}}; color: {{Onaltilik(uygun.Yazi)}}; }
             .uyari { background-color: {{Onaltilik(uyari.Zemin)}}; color: {{Onaltilik(uyari.Yazi)}}; font-weight: bold; }
