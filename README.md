@@ -25,6 +25,7 @@ YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. E
 - Reçete karşılama: e-reçeteyi MEDULA'dan sorgulama (simülatörle), kutuları karekodla reçeteye eşleme, SUT'a göre katılım payı (reçete başı ve ilaç payı), MEDULA cevap vermezse reçetenin giden kutusunda beklemesi (girilen bilgi kaybolmaz, bağlantı dönünce sırayla gönderilir), aynı hastanın reçetelerini tek ödemede ve tek fişte toplama
 - Hastalar ve veresiye: hasta kaydı (TC kimlik numarası şifreli saklanır), düzenli kullanılan ilaçların bitiş listesi, SMS ile hatırlatma (simülatörle, hastanın izniyle, mesajda eczane adı yok), veresiye tahsilat ve hesap dökümü, tüm verinin ZIP olarak dışa aktarılması
 - Asistan: üst çubuktaki Asistan düğmesi ya da F1 ile açılan yan panel; "nasıl yaparım" sorularına programdaki hazır rehberden adım adım cevap ve "Beni oraya götür" düğmesi (internet yokken de çalışır), stok, satış, reçete ve hasta sayıları için hazır sorgular (sayıları yapay zeka uydurmaz), reçetedeki SUT uyarısının sade açıklaması (kararı kural motoru verir), genel sorulara kısa cevap; kayıtlı hasta adı, TC ve telefon yapay zekaya gönderilmez
+- SUT takibi: örnek SGK duyurusu ve Resmî Gazete ilanlarını tarayıp eczacı onayına sunma (onaylanmayan değişiklik reçete kontrolüne girmez, eski reçeteler eski kurala göre kontrol edilir), yürürlükteki örnek kurallar listesi, SGK kesintilerini gerekçesiyle kaydetme ve aynı gerekçe tekrar edince kural önerisi
 
 ## Hasta TC anahtarı
 
