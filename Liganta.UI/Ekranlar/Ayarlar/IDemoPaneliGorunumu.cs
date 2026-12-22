@@ -6,6 +6,8 @@ public interface IDemoPaneliGorunumu
 {
     void DurumlariGoster(IReadOnlyDictionary<DisSistemTuru, SimulatorDurumu> durumlar);
 
+    void SenaryoyuGoster(ReceteSenaryosu senaryo);
+
     void BildirimGoster(string mesaj, bool hata);
 
     void MesgulGoster(bool mesgul);

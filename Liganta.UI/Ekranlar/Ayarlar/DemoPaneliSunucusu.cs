@@ -29,7 +29,21 @@ public sealed class DemoPaneliSunucusu
         _kilit = kilit ?? throw new ArgumentNullException(nameof(kilit));
     }
 
-    public void Yukle() => _gorunum.DurumlariGoster(_ayarlar.Durumlar);
+    public void Yukle()
+    {
+        _gorunum.DurumlariGoster(_ayarlar.Durumlar);
+        _gorunum.SenaryoyuGoster(_ayarlar.SiradakiReceteSenaryosu);
+    }
+
+    public void SenaryoSec(ReceteSenaryosu senaryo)
+    {
+        if (_ayarlar.SiradakiReceteSenaryosu == senaryo)
+        {
+            return;
+        }
+        _ayarlar.SiradakiReceteSenaryosu = senaryo;
+        _gorunum.BildirimGoster($"Sıradaki reçete: {senaryo.Ad()}. Henüz sorgulanmamış bir e-reçete numarası yazın.", false);
+    }
 
     public void DurumSec(DisSistemTuru sistem, SimulatorDurumu durum)
     {
@@ -45,7 +59,8 @@ public sealed class DemoPaneliSunucusu
     {
         _ayarlar.VarsayilanaDon();
         _gorunum.DurumlariGoster(_ayarlar.Durumlar);
-        _gorunum.BildirimGoster("Tüm dış sistemler varsayılan durumuna döndü.", false);
+        _gorunum.SenaryoyuGoster(_ayarlar.SiradakiReceteSenaryosu);
+        _gorunum.BildirimGoster("Tüm dış sistemler varsayılan durumuna döndü; sıradaki reçete rastgele.", false);
     }
 
     public async Task VeriyiSifirlaAsync(CancellationToken iptal)
