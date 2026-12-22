@@ -13,12 +13,13 @@ using Liganta.Core.Kimlik;
 using Liganta.Core.Sms;
 using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
+using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
 
 namespace Liganta.UI.Ekranlar.Hastalar;
 
-public sealed class HastalarEkrani : UserControl
+public sealed class HastalarEkrani : UserControl, IEnAzYukseklikBildiren
 {
     private enum Filtre
     {
@@ -136,6 +137,222 @@ public sealed class HastalarEkrani : UserControl
 
     private DateOnly Bugun => TurkiyeSaati.Gun(TurkiyeSaati.SimdiUtc(_saat));
 
+    private int Ol(int piksel) => Olcu.Ol(this, piksel);
+
+    private const int Kenar = 32;
+    private const int UstBaslangic = 116;
+    private const int GenisSinir = 900;
+    private const int DarListeYuksekligi = 380;
+    private const int KartYuksekligi = 254;
+
+    private bool GenisMi(int genislik) => genislik - 2 * Ol(Kenar) >= Ol(GenisSinir);
+
+    private int DetayEnAzYuksekligi(int detayGenisligi)
+    {
+        var kartlar = KartlarYanYanaMi(detayGenisligi) ? Ol(KartYuksekligi) : 2 * Ol(KartYuksekligi) + Ol(10);
+        return Ol(110) + Ol(140) + Ol(48) + kartlar + Ol(16);
+    }
+
+    private bool KartlarYanYanaMi(int detayGenisligi) => detayGenisligi - Ol(32) >= Ol(560);
+
+    public int EnAzYukseklik(int genislik)
+    {
+        var icGen = genislik - 2 * Ol(Kenar);
+        if (GenisMi(genislik))
+        {
+            return Ol(UstBaslangic) + DetayEnAzYuksekligi(icGen - SolGenislik(icGen) - Ol(16)) + Ol(24);
+        }
+        return Ol(UstBaslangic) + Ol(DarListeYuksekligi) + Ol(16) + DetayEnAzYuksekligi(icGen) + Ol(24);
+    }
+
+    private int SolGenislik(int icGen) => Math.Clamp(icGen * 36 / 100, Ol(330), Ol(400));
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        base.OnLayout(e);
+        Yerlestir();
+    }
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        Yerlestir();
+    }
+
+    private bool _yerlesiyor;
+
+    private void Yerlestir()
+    {
+        if (_yerlesiyor || IsDisposed || ClientSize.Width <= 0)
+        {
+            return;
+        }
+        _yerlesiyor = true;
+        SuspendLayout();
+        try
+        {
+            var kenar = Ol(Kenar);
+            var icGen = ClientSize.Width - 2 * kenar;
+            var dugmeYuk = Olcu.DugmeYuksekligi(_hastaEkle);
+            var ekleGen = Olcu.DugmeGenisligi(_hastaEkle);
+            _hastaEkle.SetBounds(kenar + icGen - ekleGen, Ol(20), ekleGen, dugmeYuk);
+            var baslikGen = Math.Max(Ol(120), icGen - (_hastaEkle.Visible ? ekleGen + Ol(16) : 0));
+            _baslik.Location = new Point(kenar, Ol(20));
+            _altBaslik.SetBounds(kenar, Ol(56), baslikGen, Olcu.SatirYuksekligi(Olcu.Yazi(_altBaslik)));
+            _mesaj.SetBounds(kenar, Ol(84), icGen, Math.Max(Ol(24), Olcu.Yukseklik(_mesaj, icGen)));
+            var ust = Math.Max(Ol(UstBaslangic), _mesaj.Bottom + Ol(8));
+            var alt = ClientSize.Height - Ol(24);
+            if (GenisMi(ClientSize.Width))
+            {
+                var solGen = SolGenislik(icGen);
+                _solKart.SetBounds(kenar, ust, solGen, alt - ust);
+                _detay.SetBounds(kenar + solGen + Ol(16), ust, icGen - solGen - Ol(16), alt - ust);
+            }
+            else
+            {
+                _solKart.SetBounds(kenar, ust, icGen, Ol(DarListeYuksekligi));
+                var detayUst = ust + Ol(DarListeYuksekligi) + Ol(16);
+                _detay.SetBounds(kenar, detayUst, icGen, Math.Max(alt - detayUst, DetayEnAzYuksekligi(icGen)));
+            }
+            SolKartiYerlestir();
+            DetayiYerlestir();
+        }
+        finally
+        {
+            ResumeLayout(false);
+            _yerlesiyor = false;
+        }
+    }
+
+    private int Akit(IEnumerable<Control> kontroller, int x, int y, int genislik)
+    {
+        var satirX = x;
+        var satirY = y;
+        var satirYuk = 0;
+        foreach (var kontrol in kontroller.Where(k => k.Visible))
+        {
+            var gen = kontrol is SimpleButton dugme ? Olcu.DugmeGenisligi(dugme) : kontrol.Width;
+            var yuk = kontrol is SimpleButton d ? Olcu.DugmeYuksekligi(d) : kontrol.Height;
+            if (satirX > x && satirX + gen > x + genislik)
+            {
+                satirX = x;
+                satirY += satirYuk + Ol(6);
+                satirYuk = 0;
+            }
+            kontrol.SetBounds(satirX, satirY, Math.Min(gen, genislik), yuk);
+            satirX += gen + Ol(6);
+            satirYuk = Math.Max(satirYuk, yuk);
+        }
+        return satirY + satirYuk;
+    }
+
+    private void SolKartiYerlestir()
+    {
+        var ic = Ol(12);
+        var gen = _solKart.ClientSize.Width - 2 * ic;
+        _arama.SetBounds(ic, ic, gen, _arama.Height);
+        var y = Akit([_tumu, _ilacBitiyor, _veresiyeVar], ic, _arama.Bottom + Ol(10), gen) + Ol(10);
+        if (_esik.Visible)
+        {
+            var esikGen = Ol(110);
+            var etiketGen = Math.Max(Ol(80), gen - esikGen - Ol(12));
+            var etiketYuk = Math.Max(_esik.Height, Olcu.Yukseklik(_esikEtiketi, etiketGen));
+            _esikEtiketi.SetBounds(ic, y, etiketGen, etiketYuk);
+            _esik.SetBounds(ic + gen - esikGen, y + (etiketYuk - _esik.Height) / 2, esikGen, _esik.Height);
+            y += etiketYuk + Ol(8);
+        }
+        _liste.SetBounds(0, y, _solKart.ClientSize.Width, Math.Max(Ol(80), _solKart.ClientSize.Height - y));
+    }
+
+    private void DetayiYerlestir()
+    {
+        if (!_detay.Visible)
+        {
+            return;
+        }
+        var ic = Ol(16);
+        var gen = _detay.ClientSize.Width - 2 * ic;
+        _avatar.SetBounds(ic, ic, Ol(52), Ol(52));
+        var dugmeler = new List<SimpleButton>();
+        if (_pasif.Visible)
+        {
+            dugmeler.Add(_duzenle);
+            dugmeler.Add(_pasif);
+        }
+        var dugmeGen = dugmeler.Sum(d => Olcu.DugmeGenisligi(d) + Ol(6));
+        var adX = _avatar.Right + Ol(14);
+        var adGen = gen + ic - adX - dugmeGen - Ol(8);
+        var y = _avatar.Bottom + Ol(14);
+        if (adGen >= Ol(180))
+        {
+            var dx = ic + gen;
+            foreach (var dugme in Enumerable.Reverse(dugmeler))
+            {
+                var dg = Olcu.DugmeGenisligi(dugme);
+                dx -= dg;
+                dugme.SetBounds(dx, ic + Ol(8), dg, Olcu.DugmeYuksekligi(dugme));
+                dx -= Ol(6);
+            }
+        }
+        else
+        {
+            adGen = gen + ic - adX;
+            y = Akit(dugmeler, ic, y, gen) + Ol(12);
+        }
+        _ad.SetBounds(adX, ic, adGen, Olcu.SatirYuksekligi(Olcu.Yazi(_ad)) + Ol(2));
+        _ayrinti.SetBounds(adX, _ad.Bottom + Ol(4), adGen, Olcu.SatirYuksekligi(Olcu.Yazi(_ayrinti)));
+
+        var yanYana = KartlarYanYanaMi(_detay.ClientSize.Width);
+        var kartlar = new[] { _veresiyeKarti, _izinKarti }.Where(k => k.Visible).ToList();
+        var kartYuk = Ol(KartYuksekligi);
+        var kartAlani = kartlar.Count == 0 ? 0 : yanYana || kartlar.Count == 1 ? kartYuk : 2 * kartYuk + Ol(10);
+        var altSinir = _detay.ClientSize.Height - ic;
+        if (_ilacListesi.Visible)
+        {
+            var baslikYuk = Olcu.SatirYuksekligi(Olcu.Yazi(_ilacBasligi)) + Ol(4);
+            _ilacBasligi.SetBounds(ic, y, gen, baslikYuk);
+            y += baslikYuk + Ol(4);
+            var ilacDugmeleri = new Control[] { _ilacEkle, _yeniAlim, _takibiBirak };
+            var dugmeSatiri = Olcu.DugmeYuksekligi(_ilacEkle);
+            var listeYuk = Math.Max(Ol(120), altSinir - kartAlani - (kartAlani > 0 ? Ol(12) : 0) - dugmeSatiri - Ol(8) - y);
+            _ilacListesi.SetBounds(ic, y, gen, listeYuk);
+            y = Akit(ilacDugmeleri, ic, _ilacListesi.Bottom + Ol(8), gen) + Ol(12);
+        }
+        var kartY = _ilacListesi.Visible ? Math.Max(y, altSinir - kartAlani) : y;
+        if (kartlar.Count == 2 && yanYana)
+        {
+            var veresiyeGen = Math.Clamp((gen - Ol(10)) * 45 / 100, Ol(260), Ol(340));
+            KartiYerlestir(_veresiyeKarti, ic, kartY, veresiyeGen, kartYuk);
+            KartiYerlestir(_izinKarti, ic + veresiyeGen + Ol(10), kartY, gen - veresiyeGen - Ol(10), kartYuk);
+        }
+        else
+        {
+            foreach (var kart in kartlar)
+            {
+                KartiYerlestir(kart, ic, kartY, kartlar.Count == 1 && yanYana ? Math.Min(gen, Ol(400)) : gen, kartYuk);
+                kartY += kartYuk + Ol(10);
+            }
+        }
+    }
+
+    private void KartiYerlestir(PanelControl kart, int x, int y, int genislik, int yukseklik)
+    {
+        kart.SetBounds(x, y, genislik, yukseklik);
+        var ic = Ol(14);
+        var gen = genislik - 2 * ic;
+        if (ReferenceEquals(kart, _veresiyeKarti))
+        {
+            _borcAyrinti.SetBounds(ic, Ol(84), gen, Ol(80));
+            Akit([_tahsilEt, _hesapDokumu, _hesapAc], ic, Ol(188), gen);
+            return;
+        }
+        var ayrintiYuk = Math.Max(Ol(40), Math.Min(Ol(66), Olcu.Yukseklik(_izinAyrinti, gen)));
+        _izinAyrinti.SetBounds(ic, Ol(62), gen, ayrintiYuk);
+        var dy = Akit([_izinDegistir, _gonderilenler], ic, _izinAyrinti.Bottom + Ol(4), gen) + Ol(6);
+        _smsGonder.SetBounds(ic, dy, Math.Min(gen, Math.Max(Ol(274), Olcu.DugmeGenisligi(_smsGonder))), Olcu.DugmeYuksekligi(_smsGonder));
+        _iptalYaniti.SetBounds(ic, _smsGonder.Bottom + Ol(6), Math.Min(gen, Math.Max(Ol(274), Olcu.DugmeGenisligi(_iptalYaniti))), Olcu.DugmeYuksekligi(_iptalYaniti));
+    }
+
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
@@ -170,12 +387,10 @@ public sealed class HastalarEkrani : UserControl
         _mesaj.Location = new Point(32, 84);
         _mesaj.Size = new Size(1030, 24);
         _hastaEkle.SetBounds(940, 20, 120, 38);
-        _hastaEkle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _hastaEkle.Click += (_, _) => HastaEkleIstendi();
 
         _solKart.BorderStyle = BorderStyles.Simple;
         _solKart.SetBounds(32, 116, 400, 580);
-        _solKart.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom;
         _arama.SetBounds(12, 12, 376, 30);
         _arama.Properties.NullValuePrompt = "Ad, T.C. veya telefon";
         _arama.Properties.NullValuePromptShowForEmptyValue = true;
@@ -210,12 +425,10 @@ public sealed class HastalarEkrani : UserControl
         _listeGorunumu.FocusedRowChanged += (_, e) => SatirSecildi(e.FocusedRowHandle);
         _listeGorunumu.RowCellStyle += ListeHucresiniBoya;
         _liste.SetBounds(0, 136, 398, 442);
-        _liste.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
         _solKart.Controls.AddRange([_arama, _tumu, _ilacBitiyor, _veresiyeVar, _esikEtiketi, _esik, _liste]);
 
         _detay.BorderStyle = BorderStyles.Simple;
         _detay.SetBounds(448, 116, 614, 580);
-        _detay.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
         _avatar.AutoSizeMode = LabelAutoSizeMode.None;
         _avatar.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
         _avatar.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
@@ -231,7 +444,6 @@ public sealed class HastalarEkrani : UserControl
         _ayrinti.SetBounds(82, 46, 330, 22);
         _duzenle.SetBounds(330, 24, 150, 34);
         _pasif.SetBounds(486, 24, 112, 34);
-        _duzenle.Anchor = _pasif.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _duzenle.Click += (_, _) => DuzenleIstendi();
         _pasif.Click += (_, _) => PasifIstendi();
 
@@ -247,18 +459,15 @@ public sealed class HastalarEkrani : UserControl
         _ilacGorunumu.RowHeight = 32;
         _ilacGorunumu.RowCellStyle += IlacHucresiniBoya;
         _ilacListesi.SetBounds(16, 110, 582, 150);
-        _ilacListesi.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
         _ilacEkle.SetBounds(16, 268, 100, 32);
         _yeniAlim.SetBounds(122, 268, 160, 32);
         _takibiBirak.SetBounds(288, 268, 120, 32);
-        _ilacEkle.Anchor = _yeniAlim.Anchor = _takibiBirak.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
         _ilacEkle.Click += (_, _) => IlacEkleIstendi();
         _yeniAlim.Click += (_, _) => YeniAlimIstendi();
         _takibiBirak.Click += (_, _) => TakibiBirakIstendi();
 
         _veresiyeKarti.BorderStyle = BorderStyles.Simple;
         _veresiyeKarti.SetBounds(16, 312, 270, 254);
-        _veresiyeKarti.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
         var veresiyeBasligi = new LabelControl { Text = "Veresiye", Location = new Point(14, 12) };
         veresiyeBasligi.Appearance.Font = Baslikli(11F);
         veresiyeBasligi.Appearance.Options.UseFont = true;
@@ -278,7 +487,6 @@ public sealed class HastalarEkrani : UserControl
 
         _izinKarti.BorderStyle = BorderStyles.Simple;
         _izinKarti.SetBounds(296, 312, 302, 254);
-        _izinKarti.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
         var izinBasligi = new LabelControl { Text = "İzinler ve hatırlatma", Location = new Point(14, 12) };
         izinBasligi.Appearance.Font = Baslikli(11F);
         izinBasligi.Appearance.Options.UseFont = true;
@@ -296,6 +504,8 @@ public sealed class HastalarEkrani : UserControl
         _iptalYaniti.Click += (_, _) => IptalYanitiIstendi();
         _izinKarti.Controls.AddRange([izinBasligi, _izinDurumu, _izinAyrinti, _izinDegistir, _gonderilenler, _smsGonder, _iptalYaniti]);
 
+        _detay.Resize += (_, _) => DetayiYerlestir();
+        _solKart.Resize += (_, _) => SolKartiYerlestir();
         _detay.Controls.AddRange([_avatar, _ad, _ayrinti, _duzenle, _pasif, _ilacBasligi, _ilacListesi, _ilacEkle, _yeniAlim, _takibiBirak, _veresiyeKarti, _izinKarti]);
         Controls.AddRange([_baslik, _altBaslik, _hastaEkle, _mesaj, _solKart, _detay]);
         _detay.Visible = false;
@@ -518,6 +728,7 @@ public sealed class HastalarEkrani : UserControl
         _veresiyeVar.Text = $"Veresiyesi var ({_borclular.Count})";
         _hastaEkle.Visible = HastaYetkisiVar;
         FiltreRenkleri();
+        Yerlestir();
     }
 
     private ListeSatiri SatirOlustur(Hasta hasta)
@@ -717,6 +928,7 @@ public sealed class HastalarEkrani : UserControl
         {
             IzinKartiniGoster(hasta);
         }
+        Yerlestir();
     }
 
     private void VeresiyeKartiniGoster(Hasta hasta)
