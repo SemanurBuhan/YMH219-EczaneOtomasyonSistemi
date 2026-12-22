@@ -1,5 +1,8 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.DisSistemler.EReceteUretimi;
+using Liganta.Core.Metin;
+using Liganta.Core.Receteler;
 using Liganta.Core.Zaman;
 
 namespace Liganta.Core.DisSistemler;
@@ -15,14 +18,22 @@ public sealed class MedulaSimulatoru : IMedulaServisi
     private readonly Lock _kilit = new();
     private readonly Dictionary<Guid, string> _islemler = [];
     private readonly Dictionary<string, Guid> _karsilananlar = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, EReceteBilgisi> _uretilenler = new(StringComparer.OrdinalIgnoreCase);
+    private readonly EReceteUretici? _uretici;
     private int _provizyonSirasi;
 
     public MedulaSimulatoru(ISimulatorAyarlari ayarlar, TimeProvider saat)
+        : this(ayarlar, saat, null)
+    {
+    }
+
+    public MedulaSimulatoru(ISimulatorAyarlari ayarlar, TimeProvider saat, EReceteUretici? uretici)
     {
         ArgumentNullException.ThrowIfNull(ayarlar);
         ArgumentNullException.ThrowIfNull(saat);
         _ayarlar = ayarlar;
         _saat = saat;
+        _uretici = uretici;
     }
 
     public string SistemAdi => VarsayilanSistemAdi;
@@ -45,10 +56,14 @@ public sealed class MedulaSimulatoru : IMedulaServisi
         {
             return MedulaSonucu.Reddedildi(RetNedeni);
         }
-        var bilgi = DemoEReceteleri.Bul(eReceteNo, TurkiyeSaati.Bugun(_saat));
+        if (!EReceteBicimi.UyarMi(eReceteNo, out var no))
+        {
+            return MedulaSonucu.Reddedildi($"{EReceteBicimi.Aciklama} Numarayı hastanın telefonundaki SMS'ten kontrol edin.");
+        }
+        var bilgi = await BulAsync(no, iptal);
         if (bilgi is null)
         {
-            return MedulaSonucu.Reddedildi($"{eReceteNo?.Trim()} numaralı e-reçete bulunamadı. Numarayı hastanın telefonundaki SMS'ten kontrol edin.");
+            return MedulaSonucu.Reddedildi($"{no} numaralı e-reçete bulunamadı. Numarayı hastanın telefonundaki SMS'ten kontrol edin.");
         }
         lock (_kilit)
         {
@@ -68,9 +83,14 @@ public sealed class MedulaSimulatoru : IMedulaServisi
             return MedulaSonucu.Reddedildi(RetNedeni);
         }
         var numaralar = DemoEReceteleri.HastaninNumaralari(hastaAdSoyad);
+        var aranan = TurkceArama.Katla((hastaAdSoyad ?? string.Empty).Trim());
+        var tc = string.IsNullOrWhiteSpace(tcKimlikNo) ? null : tcKimlikNo.Trim();
         lock (_kilit)
         {
-            return MedulaSonucu.HastaReceteleri(numaralar.Where(n => !_karsilananlar.ContainsKey(n)).ToList());
+            var uretilen = _uretilenler.Values
+                .Where(b => tc is not null && b.HastaTcKimlikNo is not null ? b.HastaTcKimlikNo == tc : TurkceArama.Katla(b.HastaAdSoyad) == aranan)
+                .Select(b => b.EReceteNo);
+            return MedulaSonucu.HastaReceteleri(numaralar.Concat(uretilen).Distinct(StringComparer.OrdinalIgnoreCase).Where(n => !_karsilananlar.ContainsKey(n)).ToList());
         }
     }
 
@@ -101,6 +121,47 @@ public sealed class MedulaSimulatoru : IMedulaServisi
             _islemler[istek.IslemAnahtari] = provizyon;
             _karsilananlar[istek.EReceteNo] = istek.IslemAnahtari;
             return MedulaSonucu.Onaylandi(istek.EReceteNo, provizyon);
+        }
+    }
+
+    public bool UretildiMi(string eReceteNo)
+    {
+        lock (_kilit)
+        {
+            return _uretilenler.ContainsKey((eReceteNo ?? string.Empty).Trim());
+        }
+    }
+
+    private async Task<EReceteBilgisi?> BulAsync(string no, CancellationToken iptal)
+    {
+        var bugun = TurkiyeSaati.Bugun(_saat);
+        if (DemoEReceteleri.Bul(no, bugun) is { } sabit)
+        {
+            return sabit;
+        }
+        lock (_kilit)
+        {
+            if (_uretilenler.TryGetValue(no, out var onceki))
+            {
+                return onceki;
+            }
+        }
+        if (_uretici is null)
+        {
+            return null;
+        }
+        var uretilen = await _uretici.UretAsync(no, bugun, _ayarlar.SiradakiReceteSenaryosu, iptal);
+        if (uretilen is null)
+        {
+            return null;
+        }
+        lock (_kilit)
+        {
+            foreach (var bilgi in uretilen.Tumu)
+            {
+                _uretilenler.TryAdd(bilgi.EReceteNo, bilgi);
+            }
+            return _uretilenler[no];
         }
     }
 

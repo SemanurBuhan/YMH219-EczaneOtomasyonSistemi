@@ -8,6 +8,8 @@ public interface ISimulatorAyarlari
 
     TimeSpan YanitGecikmesi { get; set; }
 
+    ReceteSenaryosu SiradakiReceteSenaryosu { get; set; }
+
     IReadOnlyDictionary<DisSistemTuru, SimulatorDurumu> Durumlar { get; }
 
     SimulatorDurumu DurumGetir(DisSistemTuru sistem);

@@ -16,6 +16,7 @@ using Liganta.Core.Kimlik;
 using Liganta.Core.Receteler;
 using Liganta.Core.Satislar;
 using Liganta.Core.Sayim;
+using Liganta.Core.DisSistemler.EReceteUretimi;
 using Liganta.Core.Sut;
 using Liganta.Core.Stok;
 using Liganta.Core.UrunKarti;
@@ -56,7 +57,9 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddSingleton<IPosServisi>(sp => new ZamanAsimliPosServisi(
             new PosSimulatoru(sp.GetRequiredService<ISimulatorAyarlari>(), sp.GetRequiredService<TimeProvider>()),
             sp.GetRequiredService<TimeProvider>()));
-        hizmetler.AddSingleton<MedulaSimulatoru>();
+        hizmetler.AddSingleton<IEReceteUretimKaynagi, EReceteUretimKaynagi>();
+        hizmetler.AddSingleton(sp => new EReceteUretici(sp.GetRequiredService<IEReceteUretimKaynagi>(), sp.GetRequiredService<ISutKuralMotoru>()));
+        hizmetler.AddSingleton(sp => new MedulaSimulatoru(sp.GetRequiredService<ISimulatorAyarlari>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<EReceteUretici>()));
         hizmetler.AddSingleton<IMedulaServisi>(sp => new ZamanAsimliMedulaServisi(
             sp.GetRequiredService<MedulaSimulatoru>(),
             sp.GetRequiredService<TimeProvider>()));

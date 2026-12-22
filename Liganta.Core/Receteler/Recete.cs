@@ -1,11 +1,9 @@
-using System.Text.RegularExpressions;
 using Liganta.Core.Urunler;
 
 namespace Liganta.Core.Receteler;
 
 public partial class Recete
 {
-    public const int EReceteNoEnAzUzunluk = 5;
     public const int EReceteNoEnFazlaUzunluk = 20;
     public const int DoktorAdiEnFazlaUzunluk = 100;
     public const int DoktorBransiEnFazlaUzunluk = 100;
@@ -103,15 +101,7 @@ public partial class Recete
         SonIslemZamani = kayitZamani;
     }
 
-    public static string EReceteNoDogrula(string? eReceteNo)
-    {
-        var temiz = (eReceteNo ?? string.Empty).Trim().ToUpperInvariant();
-        if (temiz.Length < EReceteNoEnAzUzunluk || temiz.Length > EReceteNoEnFazlaUzunluk || !EReceteNoBicimi().IsMatch(temiz))
-        {
-            throw new ReceteHatasi($"E-reçete numarası {EReceteNoEnAzUzunluk}-{EReceteNoEnFazlaUzunluk} karakter, yalnızca harf ve rakam olmalı. Reçetedeki numarayı kontrol edin.");
-        }
-        return temiz;
-    }
+    public static string EReceteNoDogrula(string? eReceteNo) => EReceteBicimi.Dogrula(eReceteNo);
 
     public ReceteKalemi KalemEkle(string ilacAdi, string etkenMadde, string? atcKodu, string doz, int kutuAdedi, int kullanimSuresiGun, Guid? raporId = null)
     {
@@ -256,7 +246,4 @@ public partial class Recete
             SonIslemZamani = zaman;
         }
     }
-
-    [GeneratedRegex("^[A-Z0-9]+$")]
-    private static partial Regex EReceteNoBicimi();
 }

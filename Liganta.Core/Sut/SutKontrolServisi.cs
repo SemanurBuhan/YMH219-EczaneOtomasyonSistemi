@@ -33,10 +33,19 @@ public sealed class SutKontrolServisi : ISutKontrolServisi
 
     private async Task<IReadOnlyList<GecmisIlac>> GecmisiGetirAsync(Recete recete, CancellationToken iptal)
     {
-        var baslangic = recete.Tarih.AddDays(-SutKontrolBaglami.GecmisGunSayisi - 1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var baslangic = GecmisBaslangici(recete.Tarih);
         var receteler = await _receteler.HastaninReceteleriAsync(recete.HastaId, baslangic, iptal);
+        return GecmisOlustur(receteler, recete.Id);
+    }
+
+    public static DateTime GecmisBaslangici(DateOnly tarih) =>
+        tarih.AddDays(-SutKontrolBaglami.GecmisGunSayisi - 1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+    public static IReadOnlyList<GecmisIlac> GecmisOlustur(IEnumerable<Recete> receteler, Guid? haricReceteId = null)
+    {
+        ArgumentNullException.ThrowIfNull(receteler);
         return receteler
-            .Where(r => r.Id != recete.Id && r.Durum is ReceteDurumu.Karsilandi or ReceteDurumu.GidenKutusunda)
+            .Where(r => r.Id != haricReceteId && r.Durum is ReceteDurumu.Karsilandi or ReceteDurumu.GidenKutusunda)
             .SelectMany(r => r.Kalemler.Select(k => new GecmisIlac(r.Tarih, k.IlacAdi, k.EtkenMadde, k.AtcKodu, k.KutuAdedi, k.KullanimSuresiGun, r.ReceteTuru)))
             .ToList();
     }

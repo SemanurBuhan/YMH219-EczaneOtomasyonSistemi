@@ -68,7 +68,7 @@ public sealed class ElleRecetePenceresi : XtraForm
     {
         ArgumentNullException.ThrowIfNull(hastalar);
         _eReceteNo.Text = eReceteNo?.Trim().ToUpperInvariant() ?? string.Empty;
-        _eReceteNo.Properties.MaxLength = Recete.EReceteNoEnFazlaUzunluk;
+        _eReceteNo.Properties.MaxLength = EReceteBicimi.Uzunluk;
         _eReceteNo.Properties.CharacterCasing = CharacterCasing.Upper;
         _eReceteNo.Properties.NullValuePrompt = "Reçete çıktısındaki numara";
         _eReceteNo.Properties.NullValuePromptShowForEmptyValue = true;

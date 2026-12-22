@@ -11,6 +11,7 @@ public sealed class SimulatorAyarlari : ISimulatorAyarlari
     private readonly Lock _kilit = new();
     private readonly Dictionary<DisSistemTuru, SimulatorDurumu> _durumlar;
     private TimeSpan _yanitGecikmesi = VarsayilanYanitGecikmesi;
+    private ReceteSenaryosu _receteSenaryosu = ReceteSenaryosu.Rastgele;
 
     public SimulatorAyarlari()
     {
@@ -37,6 +38,28 @@ public sealed class SimulatorAyarlari : ISimulatorAyarlari
             lock (_kilit)
             {
                 _yanitGecikmesi = value;
+            }
+        }
+    }
+
+    public ReceteSenaryosu SiradakiReceteSenaryosu
+    {
+        get
+        {
+            lock (_kilit)
+            {
+                return _receteSenaryosu;
+            }
+        }
+        set
+        {
+            if (!Enum.IsDefined(value))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "Tanımsız reçete senaryosu.");
+            }
+            lock (_kilit)
+            {
+                _receteSenaryosu = value;
             }
         }
     }
@@ -88,6 +111,7 @@ public sealed class SimulatorAyarlari : ISimulatorAyarlari
             DurumAyarla(sistem, SimulatorDurumu.Onay);
         }
         YanitGecikmesi = VarsayilanYanitGecikmesi;
+        SiradakiReceteSenaryosu = ReceteSenaryosu.Rastgele;
     }
 
     private static void SistemDogrula(DisSistemTuru sistem)
