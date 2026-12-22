@@ -21,6 +21,9 @@ public static class MenuSimgeleri
     public static string Hastalar { get; } = Baslangic +
         "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20a6.5 6.5 0 0 1 13 0\"/><path d=\"M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2A6.5 6.5 0 0 1 21.5 20\"/>" + Bitis;
 
+    public static string SutTakibi { get; } = Baslangic +
+        "<path d=\"M4 4h11l5 5v11H4z\"/><path d=\"M15 4v5h5\"/><path d=\"M8 13l2.5 2.5L16 10\"/>" + Bitis;
+
     public static string Kasa { get; } = Baslangic +
         "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M3 10h18M7 15h3\"/>" + Bitis;
 

@@ -15,6 +15,7 @@ using Liganta.UI.Ekranlar.ReceteKarsilama;
 using Liganta.UI.Ekranlar.Sayim;
 using Liganta.UI.Ekranlar.SiparisVeAlim;
 using Liganta.UI.Ekranlar.StokVeUrunler;
+using Liganta.UI.Ekranlar.SutTakibi;
 using Liganta.UI.Ekranlar.UrunKarti;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
@@ -33,6 +34,7 @@ public static class EkranKatalogu
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, "Hastalar ve veresiye", Keys.None, MenuSimgeleri.Hastalar, HastalarOlustur, Yetki.Hastalar, Yetki.CariVeVeresiye),
+        new EkranKaydi(EkranGrubu.HastalarVeKurum, "SUT takibi", Keys.None, MenuSimgeleri.SutTakibi, SutTakibiOlustur, Yetki.SutTakibi, Yetki.FaturaVeKurumlar),
         new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi),
         new EkranKaydi(EkranGrubu.Yonetim, "Ayarlar", Keys.None, MenuSimgeleri.Ayarlar, AyarlarOlustur, Yetki.Ayarlar, Yetki.DisaAktarma)
     ];
@@ -85,6 +87,16 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<TemaYoneticisi>(),
             hizmetler.GetRequiredService<IKasaServisi>(),
             hizmetler.GetRequiredService<IYetkiDenetleyici>(),
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit,
+            hizmetler.GetRequiredService<IsTakipcisi>());
+
+    private static Control SutTakibiOlustur(IServiceProvider hizmetler) =>
+        new SutTakibiEkrani(
+            hizmetler.GetRequiredService<TemaYoneticisi>(),
+            hizmetler.GetRequiredService<ISutTakipServisi>(),
+            hizmetler.GetRequiredService<IKesintiServisi>(),
+            hizmetler.GetRequiredService<IYetkiDenetleyici>(),
+            hizmetler.GetRequiredService<TimeProvider>(),
             hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit,
             hizmetler.GetRequiredService<IsTakipcisi>());
 
