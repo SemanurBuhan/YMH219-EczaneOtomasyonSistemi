@@ -36,7 +36,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
     private bool _temaGeciyor;
     private readonly EventHandler _temaDegisti;
 
-    private sealed record EtkinEkran(IsKapsami Kapsam, Control Kontrol);
+    private sealed record EtkinEkran(IsKapsami Kapsam, Control Kontrol, EkranKabi Kap);
 
     private sealed record EkranIstegi(EkranKaydi MenudekiKayit, Func<IServiceProvider, Control> Fabrika, Action<Control>? Sonra);
 
@@ -172,6 +172,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         }
         menu.Renkler = KenarMenuRenkleri.Uret(_tema.Etkin);
         _cerceve.RenkleriAyarla(_tema.Etkin.Yuzey, _tema.Etkin.Metin, _tema.Etkin.KaranlikMi);
+        KaydirmaCubuklari.Uygula(icerikAlani, _tema.Etkin.KaranlikMi);
     }
 
     private void MenuyuKur()
@@ -316,6 +317,36 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         });
     }
 
+    public const int DarMenuSiniri = 1180;
+
+    public static Size EnKucukBoyut(Rectangle calismaAlani, int dpi) => new(
+        Math.Min((int)Math.Round(760 * dpi / 96f), calismaAlani.Width / 2),
+        Math.Min((int)Math.Round(500 * dpi / 96f), calismaAlani.Height / 2));
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        EnKucukBoyutuAyarla();
+    }
+
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+        EnKucukBoyutuAyarla();
+    }
+
+    private void EnKucukBoyutuAyarla() =>
+        MinimumSize = EnKucukBoyut(Screen.FromControl(this).WorkingArea, DeviceDpi);
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (menu is not null && WindowState != FormWindowState.Minimized)
+        {
+            menu.Dar = ClientSize.Width < (int)Math.Round(DarMenuSiniri * DeviceDpi / 96f);
+        }
+    }
+
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
@@ -406,7 +437,8 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         var oturum = _hizmetler!.GetService<IOturum>();
         DisaAktarmaCubugu.YetkiyiUygula(ekranKontrolu, oturum is null || oturum.YetkisiVarMi(Yetki.DisaAktarma));
 
-        _etkinEkran = new EtkinEkran(ekranKapsami, ekranKontrolu);
+        var kap = new EkranKabi(ekranKontrolu) { Dock = DockStyle.Fill };
+        _etkinEkran = new EtkinEkran(ekranKapsami, ekranKontrolu, kap);
         menu.SeciliOge = menu.OgeBul(istek.MenudekiKayit);
         if (ekranKontrolu is IYonlendirmeIsteyen yonlendirme)
         {
@@ -417,8 +449,8 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             var kayit = istek.MenudekiKayit;
             altEkranIsteyen.AltEkranIstendi += (_, tur) => BeginInvoke(() => AltEkraniAc(tur, kayit));
         }
-        ekranKontrolu.Dock = DockStyle.Fill;
-        icerikAlani.Controls.Add(ekranKontrolu);
+        icerikAlani.Controls.Add(kap);
+        KaydirmaCubuklari.Uygula(ekranKontrolu, _tema?.Etkin.KaranlikMi ?? false);
         ekranKontrolu.Focus();
         if (ekranKontrolu is SiparisVeAlimEkrani siparisVeAlim)
         {
@@ -434,11 +466,11 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             return;
         }
         _etkinEkran = null;
-        icerikAlani.Controls.Remove(ekran.Kontrol);
+        icerikAlani.Controls.Remove(ekran.Kap);
         try
         {
             await ekran.Kapsam.Isler.KapatAsync();
-            ekran.Kontrol.Dispose();
+            ekran.Kap.Dispose();
         }
         finally
         {
@@ -454,7 +486,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             EkraniAc(ekran);
             return true;
         }
-        if (icerikAlani.Controls.Count > 0 && icerikAlani.Controls[0] is IEkranKisayollari kisayollar && kisayollar.KisayolIsle(tusKombinasyonu))
+        if (_etkinEkran?.Kontrol is IEkranKisayollari kisayollar && kisayollar.KisayolIsle(tusKombinasyonu))
         {
             return true;
         }
