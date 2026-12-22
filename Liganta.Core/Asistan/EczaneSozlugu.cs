@@ -97,7 +97,7 @@ public static class EczaneSozlugu
     public static IReadOnlyList<SozlukMaddesi> Maddeler { get; } =
     [
         new("SUT (Sağlık Uygulama Tebliği)",
-            "SGK'nın hangi ilaç ve tedavinin hangi koşullarla (doz sınırı, rapor şartı, uzman hekim gibi) ödeneceğini belirleyen tebliğdir. Resmî Gazete'de yayımlanır ve yılda birkaç kez değişir; eski tarihli reçete, kendi tarihindeki kurala göre denetlenir. Programdaki SUT kuralları örnek kuraldır.",
+            "SGK'nın hangi ilaç ve tedavinin hangi koşullarla (doz sınırı, rapor şartı, uzman hekim gibi) ödeneceğini belirleyen tebliğdir. Resmî Gazete'de yayımlanır ve sık sık değişir; eski tarihli reçete, kendi tarihindeki kurala göre denetlenir. Programdaki SUT kuralları örnek kuraldır.",
             ["sut", "saglik uygulama tebligi"], ProgramEkrani.ReceteKarsila, ["süt"]),
         new("SGK (Sosyal Güvenlik Kurumu)",
             "Çalışanların, emeklilerin ve onların bakmakla yükümlü olduğu kişilerin sağlık giderlerini karşılayan kamu kurumudur. Eczane, SGK'lı hastanın reçete bedelinin kurum payını SGK'dan alır.",
