@@ -148,7 +148,9 @@ partial class KullanicilarBolumu
         yetkiBasligi.Size = new System.Drawing.Size(600, 30);
         yetkiBasligi.TabIndex = 1;
         yetkiListesi.Dock = System.Windows.Forms.DockStyle.Fill;
-        yetkiListesi.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
+        yetkiListesi.AutoScroll = true;
+        yetkiListesi.FlowDirection = System.Windows.Forms.FlowDirection.LeftToRight;
+        yetkiListesi.Resize += (_, _) => YetkiKutulariniBoyutla();
         yetkiListesi.Name = "yetkiListesi";
         yetkiListesi.TabIndex = 0;
         yetkiListesi.WrapContents = true;

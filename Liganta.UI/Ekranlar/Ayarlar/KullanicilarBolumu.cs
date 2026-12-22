@@ -89,15 +89,39 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
                 {
                     Text = RolYetkileri.YetkiAdi(yetki),
                     Checked = yetkiler.Contains(yetki),
-                    Width = 280,
-                    Margin = new Padding(0, 0, 12, 4)
+                    Margin = new Padding(0, 0, Olcu.Ol(this, 12), Olcu.Ol(this, 4))
                 };
                 kutu.Properties.ReadOnly = true;
                 kutu.Properties.AllowFocused = false;
                 yetkiListesi.Controls.Add(kutu);
             }
         }
+        YetkiKutulariniBoyutla();
         yetkiListesi.ResumeLayout(true);
+    }
+
+    private void YetkiKutulariniBoyutla()
+    {
+        var kullanilabilir = yetkiListesi.ClientSize.Width - SystemInformation.VerticalScrollBarWidth;
+        var sutun = Math.Max(1, kullanilabilir / Olcu.Ol(this, 220));
+        var genislik = Math.Max(Olcu.Ol(this, 120), kullanilabilir / sutun - Olcu.Ol(this, 12));
+        foreach (Control kutu in yetkiListesi.Controls)
+        {
+            kutu.Width = genislik;
+        }
+    }
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        base.OnLayout(e);
+        if (baslikPaneli is null)
+        {
+            return;
+        }
+        var metinGen = Math.Max(Olcu.Ol(this, 120), baslikPaneli.ClientSize.Width - yeniKullaniciDugmesi.Width - Olcu.Ol(this, 16));
+        baslikEtiketi.Width = metinGen;
+        altBaslikEtiketi.Width = metinGen;
+        yeniKullaniciDugmesi.Left = baslikPaneli.ClientSize.Width - yeniKullaniciDugmesi.Width;
     }
 
     public void DugmeleriAyarla(bool parolaSifirlanabilir, bool aktiflestirilebilir, bool silinebilir)
