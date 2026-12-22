@@ -33,6 +33,8 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
     private bool _kapaniyor;
     private bool _kapanabilir;
     private bool _yarimSatisSoruldu;
+    private bool _temaGeciyor;
+    private readonly EventHandler _temaDegisti;
 
     private sealed record EtkinEkran(IsKapsami Kapsam, Control Kontrol);
 
@@ -52,6 +54,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
     {
         _hizmetler = hizmetler;
         _ekranlar = ekranlar;
+        _temaDegisti = (_, _) => MenuRenkleriniUygula();
         InitializeComponent();
         _cerceve = new PencereCercevesi(this, anaKap);
         _cerceve.GecirgenYap(menu);
@@ -70,7 +73,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         _tema = hizmetler?.GetService<TemaYoneticisi>();
         if (_tema is not null)
         {
-            _tema.TemaDegisti += (_, _) => MenuRenkleriniUygula();
+            _tema.TemaDegisti += _temaDegisti;
             MenuRenkleriniUygula();
             _ustCubuk = new UstCubukSunucusu(this, hizmetler!.GetRequiredService<IDurumKaynagi>(), _tema);
             _ustCubuk.Yenile();
@@ -117,8 +120,49 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         ustCubuk.HtmlTemplate.Styles = css;
     }
 
-    private void UstCubukElemanTiklandi(object? gonderen, DevExpress.Utils.Html.DxHtmlElementMouseEventArgs e) =>
-        _ustCubuk?.ElemanTiklandi(e.ElementId);
+    private void UstCubukElemanTiklandi(object? gonderen, DevExpress.Utils.Html.DxHtmlElementMouseEventArgs e)
+    {
+        string? kimlik = null;
+        for (var eleman = e.Element; eleman is not null; eleman = eleman.ParentElement)
+        {
+            if (!string.IsNullOrEmpty(eleman.Id))
+            {
+                kimlik = eleman.Id;
+                break;
+            }
+        }
+        kimlik ??= e.ElementId;
+        if (kimlik != UstCubukSablonu.TemaDugmesiKimligi)
+        {
+            _ustCubuk?.ElemanTiklandi(kimlik);
+            return;
+        }
+        if (_temaGeciyor || _ustCubuk is null)
+        {
+            return;
+        }
+        _temaGeciyor = true;
+        BeginInvoke(() =>
+        {
+            var durduruldu = IsHandleCreated && Visible;
+            if (durduruldu)
+            {
+                Yerel.CizimiDurdur(Handle);
+            }
+            try
+            {
+                _ustCubuk.ElemanTiklandi(kimlik);
+            }
+            finally
+            {
+                if (durduruldu && !IsDisposed)
+                {
+                    Yerel.CizimiSurdur(Handle);
+                }
+                _temaGeciyor = false;
+            }
+        });
+    }
 
     private void MenuRenkleriniUygula()
     {
@@ -220,6 +264,11 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         {
             _oturum.GecersizKaldi -= OturumGecersizKaldi;
         }
+        if (_tema is not null)
+        {
+            _tema.TemaDegisti -= _temaDegisti;
+        }
+        _ustCubuk?.Dispose();
         base.OnFormClosed(e);
     }
 

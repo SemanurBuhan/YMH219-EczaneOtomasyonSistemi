@@ -43,6 +43,12 @@ internal static class Yerel
     private const int DwmaNcRenderingPolicy = 2;
     private const int DwmaUseImmersiveDarkMode = 20;
     private const int DwmaWindowCornerPreference = 33;
+    private const int WmSetRedraw = 0x000B;
+    private const uint RdwInvalidate = 0x0001;
+    private const uint RdwErase = 0x0004;
+    private const uint RdwAllChildren = 0x0080;
+    private const uint RdwUpdateNow = 0x0100;
+    private const uint RdwFrame = 0x0400;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct Dikdortgen
@@ -91,6 +97,21 @@ internal static class Yerel
 
     [DllImport("user32.dll")]
     private static extern int SetWindowRgn(IntPtr pencere, IntPtr bolge, [MarshalAs(UnmanagedType.Bool)] bool ciz);
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern IntPtr SendMessage(IntPtr pencere, int mesaj, IntPtr w, IntPtr l);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RedrawWindow(IntPtr pencere, IntPtr alan, IntPtr bolge, uint bayrak);
+
+    public static void CizimiDurdur(IntPtr pencere) => SendMessage(pencere, WmSetRedraw, IntPtr.Zero, IntPtr.Zero);
+
+    public static void CizimiSurdur(IntPtr pencere)
+    {
+        SendMessage(pencere, WmSetRedraw, new IntPtr(1), IntPtr.Zero);
+        RedrawWindow(pencere, IntPtr.Zero, IntPtr.Zero, RdwInvalidate | RdwErase | RdwAllChildren | RdwUpdateNow | RdwFrame);
+    }
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr pencere, int ozellik, ref int deger, int boyut);

@@ -2,11 +2,12 @@ using Liganta.UI.Tema;
 
 namespace Liganta.UI.UstCubuk;
 
-public sealed class UstCubukSunucusu
+public sealed class UstCubukSunucusu : IDisposable
 {
     private readonly IUstCubukGorunumu _gorunum;
     private readonly IDurumKaynagi _durumKaynagi;
     private readonly TemaYoneticisi _tema;
+    private readonly EventHandler _degisti;
 
     public UstCubukSunucusu(IUstCubukGorunumu gorunum, IDurumKaynagi durumKaynagi, TemaYoneticisi tema)
     {
@@ -16,8 +17,15 @@ public sealed class UstCubukSunucusu
         _gorunum = gorunum;
         _durumKaynagi = durumKaynagi;
         _tema = tema;
-        _durumKaynagi.DurumDegisti += (_, _) => Yenile();
-        _tema.TemaDegisti += (_, _) => Yenile();
+        _degisti = (_, _) => Yenile();
+        _durumKaynagi.DurumDegisti += _degisti;
+        _tema.TemaDegisti += _degisti;
+    }
+
+    public void Dispose()
+    {
+        _durumKaynagi.DurumDegisti -= _degisti;
+        _tema.TemaDegisti -= _degisti;
     }
 
     public void Yenile()
