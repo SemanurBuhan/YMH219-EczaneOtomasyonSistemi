@@ -197,7 +197,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         _bosMetin.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
         _bosMetin.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
         _bosMetin.Appearance.Options.UseTextOptions = true;
-        _bosMetin.Text = "Henüz açık reçete yok.\nE-reçete numarasını üstteki kutuya yazıp Enter'a basın. Demo için 1MK2601, 1MK2602, 1MK2603 (Mehmet Kaya'nın üç reçetesi), 2FS2601, 3AD2601, 4ZA2601, 5HC2601 ya da 6EY2601 deneyebilirsiniz.";
+        _bosMetin.Text = "Henüz açık reçete yok. E-reçete numarasını üstteki kutuya yazıp Enter'a basın.";
         _toplamMetni.AutoSizeMode = LabelAutoSizeMode.None;
         _toplamMetni.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         _toplamMetni.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
