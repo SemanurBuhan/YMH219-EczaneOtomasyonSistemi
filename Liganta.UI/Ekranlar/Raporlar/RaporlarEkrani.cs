@@ -1,6 +1,7 @@
 using Liganta.UI.Uygulama;
 using Liganta.UI.Menu;
 using Microsoft.Extensions.DependencyInjection;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.Raporlar;
 
@@ -13,6 +14,7 @@ public partial class RaporlarEkrani : UserControl, IEkranKisayollari
     public RaporlarEkrani()
     {
         InitializeComponent();
+        BaslikPaneliYerlesimi.Bagla(baslikPaneli);
     }
 
     public void RaporlariBagla(IReadOnlyList<RaporKaydi> raporlar, IServiceProvider hizmetler)

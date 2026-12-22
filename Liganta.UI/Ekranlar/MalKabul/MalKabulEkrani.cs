@@ -4,6 +4,7 @@ using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.MalKabul;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.MalKabul;
 
@@ -27,6 +28,7 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
     {
         _tema = tema;
         InitializeComponent();
+        BaslikPaneliYerlesimi.Bagla(baslikPaneli);
         kayitTablosu.DataSource = _satirlar;
         if (_tema is not null)
         {

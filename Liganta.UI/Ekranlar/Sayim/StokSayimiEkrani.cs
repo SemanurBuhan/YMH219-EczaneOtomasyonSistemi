@@ -3,8 +3,8 @@ using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.UI.Menu;
-using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.Sayim;
 
@@ -26,6 +26,7 @@ public partial class StokSayimiEkrani : UserControl, IStokSayimiGorunumu, IEkran
     {
         _tema = tema;
         InitializeComponent();
+        BaslikPaneliYerlesimi.Bagla(baslikPaneli);
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;

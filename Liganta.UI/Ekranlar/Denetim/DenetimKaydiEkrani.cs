@@ -2,6 +2,7 @@ using Liganta.Core.Isler;
 using Liganta.Core.Denetim;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.Denetim;
 
@@ -21,6 +22,7 @@ public partial class DenetimKaydiEkrani : UserControl, IDenetimKaydiGorunumu, IE
     {
         _tema = tema;
         InitializeComponent();
+        BaslikPaneliYerlesimi.Bagla(baslikPaneli);
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;

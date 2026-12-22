@@ -1,6 +1,7 @@
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.SiparisVeAlim;
 
@@ -19,6 +20,7 @@ public partial class SiparisVeAlimEkrani : UserControl, IEkranKisayollari
     {
         _tema = tema;
         InitializeComponent();
+        BaslikPaneliYerlesimi.Bagla(baslikPaneli);
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;

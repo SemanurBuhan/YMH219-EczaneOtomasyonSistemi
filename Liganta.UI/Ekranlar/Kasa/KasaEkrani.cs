@@ -11,6 +11,7 @@ using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.Kasa;
 
@@ -100,7 +101,7 @@ public sealed class KasaEkrani : UserControl
         _baslik.Location = new Point(32, 20);
         _altBaslik.Location = new Point(32, 56);
         _altBaslik.AutoSizeMode = LabelAutoSizeMode.None;
-        _altBaslik.Size = new Size(500, 22);
+        _altBaslik.Size = new Size(500, Olcu.SatirYuksekligi(Olcu.Yazi(_altBaslik)));
         _mesaj.AutoSizeMode = LabelAutoSizeMode.None;
         _mesaj.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
         _mesaj.Location = new Point(32, 92);

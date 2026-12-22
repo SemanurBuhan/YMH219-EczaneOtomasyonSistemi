@@ -1,5 +1,6 @@
 using Liganta.UI.Uygulama;
 using Liganta.UI.Menu;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.Ayarlar;
 
@@ -12,6 +13,7 @@ public partial class AyarlarEkrani : UserControl, IEkranKisayollari
     public AyarlarEkrani()
     {
         InitializeComponent();
+        BaslikPaneliYerlesimi.Bagla(baslikPaneli);
     }
 
     public void BolumleriBagla(IReadOnlyList<AyarBolumu> bolumler, IServiceProvider hizmetler)

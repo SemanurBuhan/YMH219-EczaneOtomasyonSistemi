@@ -2,8 +2,8 @@ using Liganta.Core.Isler;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.Kimlik;
-using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.Ayarlar;
 
@@ -120,8 +120,16 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
         }
         var metinGen = Math.Max(Olcu.Ol(this, 120), baslikPaneli.ClientSize.Width - yeniKullaniciDugmesi.Width - Olcu.Ol(this, 16));
         baslikEtiketi.Width = metinGen;
+        baslikEtiketi.Height = Olcu.Yukseklik(baslikEtiketi, metinGen);
         altBaslikEtiketi.Width = metinGen;
+        altBaslikEtiketi.Top = baslikEtiketi.Bottom;
+        altBaslikEtiketi.Height = Olcu.Yukseklik(altBaslikEtiketi, metinGen);
         yeniKullaniciDugmesi.Left = baslikPaneli.ClientSize.Width - yeniKullaniciDugmesi.Width;
+        var panelYuk = Math.Max(altBaslikEtiketi.Bottom, yeniKullaniciDugmesi.Bottom) + Olcu.Ol(this, 4);
+        if (baslikPaneli.Height != panelYuk)
+        {
+            baslikPaneli.Height = panelYuk;
+        }
     }
 
     public void DugmeleriAyarla(bool parolaSifirlanabilir, bool aktiflestirilebilir, bool silinebilir)

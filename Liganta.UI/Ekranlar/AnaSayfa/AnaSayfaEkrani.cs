@@ -4,8 +4,8 @@ using Liganta.Core.Isler;
 using Liganta.Core.Urunler;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Menu;
-using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.AnaSayfa;
 
@@ -26,6 +26,7 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
     {
         _tema = tema;
         InitializeComponent();
+        BaslikPaneliYerlesimi.Bagla(baslikPaneli);
         foreach (var alt in new[] { toplamAlt, kritikAlt, miatAlt })
         {
             alt.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;

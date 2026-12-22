@@ -3,6 +3,7 @@ using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.Fiyatlar;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.FiyatOnayi;
 
@@ -22,6 +23,7 @@ public partial class FiyatOnayiEkrani : UserControl, IFiyatOnayiGorunumu, IEkran
     {
         _tema = tema;
         InitializeComponent();
+        BaslikPaneliYerlesimi.Bagla(baslikPaneli);
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;
