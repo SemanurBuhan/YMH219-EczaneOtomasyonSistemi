@@ -224,6 +224,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         _odemeAciklama.Appearance.Options.UseTextOptions = true;
         _odenecekler.CheckOnClick = true;
         _odenecekler.ItemCheck += OdenecekIsaretlendi;
+        _odenecekler.ItemChecking += OdenecekIsaretleniyor;
         _odenecekEtiketi.AutoSizeMode = LabelAutoSizeMode.None;
         _odenecekTutar.Appearance.Font = Baslikli(18F);
         _odenecekTutar.Appearance.Options.UseFont = true;
@@ -765,7 +766,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             _odenecekler.Items.Clear();
             foreach (var recete in veri.Odenecekler)
             {
-                _odenecekler.Items.Add(recete.Id, $"{recete.EReceteNo}   {Para.Metin(recete.KatilimPayi)}   {recete.Durum}", recete.Secili ? CheckState.Checked : CheckState.Unchecked, recete.Id != veri.Ozet.ReceteId);
+                _odenecekler.Items.Add(recete.Id, $"{recete.EReceteNo}   {Para.Metin(recete.KatilimPayi)}   {recete.Durum}", recete.Secili ? CheckState.Checked : CheckState.Unchecked, true);
             }
         }
         finally
@@ -1085,6 +1086,15 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         if (_veri is { DigerEReceteler.Count: > 0 } veri)
         {
             _sunucu?.ReceteAc(veri.DigerEReceteler[0]);
+        }
+    }
+
+    private void OdenecekIsaretleniyor(object? gonderen, ItemCheckingEventArgs e)
+    {
+        if (!_programatik && e.NewValue != CheckState.Checked && _veri is { } veri && _odenecekler.Items[e.Index].Value is Guid id && id == veri.Ozet.ReceteId)
+        {
+            e.Cancel = true;
+            MesajGoster("Açık reçete ödemeden çıkarılamaz; yalnızca hastanın diğer reçetelerinin işaretini kaldırabilirsiniz.", DurumRengi.Bilgi);
         }
     }
 
