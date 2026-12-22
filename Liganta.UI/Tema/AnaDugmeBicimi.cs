@@ -31,33 +31,26 @@ public static class AnaDugmeBicimi
 
     private static void Boya(SimpleButton dugme, TemaPaleti palet)
     {
-        var ana = dugme.Enabled ? palet.AnaDugme : palet.IkinciYuzey;
-        var yazi = dugme.Enabled ? Color.White : palet.IkincilMetin;
-        var cerceve = dugme.Enabled ? palet.AnaDugme : palet.Cizgi;
-        var ustunde = dugme.Enabled ? palet.AnaDugmeUstunde : palet.IkinciYuzey;
-
-        dugme.Appearance.BackColor = ana;
-        dugme.Appearance.ForeColor = yazi;
-        dugme.Appearance.BorderColor = cerceve;
         dugme.Appearance.Font = new Font(dugme.Font, FontStyle.Bold);
-        dugme.Appearance.Options.UseBackColor = true;
-        dugme.Appearance.Options.UseForeColor = true;
-        dugme.Appearance.Options.UseBorderColor = true;
         dugme.Appearance.Options.UseFont = true;
-        dugme.AppearanceDisabled.BackColor = ana;
-        dugme.AppearanceDisabled.ForeColor = yazi;
-        dugme.AppearanceDisabled.BorderColor = cerceve;
-        dugme.AppearanceDisabled.Options.UseBackColor = true;
-        dugme.AppearanceDisabled.Options.UseForeColor = true;
-        dugme.AppearanceDisabled.Options.UseBorderColor = true;
-        dugme.AppearanceHovered.BackColor = ustunde;
+        var etkin = dugme.Enabled;
+        var yazi = Color.White;
+        dugme.Appearance.BackColor = palet.AnaDugme;
+        dugme.Appearance.ForeColor = yazi;
+        dugme.Appearance.BorderColor = palet.AnaDugme;
+        dugme.Appearance.Options.UseBackColor = etkin;
+        dugme.Appearance.Options.UseForeColor = etkin;
+        dugme.Appearance.Options.UseBorderColor = etkin;
+        dugme.AppearanceDisabled.Options.UseBackColor = false;
+        dugme.AppearanceDisabled.Options.UseForeColor = false;
+        dugme.AppearanceDisabled.Options.UseBorderColor = false;
+        dugme.AppearanceHovered.BackColor = palet.AnaDugmeUstunde;
         dugme.AppearanceHovered.ForeColor = yazi;
-        dugme.AppearanceHovered.Options.UseBackColor = true;
-        dugme.AppearanceHovered.Options.UseForeColor = true;
-        dugme.AppearancePressed.BackColor = ustunde;
+        dugme.AppearanceHovered.Options.UseBackColor = etkin;
+        dugme.AppearanceHovered.Options.UseForeColor = etkin;
+        dugme.AppearancePressed.BackColor = palet.AnaDugmeUstunde;
         dugme.AppearancePressed.ForeColor = yazi;
-        dugme.AppearancePressed.Options.UseBackColor = true;
-        dugme.AppearancePressed.Options.UseForeColor = true;
+        dugme.AppearancePressed.Options.UseBackColor = etkin;
+        dugme.AppearancePressed.Options.UseForeColor = etkin;
     }
-
 }
