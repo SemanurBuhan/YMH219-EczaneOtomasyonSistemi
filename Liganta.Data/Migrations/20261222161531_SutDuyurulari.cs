@@ -5,10 +5,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Liganta.Data.Migrations
 {
-    /// <inheritdoc />
     public partial class SutDuyurulari : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
@@ -95,7 +93,6 @@ namespace Liganta.Data.Migrations
                 column: "onceki_kural_id");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
