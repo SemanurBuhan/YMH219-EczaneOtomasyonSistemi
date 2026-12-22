@@ -1,6 +1,7 @@
 using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.SutTakibi;
 
@@ -38,4 +39,33 @@ public static class TabloSutunlari
             });
         }
     }
+
+    public static int BolunmeyenGenislikleriAyarla(GridView gorunum)
+    {
+        ArgumentNullException.ThrowIfNull(gorunum);
+        var tablo = gorunum.GridControl;
+        var yazi = Olcu.Yazi(tablo);
+        var bosluk = Olcu.Ol(tablo, 18);
+        var toplam = 0;
+        foreach (GridColumn sutun in gorunum.Columns)
+        {
+            var enUzun = EnUzunSozcuk(sutun.Caption, yazi);
+            for (var i = 0; i < gorunum.DataRowCount; i++)
+            {
+                enUzun = Math.Max(enUzun, EnUzunSozcuk(gorunum.GetRowCellDisplayText(i, sutun), yazi));
+            }
+            sutun.MinWidth = Math.Max(sutun.MinWidth, enUzun + bosluk);
+            if (sutun.Width < sutun.MinWidth)
+            {
+                sutun.Width = sutun.MinWidth;
+            }
+            toplam += sutun.MinWidth;
+        }
+        return toplam;
+    }
+
+    private static int EnUzunSozcuk(string? metin, Font yazi) =>
+        string.IsNullOrEmpty(metin)
+            ? 0
+            : metin.Split((char[])[' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries).Max(s => Olcu.Genislik(s, yazi));
 }

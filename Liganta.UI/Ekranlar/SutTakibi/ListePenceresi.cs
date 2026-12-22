@@ -37,8 +37,11 @@ public sealed class ListePenceresi : XtraForm
     {
         base.OnLoad(e);
         var calisma = Screen.FromControl(Owner ?? this).WorkingArea;
-        ClientSize = new Size(Math.Min(Olcu.Ol(this, 860), calisma.Width - Olcu.Ol(this, 40)), Math.Min(Olcu.Ol(this, 520), calisma.Height - Olcu.Ol(this, 80)));
+        var enAzTablo = TabloSutunlari.BolunmeyenGenislikleriAyarla(_gorunum) + Olcu.Ol(this, 60);
+        var istenen = Math.Max(Olcu.Ol(this, 860), enAzTablo);
+        ClientSize = new Size(Math.Min(istenen, calisma.Width - Olcu.Ol(this, 40)), Math.Min(Olcu.Ol(this, 520), calisma.Height - Olcu.Ol(this, 80)));
         MinimumSize = new Size(Olcu.Ol(this, 420), Olcu.Ol(this, 320));
+        _gorunum.OptionsView.ColumnAutoWidth = ClientSize.Width >= enAzTablo;
         Yerlestir();
         CenterToParent();
     }
