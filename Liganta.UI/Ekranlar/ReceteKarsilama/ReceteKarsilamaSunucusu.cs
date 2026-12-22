@@ -324,7 +324,7 @@ public sealed class ReceteKarsilamaSunucusu
             _gorunum.MesajGoster(sonuc.Mesaj, DurumRengi.Uyari);
             return;
         }
-        if (!_gorunum.OnayIste($"{sonuc.Mesaj}\n\nReçeteyi elle girip ilaçları verebilirsiniz. Girdiğiniz bilgi kaybolmaz; MEDULA dönünce reçete sırayla gönderilir.", "Elle gir"))
+        if (!_gorunum.OnayIste(sonuc.Mesaj, "Elle gir"))
         {
             _gorunum.MesajGoster("Reçete açılmadı. MEDULA dönünce numarayı yeniden okutabilirsiniz.", DurumRengi.Bilgi);
             return;
@@ -467,8 +467,7 @@ public sealed class ReceteKarsilamaSunucusu
         _gorunum.BekleniyorGoster(true, "Reçete MEDULA'ya gönderiliyor. MEDULA yanıt vermezse en fazla 20 saniye beklenir, sonra reçete giden kutusuna alınır.", false);
         var sonuc = await servis.KarsilaAsync(id, iptal);
         var renk = sonuc.ProvizyonAlindiMi ? DurumRengi.Uygun : sonuc.GidenKutusundaMi ? DurumRengi.Uyari : DurumRengi.Risk;
-        var ek = sonuc.ReddedildiMi ? string.Empty : $" Hastanın ödeyeceği: {Para.Metin(sonuc.Recete.ToplamKatilimPayi)}. Ödemeyi nakit ya da kartla alın.";
-        _gorunum.MesajGoster(sonuc.Mesaj + ek, renk);
+        _gorunum.MesajGoster(sonuc.Mesaj, renk);
     }
 
     private async Task OdemeAlAsync(IServiceProvider sp, OdemeTipi tip, CancellationToken iptal)
