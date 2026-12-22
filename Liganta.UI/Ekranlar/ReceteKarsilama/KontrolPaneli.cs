@@ -32,6 +32,8 @@ public sealed class KontrolPaneli : Control
     private string? _hata;
     private KontrolPaneliBoyutu _boyut = KontrolPaneliBoyutu.Tam;
     private int _ustundeki = -1;
+    private bool _darAlanda;
+    private bool _dardaTamIstendi;
     private Font? _baslikYazisi;
     private Font? _kalinYazi;
     private Font? _kucukYazi;
@@ -68,6 +70,27 @@ public sealed class KontrolPaneli : Control
     }
 
     public int SimgeGenisligi => Ol(64);
+
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool DarAlanda
+    {
+        get => _darAlanda;
+        set
+        {
+            if (_darAlanda == value)
+            {
+                return;
+            }
+            _darAlanda = value;
+            _dardaTamIstendi = false;
+            _ustundeki = -1;
+            IpucunuGuncelle();
+            Invalidate();
+        }
+    }
+
+    public KontrolPaneliBoyutu GorunenBoyut =>
+        _darAlanda && !(_dardaTamIstendi && _boyut == KontrolPaneliBoyutu.Tam) ? KontrolPaneliBoyutu.Kisa : _boyut;
 
     public void Goster(KontrolPaneliIcerigi? icerik, bool kontrolEdiliyor, string? hata)
     {
@@ -131,7 +154,7 @@ public sealed class KontrolPaneli : Control
 
     private int Ciz(Graphics? g, int genislik)
     {
-        if (_boyut == KontrolPaneliBoyutu.Simge)
+        if (GorunenBoyut == KontrolPaneliBoyutu.Simge)
         {
             return SimgeCiz(g, genislik);
         }
@@ -164,9 +187,9 @@ public sealed class KontrolPaneli : Control
             return y + ic - Ol(6);
         }
 
-        y = _boyut == KontrolPaneliBoyutu.Kisa ? KisaCiz(g, genislik, ic, y) : TamCiz(g, genislik, ic, y);
+        y = GorunenBoyut == KontrolPaneliBoyutu.Kisa ? KisaCiz(g, genislik, ic, y) : TamCiz(g, genislik, ic, y);
 
-        var not = _boyut == KontrolPaneliBoyutu.Kisa ? "Örnek kurallarla kontrol edildi. Ayrıntı için Tam." : KontrolPaneliIcerigi.OrnekKuralNotu;
+        var not = GorunenBoyut == KontrolPaneliBoyutu.Kisa ? "Örnek kurallarla kontrol edildi. Ayrıntı için Tam." : KontrolPaneliIcerigi.OrnekKuralNotu;
         var notYuk = Yukseklik(not, KucukYazi, icGen);
         if (g is not null)
         {
@@ -215,7 +238,7 @@ public sealed class KontrolPaneli : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         for (var i = 0; i < 3; i++)
         {
-            var secili = i == (int)_boyut;
+            var secili = i == (int)GorunenBoyut;
             var alan = _segmentler[i];
             if (secili)
             {
@@ -361,7 +384,7 @@ public sealed class KontrolPaneli : Control
 
     private int SegmentBul(Point nokta)
     {
-        if (_boyut == KontrolPaneliBoyutu.Simge)
+        if (GorunenBoyut == KontrolPaneliBoyutu.Simge)
         {
             return -1;
         }
@@ -369,14 +392,14 @@ public sealed class KontrolPaneli : Control
     }
 
     private int AciklaBul(Point nokta) =>
-        _boyut == KontrolPaneliBoyutu.Tam ? _aciklaAlanlari.FindIndex(a => a.Alan.Contains(nokta)) : -1;
+        GorunenBoyut == KontrolPaneliBoyutu.Tam ? _aciklaAlanlari.FindIndex(a => a.Alan.Contains(nokta)) : -1;
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
         var bulunan = SegmentBul(e.Location);
         var acikla = AciklaBul(e.Location);
-        Cursor = _boyut == KontrolPaneliBoyutu.Simge || bulunan >= 0 || acikla >= 0 ? Cursors.Hand : Cursors.Default;
+        Cursor = GorunenBoyut == KontrolPaneliBoyutu.Simge || bulunan >= 0 || acikla >= 0 ? Cursors.Hand : Cursors.Default;
         if (bulunan != _ustundeki || acikla != _ustundekiAcikla)
         {
             _ustundeki = bulunan;
@@ -403,7 +426,7 @@ public sealed class KontrolPaneli : Control
         {
             return;
         }
-        if (_boyut == KontrolPaneliBoyutu.Simge)
+        if (GorunenBoyut == KontrolPaneliBoyutu.Simge)
         {
             Boyut = KontrolPaneliBoyutu.Kisa;
             return;
@@ -411,7 +434,28 @@ public sealed class KontrolPaneli : Control
         var bulunan = SegmentBul(e.Location);
         if (bulunan >= 0)
         {
-            Boyut = (KontrolPaneliBoyutu)bulunan;
+            var istenen = (KontrolPaneliBoyutu)bulunan;
+            if (_darAlanda && istenen == KontrolPaneliBoyutu.Tam && !_dardaTamIstendi)
+            {
+                _dardaTamIstendi = true;
+                if (_boyut == istenen)
+                {
+                    BoyutDegisti?.Invoke(this, EventArgs.Empty);
+                    Invalidate();
+                    return;
+                }
+            }
+            else if (_darAlanda && istenen != KontrolPaneliBoyutu.Tam)
+            {
+                _dardaTamIstendi = false;
+                if (_boyut == istenen)
+                {
+                    BoyutDegisti?.Invoke(this, EventArgs.Empty);
+                    Invalidate();
+                    return;
+                }
+            }
+            Boyut = istenen;
             return;
         }
         if (AciklaBul(e.Location) is var acikla && acikla >= 0)
@@ -423,7 +467,7 @@ public sealed class KontrolPaneli : Control
 
     private void IpucunuGuncelle()
     {
-        var metin = _boyut != KontrolPaneliBoyutu.Simge
+        var metin = GorunenBoyut != KontrolPaneliBoyutu.Simge
             ? string.Empty
             : _hata ?? (_icerik is null ? "Kontrol sonuçları hazırlanıyor." : $"Kontrol sonuçları: {_icerik.OzetMetni}. Büyütmek için tıklayın.");
         _ipucu.SetToolTip(this, metin);

@@ -451,6 +451,13 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             var sagSutun = sagVar ? SagSutunGenisligi(genislik) : 0;
             var yanYana = sagVar && genislik - sagSutun - Ol(16) >= Ol(560);
             var solAlan = yanYana ? genislik - sagSutun - Ol(16) : genislik;
+            _kontrolPaneli.DarAlanda = sagVar && !yanYana;
+            if (!yanYana && Gorunur(_kontrolPaneli))
+            {
+                var ustPanelYuk = _kontrolPaneli.IstenenYukseklik(genislik);
+                Yerlestir(_kontrolPaneli, x0, y, genislik, ustPanelYuk);
+                y += ustPanelYuk + bosluk;
+            }
             var toplamYuk = Gorunur(_toplamMetni) ? Olcu.Yukseklik(_toplamMetni, solAlan) : 0;
             var altDugmeler = new List<(Control, int, int)>
             {
@@ -534,7 +541,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
                 Yerlestir(_odemeKarti, sagX, sy, sagSutun, kartYuk);
                 sy += kartYuk + Ol(12);
             }
-            if (Gorunur(_kontrolPaneli))
+            if (yanYana && Gorunur(_kontrolPaneli))
             {
                 var simge = _kontrolPaneli.Boyut == KontrolPaneliBoyutu.Simge;
                 var panelGen = simge ? _kontrolPaneli.SimgeGenisligi : sagSutun;
