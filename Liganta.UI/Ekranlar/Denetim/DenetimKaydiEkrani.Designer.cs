@@ -210,11 +210,12 @@ partial class DenetimKaydiEkrani
         sutunKullanici.VisibleIndex = 1;
         sutunKullanici.Width = 140;
         sutunIslem.Caption = "İşlem";
+        sutunIslem.ColumnEdit = aciklamaDuzenleyici;
         sutunIslem.FieldName = "IslemAdi";
         sutunIslem.Name = "sutunIslem";
         sutunIslem.Visible = true;
         sutunIslem.VisibleIndex = 2;
-        sutunIslem.Width = 200;
+        sutunIslem.Width = 230;
         sutunAciklama.Caption = "Açıklama";
         sutunAciklama.ColumnEdit = aciklamaDuzenleyici;
         sutunAciklama.FieldName = "Aciklama";

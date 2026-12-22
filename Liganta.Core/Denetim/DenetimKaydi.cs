@@ -94,6 +94,19 @@ public class DenetimKaydi
         DenetimIslemi.CariHesapPasiflestirildi => "Cari hesap pasifleştirildi",
         DenetimIslemi.CariHesapAktiflestirildi => "Cari hesap aktifleştirildi",
         DenetimIslemi.VeresiyeYazildi => "Veresiye yazıldı",
+        DenetimIslemi.HastaEklendi => "Hasta eklendi",
+        DenetimIslemi.HastaGuncellendi => "Hasta bilgisi güncellendi",
+        DenetimIslemi.HastaPasiflestirildi => "Hasta pasifleştirildi",
+        DenetimIslemi.HastaAktiflestirildi => "Hasta aktifleştirildi",
+        DenetimIslemi.SmsIzniDegistirildi => "SMS izni değiştirildi",
+        DenetimIslemi.KronikIlacEklendi => "Kronik ilaç eklendi",
+        DenetimIslemi.KronikIlacGuncellendi => "Kronik ilaç güncellendi",
+        DenetimIslemi.KronikEsikDegistirildi => "Kronik ilaç bitiş eşiği değiştirildi",
+        DenetimIslemi.SmsGonderildi => "SMS gönderildi",
+        DenetimIslemi.TumVeriDisaAktarildi => "Bütün veri dışa aktarıldı",
+        DenetimIslemi.SutDegisikligiOnaylandi => "SUT kuralı onaylandı",
+        DenetimIslemi.SutDegisikligiReddedildi => "SUT kuralı reddedildi",
+        DenetimIslemi.KesintiKaydedildi => "SGK kesintisi kaydedildi",
         _ => islem.ToString()
     };
 
