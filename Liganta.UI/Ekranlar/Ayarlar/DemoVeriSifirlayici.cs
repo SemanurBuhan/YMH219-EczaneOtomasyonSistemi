@@ -15,10 +15,10 @@ public sealed class DemoVeriSifirlayici : IDemoVeriSifirlayici
         _hizmetler = hizmetler ?? throw new ArgumentNullException(nameof(hizmetler));
     }
 
-    public async Task SifirlaAsync(string? sifirlayanKullaniciAdi, CancellationToken iptal)
+    public async Task SifirlaAsync(string? sifirlayanKullaniciAdi, CancellationToken iptal, IProgress<string>? ilerleme = null)
     {
         await using var baglam = await _hizmetler.GetRequiredService<IDbContextFactory<LigantaDbContext>>().CreateDbContextAsync(iptal);
         var saat = _hizmetler.GetRequiredService<TimeProvider>();
-        await new DemoVeriYukleyici().SifirlaAsync(baglam, TurkiyeSaati.SimdiUtc(saat), sifirlayanKullaniciAdi, iptal);
+        await new DemoVeriYukleyici().SifirlaAsync(baglam, TurkiyeSaati.SimdiUtc(saat), sifirlayanKullaniciAdi, iptal, ilerleme);
     }
 }

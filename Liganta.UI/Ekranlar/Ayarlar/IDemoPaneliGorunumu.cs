@@ -19,5 +19,5 @@ public interface IDemoPaneliGorunumu
 
 public interface IDemoVeriSifirlayici
 {
-    Task SifirlaAsync(string? sifirlayanKullaniciAdi, CancellationToken iptal);
+    Task SifirlaAsync(string? sifirlayanKullaniciAdi, CancellationToken iptal, IProgress<string>? ilerleme = null);
 }

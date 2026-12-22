@@ -63,6 +63,8 @@ public sealed class DemoPaneliSunucusu
         _gorunum.BildirimGoster("Tüm dış sistemler varsayılan durumuna döndü; sıradaki reçete rastgele.", false);
     }
 
+    public const int SifirlamaAdimSayisi = 4;
+
     public async Task VeriyiSifirlaAsync(CancellationToken iptal)
     {
         if (!_gorunum.OnayIste(SifirlamaSorusu, "Sıfırla"))
@@ -70,12 +72,15 @@ public sealed class DemoPaneliSunucusu
             return;
         }
         _gorunum.MesgulGoster(true);
+        var adim = 0;
+        var ilerleme = new Progress<string>(metin => _gorunum.BildirimGoster($"Demo verisi sıfırlanıyor ({++adim}/{SifirlamaAdimSayisi}): {metin}…", false));
+        _gorunum.BildirimGoster("Demo verisi sıfırlanıyor; yaklaşık yarım dakika sürer, programı kapatmayın.", false);
         try
         {
             await _kilit.WaitAsync(iptal);
             try
             {
-                await _sifirlayici.SifirlaAsync(_oturum.KullaniciAdi, iptal);
+                await _sifirlayici.SifirlaAsync(_oturum.KullaniciAdi, iptal, ilerleme);
             }
             finally
             {
