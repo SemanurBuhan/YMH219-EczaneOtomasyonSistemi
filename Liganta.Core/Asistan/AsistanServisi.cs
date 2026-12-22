@@ -48,6 +48,11 @@ public sealed class AsistanServisi : IAsistanServisi
 
         var adlar = await _sorgular.HastaAdlariAsync(iptal);
         var maskeli = KisiselVeriMaskeleyici.Maskele(temiz, adlar);
+        var sozluk = EczaneSozlugu.Eslestir(temiz);
+        if (sozluk.Count > 0)
+        {
+            return await KaydetAsync(sohbet, adlar, maskeli, EczaneSozlugu.Yanit(sozluk), iptal);
+        }
         var rehber = NasilYaparimRehberi.Eslestir(temiz);
         var yerel = YerelSorguEslestirici.Eslestir(temiz);
         if (rehber is { Kesin: true })

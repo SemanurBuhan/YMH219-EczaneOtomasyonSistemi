@@ -52,6 +52,12 @@ public static class AsistanIstemi
         metin.AppendLine("- HastaSayisi: kayıtlı hasta sayısı.");
         metin.AppendLine("- VeresiyeToplami: veresiye borcu olan hasta sayısı ve toplam borç.");
         metin.AppendLine();
+        metin.AppendLine("Eczane terimleri (bu terimler sorulursa ya da cevapta geçerse bu anlamları kullan; SUT süt ya da stok sistemi değildir):");
+        foreach (var madde in EczaneSozlugu.Maddeler)
+        {
+            metin.AppendLine($"- {madde.Terim}: {madde.KisaTanim}");
+        }
+        metin.AppendLine();
         metin.AppendLine("Rehber kimlikleri:");
         foreach (var konu in NasilYaparimRehberi.Konular)
         {

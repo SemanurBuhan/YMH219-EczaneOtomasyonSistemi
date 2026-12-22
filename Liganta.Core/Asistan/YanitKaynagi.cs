@@ -6,5 +6,6 @@ public enum YanitKaynagi
     ProgramKayitlari,
     AnaModel,
     YedekModel,
-    Cevrimdisi
+    Cevrimdisi,
+    Sozluk
 }

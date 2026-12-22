@@ -28,6 +28,7 @@ public sealed record AsistanYaniti
     public string KaynakMetni => Kaynak switch
     {
         YanitKaynagi.HazirRehber => "Kaynak: programın hazır rehberi",
+        YanitKaynagi.Sozluk => "Kaynak: programın sözlüğü",
         YanitKaynagi.ProgramKayitlari => "Kaynak: programın kayıtları (hazır sorgu)",
         YanitKaynagi.AnaModel => "Yanıtı yapay zekâ üretti",
         YanitKaynagi.YedekModel => "Yanıtı yedek yapay zekâ üretti",
