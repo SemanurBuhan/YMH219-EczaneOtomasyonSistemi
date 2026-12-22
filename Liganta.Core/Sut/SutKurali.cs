@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Liganta.Core.Metin;
+using Liganta.Core.Urunler;
 
 namespace Liganta.Core.Sut;
 
@@ -8,6 +10,7 @@ public class SutKurali
     public const int AciklamaEnFazlaUzunluk = 400;
     public const int KapsamDegeriEnFazlaUzunluk = 80;
     public const int KaynakEnFazlaUzunluk = 300;
+    public const string OrnekKaynakOneki = "Örnek kural";
 
     private string _kod = string.Empty;
     private string _aciklama = string.Empty;
@@ -97,6 +100,17 @@ public class SutKurali
         GecerlilikBaslangic = gecerlilikBaslangic;
         Kaynak = kaynak;
     }
+
+    public bool OrnekMi => Kaynak.StartsWith(OrnekKaynakOneki, StringComparison.OrdinalIgnoreCase);
+
+    public bool KapsamaGirerMi(string ilacAdi, string etkenMadde, string? atcKodu, ReceteTuru receteTuru) => KapsamTipi switch
+    {
+        SutKapsamTipi.Atc => atcKodu is not null && atcKodu.Trim().StartsWith(KapsamDegeri, StringComparison.OrdinalIgnoreCase),
+        SutKapsamTipi.EtkenMadde => TurkceArama.Iceriyor(etkenMadde, KapsamDegeri),
+        SutKapsamTipi.UrunGrubu => TurkceArama.Iceriyor(ilacAdi, KapsamDegeri.Replace('-', ' ')),
+        SutKapsamTipi.ReceteTuru => string.Equals(receteTuru.ToString(), KapsamDegeri, StringComparison.OrdinalIgnoreCase),
+        _ => false
+    };
 
     public bool TarihteGecerliMi(DateOnly tarih) =>
         OnayliMi && tarih >= GecerlilikBaslangic && (GecerlilikBitis is not { } bitis || tarih <= bitis);
