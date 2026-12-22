@@ -177,6 +177,7 @@ public class AsistanServisiTestleri
         Assert.Contains("Örnek kural · SUT-4.2", yanit.Maddeler);
         Assert.Null(yanit.Hedef);
         Assert.DoesNotContain("Ayşe", _istemci.TumMetin, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("eczacının karar vereceğini", _istemci.TumMetin, StringComparison.Ordinal);
     }
 
     [Fact]
