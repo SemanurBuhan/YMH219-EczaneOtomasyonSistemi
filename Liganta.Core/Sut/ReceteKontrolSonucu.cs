@@ -25,7 +25,7 @@ public sealed class ReceteKontrolSonucu
 
     public KontrolDurumu Durum => Kalemler.Select(k => k.Durum).EnAgiri();
 
-    public int SorunSayisi => Kalemler.Sum(k => k.Sorunlar.Count());
+    public int SorunSayisi => Kalemler.Sum(k => k.Sorunlar.Count() + k.Etkilesimler.Count);
 
     public KalemKontrolSonucu? KalemSonucu(Guid kalemId) => Kalemler.FirstOrDefault(k => k.KalemId == kalemId);
 }

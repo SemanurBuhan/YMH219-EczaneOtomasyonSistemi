@@ -1,19 +1,21 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Receteler;
 using Liganta.Core.Sut.Degerlendiriciler;
+using Liganta.Core.Sut.Etkilesimler;
 
 namespace Liganta.Core.Sut;
 
 public sealed class SutKuralMotoru : ISutKuralMotoru
 {
     private readonly IReadOnlyDictionary<SutKuralTipi, ISutKuralDegerlendirici> _degerlendiriciler;
+    private readonly IEtkilesimDenetleyici _etkilesimler;
 
     public SutKuralMotoru()
         : this(VarsayilanDegerlendiriciler())
     {
     }
 
-    public SutKuralMotoru(IEnumerable<ISutKuralDegerlendirici> degerlendiriciler)
+    public SutKuralMotoru(IEnumerable<ISutKuralDegerlendirici> degerlendiriciler, IEtkilesimDenetleyici? etkilesimler = null)
     {
         ArgumentNullException.ThrowIfNull(degerlendiriciler);
         var sozluk = new Dictionary<SutKuralTipi, ISutKuralDegerlendirici>();
@@ -25,6 +27,7 @@ public sealed class SutKuralMotoru : ISutKuralMotoru
             }
         }
         _degerlendiriciler = sozluk;
+        _etkilesimler = etkilesimler ?? new EtkilesimDenetleyici();
     }
 
     public static IReadOnlyList<ISutKuralDegerlendirici> VarsayilanDegerlendiriciler() =>
@@ -58,8 +61,9 @@ public sealed class SutKuralMotoru : ISutKuralMotoru
         ArgumentNullException.ThrowIfNull(baglam);
         var gecerli = GecerliKurallariSec(kurallar, baglam.Tarih);
         var recete = baglam.Recete;
+        var etkilesimler = _etkilesimler.Denetle(baglam);
         var kalemler = recete.Kalemler
-            .Select(kalem => new KalemKontrolSonucu(kalem.Id, kalem.IlacAdi, KalemiDegerlendir(kalem, baglam, gecerli)))
+            .Select(kalem => new KalemKontrolSonucu(kalem.Id, kalem.IlacAdi, KalemiDegerlendir(kalem, baglam, gecerli), etkilesimler))
             .ToList()
             .AsReadOnly();
         return new ReceteKontrolSonucu(recete.Id, recete.Tarih, kalemler, gecerli.Count);
