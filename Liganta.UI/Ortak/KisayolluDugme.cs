@@ -39,11 +39,9 @@ public class KisayolluDugme : SimpleButton
         {
             return;
         }
-        var renk = Appearance.GetForeColor();
-        if (!Enabled)
-        {
-            renk = Color.FromArgb(120, renk);
-        }
+        var renk = Enabled
+            ? Appearance.GetForeColor()
+            : DevExpress.Skins.CommonSkins.GetSkin(LookAndFeel).Colors.GetColor(DevExpress.Skins.CommonColors.DisabledText);
         using var yazi = new Font(Font.FontFamily, Font.Size * 0.8f);
         var olcu = TextRenderer.MeasureText(e.Graphics, _kisayol, yazi, Size.Empty, TextFormatFlags.NoPadding);
         var genislik = olcu.Width + 12;
@@ -57,7 +55,7 @@ public class KisayolluDugme : SimpleButton
         yol.AddArc(kutu.Right - yaricap * 2, kutu.Bottom - yaricap * 2, yaricap * 2, yaricap * 2, 0, 90);
         yol.AddArc(kutu.Left, kutu.Bottom - yaricap * 2, yaricap * 2, yaricap * 2, 90, 90);
         yol.CloseFigure();
-        using var kalem = new Pen(Color.FromArgb(150, renk));
+        using var kalem = new Pen(renk);
         e.Graphics.DrawPath(kalem, yol);
         TextRenderer.DrawText(e.Graphics, _kisayol, yazi, kutu, renk, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
     }

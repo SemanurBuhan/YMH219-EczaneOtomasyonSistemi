@@ -38,7 +38,7 @@ public static class SvgPaletiUretici
 
         Ekle("Line 100", Karistir(tema.Cizgi, tema.IkincilMetin, 0.5));
         Ekle("Line 50", tema.Cizgi);
-        Ekle("Line 25", Karistir(tema.Cizgi, tema.Yuzey, 0.5));
+        Ekle("Line 25", karanlik ? Karistir(tema.Cizgi, tema.Yuzey, 0.5) : Karistir(tema.Cizgi, tema.IkincilMetin, 0.3));
 
         Ekle("Primary Background 100", anaAcik);
         Ekle("Primary Background 0", tema.AnaDugme);
