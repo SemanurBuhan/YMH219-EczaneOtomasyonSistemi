@@ -81,7 +81,7 @@ public static class EReceteBolumleri
         ]),
         new("Nöroloji", ["Dr. Hakan Uçar", "Dr. Ebru Polat"],
         [
-            G("N03AX", "G62.9", "Polinöropati", true, Gabapentin),
+            G("N02BF", "G62.9", "Polinöropati", true, Gabapentin),
             G("N03AE", "G40.9", "Epilepsi", true, GundeBirIki),
             G("N02BE", "G43.9", "Migren", false, Agri),
             G("M01AE", "G43.9", "Migren", false, GundeIki)
@@ -110,7 +110,7 @@ public static class EReceteBolumleri
         [
             G("N02AA", "G89.3", "Kanserle ilişkili ağrı", true, GundeIki),
             G("N02AB", "G89.3", "Kanserle ilişkili ağrı", true, GundeBir),
-            G("N03AX", "G89.2", "Kronik ağrı", true, Gabapentin),
+            G("N02BF", "G89.2", "Kronik ağrı", true, Gabapentin),
             G("N02BE", "G89.2", "Kronik ağrı", false, Agri)
         ]),
         new("Enfeksiyon hastalıkları", ["Dr. Zafer Kılıç", "Dr. Aslı Toprak"],

@@ -291,7 +291,7 @@ public sealed partial class EReceteUretici
         var (kod, ad) = GabapentinYeniTanilari[zar.Next(GabapentinYeniTanilari.Count)];
         var baslangic = bugun.AddDays(-zar.Next(1, 10));
         var rapor = new EReceteRaporBilgisi($"RP{bugun.Year}-{zar.Next(1000, 10000)}", kod, ad, baslangic, baslangic.AddYears(1));
-        var bolum = EReceteBolumleri.Tumu.First(b => b.Gruplar.Any(g => g.AtcOneki == "N03AX" && g.TaniKodu == "G62.9"));
+        var bolum = EReceteBolumleri.Tumu.First(b => b.Gruplar.Any(g => g.AtcOneki == "N02BF" && g.TaniKodu == "G62.9"));
         const string doz = "3x1";
         var kalem = new EReceteIlacBilgisi(ilac.Ad, ilac.EtkenMadde, ilac.AtcKodu, doz, 1, KullanimSuresi(ilac.Ad, doz, 1) ?? 30, rapor);
         var hekim = bolum.Hekimler[zar.Next(bolum.Hekimler.Count)];

@@ -2,6 +2,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.DisSistemler.EReceteUretimi;
 using Liganta.Core.Sut;
 using Liganta.Core.Urunler;
+using Liganta.Data.Demo;
 
 namespace Liganta.Tests.Sahteler;
 
@@ -38,7 +39,7 @@ public sealed class SahteEReceteUretimKaynagi : IEReceteUretimKaynagi
         ("Desloratadin 5 mg 20 film tablet", "Desloratadin", "R06AX27", ReceteTuru.Normal),
         ("Salbutamol 100 mcg inhaler 200 doz", "Salbutamol", "R03AC02", ReceteTuru.Normal),
         ("Flutikazon propiyonat 50 mcg nazal sprey 120 doz", "Flutikazon propiyonat", "R01AD08", ReceteTuru.Normal),
-        ("Gabapentin 300 mg 50 kapsül", "Gabapentin", "N03AX12", ReceteTuru.Normal),
+        ("Gabapentin 300 mg 50 kapsül", "Gabapentin", "N02BF01", ReceteTuru.Normal),
         ("Sertralin 50 mg 28 film tablet", "Sertralin", "N06AB06", ReceteTuru.Normal),
         ("Essitalopram 10 mg 28 film tablet", "Essitalopram", "N06AB10", ReceteTuru.Normal),
         ("Finasterid 5 mg 28 film tablet", "Finasterid", "G04CB01", ReceteTuru.Normal),
@@ -53,9 +54,14 @@ public sealed class SahteEReceteUretimKaynagi : IEReceteUretimKaynagi
         ("Klonazepam 2 mg 30 tablet", "Klonazepam", "N03AE01", ReceteTuru.Yesil)
     ];
 
-    public List<UretimIlaci> Ilaclar { get; } = DemoIlaclari
-        .Select((i, sira) => new UretimIlaci(new Guid(sira + 1, 0, 0, new byte[8]), i.Ad, i.EtkenMadde, i.Atc, i.Renk))
-        .ToList();
+    public SahteEReceteUretimKaynagi(bool titckStogu = false)
+    {
+        Ilaclar = titckStogu
+            ? DemoUrunKatalogu.Ilaclar.Select((i, sira) => new UretimIlaci(new Guid(sira + 1, 0, 0, new byte[8]), i.Ad, i.EtkenMadde, i.AtcKodu, i.ReceteTuru)).ToList()
+            : DemoIlaclari.Select((i, sira) => new UretimIlaci(new Guid(sira + 1, 0, 0, new byte[8]), i.Ad, i.EtkenMadde, i.Atc, i.Renk)).ToList();
+    }
+
+    public List<UretimIlaci> Ilaclar { get; }
 
     public List<UretimHastasi> Hastalar { get; } =
     [

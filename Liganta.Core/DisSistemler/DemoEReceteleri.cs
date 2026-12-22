@@ -9,39 +9,39 @@ public static class DemoEReceteleri
     [
         new("1MK2601", "Mehmet Kaya", "Dr. Selim Ateş", "İç hastalıkları", ReceteTuru.Normal, KatilimStatusu.Emekli,
         [
-            new("Atorvastatin 20 mg 30 film tablet", "Atorvastatin", "C10AA05", "1x1", 1, 30, new("RP2026-1041", "E78.0", "Saf hiperkolesterolemi", -200, 165)),
-            new("Metformin 1000 mg 100 film tablet", "Metformin hidroklorür", "A10BA02", "2x1", 1, 50, new("RP2026-1042", "E11", "Tip 2 diyabet", -200, 165))
+            new("Ator 20 mg 30 film tablet", "Atorvastatin", "C10AA05", "1x1", 1, 30, new("RP2026-1041", "E78.0", "Saf hiperkolesterolemi", -200, 165)),
+            new("Glifor 1000 mg 100 film tablet", "Metformin", "A10BA02", "2x1", 1, 50, new("RP2026-1042", "E11", "Tip 2 diyabet", -200, 165))
         ]),
         new("1MK2602", "Mehmet Kaya", "Dr. Selim Ateş", "İç hastalıkları", ReceteTuru.Normal, KatilimStatusu.Emekli,
         [
-            new("Pantoprazol 40 mg 28 enterik tablet", "Pantoprazol", "A02BC02", "1x1", 1, 28)
+            new("Ulsepan 40 mg enterik kaplı tablet (28 tablet)", "Pantoprazol", "A02BC02", "1x1", 1, 28)
         ]),
         new("1MK2603", "Mehmet Kaya", "Dr. Nur Güler", "Kulak burun boğaz", ReceteTuru.Normal, KatilimStatusu.Emekli,
         [
-            new("Amoksisilin ve klavulanik asit 1000 mg 14 film tablet", "Amoksisilin, klavulanik asit", "J01CR02", "2x1", 1, 7)
+            new("Croxilex-bid 875 mg / 125 mg film kaplı tablet (10 adet)", "Amoksisilin ve enzim inhibitor", "J01CR02", "2x1", 1, 5)
         ]),
         new("2FS2601", "Fatma Şahin", "Dr. Kemal Aydın", "Kardiyoloji", ReceteTuru.Normal, KatilimStatusu.Emekli,
         [
-            new("Ramipril 5 mg 28 tablet", "Ramipril", "C09AA05", "1x1", 1, 28),
-            new("Amlodipin 10 mg 30 tablet", "Amlodipin besilat", "C08CA01", "1x1", 1, 30)
+            new("Delix 5 mg 28 tablet", "Ramipril", "C09AA05", "1x1", 1, 28),
+            new("Nipidol 5 mg 30 tablet", "Amlodipin", "C08CA01", "1x1", 1, 30)
         ]),
         new("3AD2601", "Ali Demir", "Dr. Derya Koç", "Endokrinoloji", ReceteTuru.Normal, KatilimStatusu.Calisan,
         [
-            new("Levotiroksin sodyum 100 mcg 50 tablet", "Levotiroksin sodyum", "H03AA01", "1x1", 1, 50, new("RP2026-2210", "E03.9", "Hipotiroidi", -90, 275))
+            new("Euthyrox 100 mcg 50 tablet", "Levotiroksin sodyum", "H03AA01", "1x1", 1, 50, new("RP2026-2210", "E03.9", "Hipotiroidi", -90, 275))
         ]),
         new("4ZA2601", "Zeynep Arslan", "Dr. Burak Şen", "Aile hekimliği", ReceteTuru.Normal, KatilimStatusu.Calisan,
         [
-            new("Azitromisin 500 mg 3 film tablet", "Azitromisin", "J01FA10", "1x1", 1, 3),
-            new("Desloratadin 5 mg 20 film tablet", "Desloratadin", "R06AX27", "1x1", 1, 20)
+            new("Azitro 250 mg 6 film tablet", "Azitromisin", "J01FA10", "1x2", 1, 3),
+            new("Aria-des 5 mg film kaplı tablet (20 film kaplı tablet)", "Desloratadin", "R06AX27", "1x1", 1, 20)
         ]),
         new("5HC2601", "Hasan Çelik", "Dr. Kemal Aydın", "Kardiyoloji", ReceteTuru.Normal, KatilimStatusu.Muaf,
         [
-            new("Klopidogrel 75 mg 28 film tablet", "Klopidogrel", "B01AC04", "1x1", 1, 28, new("RP2026-3307", "I25.1", "Koroner arter hastalığı", -30, 335)),
-            new("Rosuvastatin 10 mg 28 film tablet", "Rosuvastatin", "C10AA07", "1x1", 1, 28, new("RP2026-3307", "I25.1", "Koroner arter hastalığı", -30, 335))
+            new("Pingel 75 mg 28 film tablet", "Klopidogrel", "B01AC04", "1x1", 1, 28, new("RP2026-3307", "I25.1", "Koroner arter hastalığı", -30, 335)),
+            new("Ultrox 10 mg 28 film tablet", "Rosuvastatin", "C10AA07", "1x1", 1, 28, new("RP2026-3307", "I25.1", "Koroner arter hastalığı", -30, 335))
         ]),
         new("6EY2601", "Elif Yıldırım", "Dr. Can Yalın", "Psikiyatri", ReceteTuru.Yesil, KatilimStatusu.Calisan,
         [
-            new("Alprazolam 0,5 mg 30 tablet", "Alprazolam", "N05BA12", "1x1", 1, 30)
+            new("Xanax 0,5 mg 30 tablet", "Alprazolam", "N05BA12", "1x1", 1, 30)
         ])
     ];
 

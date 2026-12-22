@@ -109,9 +109,18 @@ public class EReceteUreticiTestleri
         Assert.Equal("ZXZC5KTS", uzun.EReceteBilgisi!.EReceteNo);
     }
 
-    [Fact]
-    public async Task Bes_Yuz_Numarada_Hata_Yok_Bos_Alan_Yok_Renk_Karismaz_Her_Ilac_Stokta()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Bes_Yuz_Numarada_Hata_Yok_Bos_Alan_Yok_Renk_Karismaz_Her_Ilac_Stokta(bool titckStogu)
     {
+        var _kaynak = titckStogu ? new SahteEReceteUretimKaynagi(true) : this._kaynak;
+        if (titckStogu)
+        {
+            _kaynak.Gecmisler[_kaynak.Hastalar[0].Id] = this._kaynak.Gecmisler[this._kaynak.Hastalar[0].Id];
+        }
+        var _uretici = new EReceteUretici(_kaynak);
+        ReceteSenaryosu Sinif(EReceteBilgisi bilgi) => _uretici.Siniflandir(bilgi, _kaynak.Kurallar, _kaynak.HastaninGecmisi(bilgi.HastaAdSoyad));
         var stok = _kaynak.Ilaclar.ToDictionary(i => i.Ad);
         var kayitliAdlar = _kaynak.Hastalar.Select(h => h.AdSoyad).ToHashSet();
         var siniflar = new List<ReceteSenaryosu>();
@@ -282,20 +291,48 @@ public class EReceteUreticiTestleri
     }
 
     [Theory]
-    [InlineData(ReceteSenaryosu.Uygun)]
-    [InlineData(ReceteSenaryosu.SutUyarili)]
-    [InlineData(ReceteSenaryosu.Etkilesimli)]
-    public async Task Her_Senaryo_Istenen_Sonucu_Kural_Motorunda_Gercekten_Uretir(ReceteSenaryosu senaryo)
+    [InlineData(ReceteSenaryosu.Uygun, false)]
+    [InlineData(ReceteSenaryosu.SutUyarili, false)]
+    [InlineData(ReceteSenaryosu.Etkilesimli, false)]
+    [InlineData(ReceteSenaryosu.Uygun, true)]
+    [InlineData(ReceteSenaryosu.SutUyarili, true)]
+    [InlineData(ReceteSenaryosu.Etkilesimli, true)]
+    [InlineData(ReceteSenaryosu.SutDegisikligiGabapentin, true)]
+    public async Task Her_Senaryo_Istenen_Sonucu_Kural_Motorunda_Gercekten_Uretir(ReceteSenaryosu senaryo, bool titckStogu)
     {
+        var kaynak = titckStogu ? new SahteEReceteUretimKaynagi(true) : _kaynak;
+        var uretici = new EReceteUretici(kaynak);
+        var beklenen = senaryo == ReceteSenaryosu.SutDegisikligiGabapentin ? ReceteSenaryosu.SutUyarili : senaryo;
         foreach (var no in Numaralar(40))
         {
-            var uretilen = await _uretici.UretAsync(no, Bugun, senaryo);
+            var uretilen = await uretici.UretAsync(no, Bugun, senaryo);
 
             Assert.NotNull(uretilen);
             Assert.Empty(uretilen.Kardesler);
-            var sonuc = _uretici.KontrolEt(uretilen.Ana, _kaynak.Kurallar, _kaynak.HastaninGecmisi(uretilen.Ana.HastaAdSoyad));
-            Assert.True(EReceteUretici.SenaryoyaUyarMi(sonuc, senaryo), $"{no}: {Sinif(uretilen.Ana)}");
+            var sonuc = uretici.KontrolEt(uretilen.Ana, kaynak.Kurallar, kaynak.HastaninGecmisi(uretilen.Ana.HastaAdSoyad));
+            Assert.True(EReceteUretici.SenaryoyaUyarMi(sonuc, beklenen), $"{no}: {uretici.Siniflandir(uretilen.Ana, kaynak.Kurallar, kaynak.HastaninGecmisi(uretilen.Ana.HastaAdSoyad))}");
         }
+    }
+
+    [Fact]
+    public async Task Titck_Stogunda_Kullanim_Suresi_Kutudaki_Adetten_Hesaplanir()
+    {
+        var kaynak = new SahteEReceteUretimKaynagi(true);
+        var uretici = new EReceteUretici(kaynak);
+        var hesaplanan = 0;
+        var toplam = 0;
+        foreach (var no in Numaralar(200))
+        {
+            foreach (var ilac in (await uretici.UretAsync(no, Bugun))!.Ana.Ilaclar)
+            {
+                toplam++;
+                var kutudanHesaplanan = EReceteUretici.KullanimSuresi(ilac.IlacAdi, ilac.Doz, ilac.KutuAdedi);
+                Assert.InRange(ilac.KullanimSuresiGun, 1, 90);
+                Assert.True(kutudanHesaplanan is not null || ilac.KullanimSuresiGun >= 3, $"{ilac.IlacAdi}, {ilac.Doz}: adet bulunamadı ama {ilac.KullanimSuresiGun} gün yazıldı");
+                hesaplanan += kutudanHesaplanan is not null ? 1 : 0;
+            }
+        }
+        Assert.True(hesaplanan * 10 >= toplam * 6, $"{hesaplanan}/{toplam} ilacın kutudaki adedi okunabildi");
     }
 
     [Fact]
