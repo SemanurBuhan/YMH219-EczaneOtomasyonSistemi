@@ -39,10 +39,10 @@ public sealed partial class EReceteUretici
         _motor = motor ?? new SutKuralMotoru();
     }
 
-    public static int Tohum(string eReceteNo)
+    public static ulong Tohum(string eReceteNo)
     {
         var ozet = SHA256.HashData(Encoding.UTF8.GetBytes(EReceteBicimi.Dogrula(eReceteNo)));
-        return BitConverter.ToInt32(ozet, 0) & int.MaxValue;
+        return BitConverter.ToUInt64(ozet, 0);
     }
 
     public async Task<UretilenEReceteler?> UretAsync(string eReceteNo, DateOnly bugun, ReceteSenaryosu senaryo = ReceteSenaryosu.Rastgele, CancellationToken iptal = default)
@@ -67,7 +67,7 @@ public sealed partial class EReceteUretici
             .ToList();
         var kurallar = await _kaynak.KurallarAsync(bugun, iptal);
 
-        var zar = new Random(Tohum(no));
+        var zar = new TohumluZar(Tohum(no));
         var hedef = senaryo switch
         {
             ReceteSenaryosu.Rastgele => RastgeleHedef(zar),
@@ -158,7 +158,7 @@ public sealed partial class EReceteUretici
         return _motor.KontrolEt(new SutKontrolBaglami(recete, raporlar.Values.ToList(), gecmis), kurallar);
     }
 
-    private EReceteBilgisi? Sec(Random zar, string no, DateOnly bugun, ReceteSenaryosu hedef, IReadOnlyList<UretimIlaci> ilaclar, IReadOnlyList<SutKurali> kurallar,
+    private EReceteBilgisi? Sec(TohumluZar zar, string no, DateOnly bugun, ReceteSenaryosu hedef, IReadOnlyList<UretimIlaci> ilaclar, IReadOnlyList<SutKurali> kurallar,
         ref UretimHastasi hasta, ref IReadOnlyList<GecmisIlac> gecmis, KatilimStatusu statu, IReadOnlyList<UretimHastasi>? hastaDegisebilirse)
     {
         EReceteBilgisi? son = null;
@@ -179,7 +179,7 @@ public sealed partial class EReceteUretici
         return son;
     }
 
-    private static EReceteBilgisi AdayOlustur(Random zar, string no, DateOnly bugun, ReceteSenaryosu hedef, IReadOnlyList<UretimIlaci> ilaclar, UretimHastasi hasta, KatilimStatusu statu)
+    private static EReceteBilgisi AdayOlustur(TohumluZar zar, string no, DateOnly bugun, ReceteSenaryosu hedef, IReadOnlyList<UretimIlaci> ilaclar, UretimHastasi hasta, KatilimStatusu statu)
     {
         var bolumler = EReceteBolumleri.Tumu.Where(b => b.Gruplar.Any(g => ilaclar.Any(g.Kapsar))).ToList();
         var bolum = bolumler[zar.Next(bolumler.Count)];
@@ -235,19 +235,19 @@ public sealed partial class EReceteUretici
     private static bool AyniEtkenMadde(UretimIlaci a, UretimIlaci b) =>
         TurkceArama.Katla(a.EtkenMadde) == TurkceArama.Katla(b.EtkenMadde);
 
-    private static ReceteSenaryosu RastgeleHedef(Random zar)
+    private static ReceteSenaryosu RastgeleHedef(TohumluZar zar)
     {
         var sayi = zar.NextDouble();
         return sayi < 0.65 ? ReceteSenaryosu.Uygun : sayi < 0.83 ? ReceteSenaryosu.SutUyarili : ReceteSenaryosu.Etkilesimli;
     }
 
-    private static KatilimStatusu Statu(Random zar)
+    private static KatilimStatusu Statu(TohumluZar zar)
     {
         var sayi = zar.NextDouble();
         return sayi < 0.55 ? KatilimStatusu.Calisan : sayi < 0.9 ? KatilimStatusu.Emekli : KatilimStatusu.Muaf;
     }
 
-    private static UretimHastasi YeniHasta(Random zar, IReadOnlyList<UretimHastasi> kayitlilar)
+    private static UretimHastasi YeniHasta(TohumluZar zar, IReadOnlyList<UretimHastasi> kayitlilar)
     {
         var dolu = kayitlilar.Select(h => TurkceArama.Katla(h.AdSoyad)).ToHashSet();
         string ad;
@@ -259,7 +259,7 @@ public sealed partial class EReceteUretici
         return new UretimHastasi(Guid.Empty, ad, TcUret(zar));
     }
 
-    public static string TcUret(Random zar)
+    public static string TcUret(TohumluZar zar)
     {
         ArgumentNullException.ThrowIfNull(zar);
         var d = new int[11];
@@ -273,7 +273,7 @@ public sealed partial class EReceteUretici
         return string.Concat(d);
     }
 
-    private static string KardesNumarasi(Random zar, HashSet<string> kullanilan)
+    private static string KardesNumarasi(TohumluZar zar, HashSet<string> kullanilan)
     {
         while (true)
         {
