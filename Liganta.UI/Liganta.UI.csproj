@@ -11,6 +11,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
   </ItemGroup>
@@ -24,6 +26,7 @@
     <AssemblyTitle>Liganta</AssemblyTitle>
     <Product>Liganta</Product>
     <Company>Liganta</Company>
+    <NoWarn>$(NoWarn);OPENAI001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -33,6 +36,10 @@
 
   <ItemGroup>
     <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
