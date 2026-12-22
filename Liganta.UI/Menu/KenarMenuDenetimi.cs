@@ -229,6 +229,29 @@ public sealed class KenarMenuDenetimi : Control
         }
     }
 
+    protected override void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
+    {
+        base.SetBoundsCore(x, y, IstenenGenislik(_dar), height, specified | BoundsSpecified.Width);
+    }
+
+    protected override void ScaleControl(SizeF factor, BoundsSpecified specified)
+    {
+        base.ScaleControl(factor, specified & ~BoundsSpecified.Width);
+        Width = IstenenGenislik(_dar);
+    }
+
+    protected override void OnDpiChangedAfterParent(EventArgs e)
+    {
+        base.OnDpiChangedAfterParent(e);
+        Width = IstenenGenislik(_dar);
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        Width = IstenenGenislik(_dar);
+    }
+
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
