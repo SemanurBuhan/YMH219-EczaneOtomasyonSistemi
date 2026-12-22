@@ -275,10 +275,31 @@ public class EReceteUreticiTestleri
     [InlineData("Salbutamol 100 mcg inhaler 200 doz", "4x2", 1, 25)]
     [InlineData("Metformin 1000 mg 100 film tablet", "2x1", 2, 90)]
     [InlineData("Enoksaparin sodyum 4000 IU 2 kullanıma hazır enjektör", "1x1", 1, 2)]
-    public void Kullanim_Suresi_Kutudaki_Adet_Ve_Dozdan_Hesaplanir(string ad, string doz, int kutu, int beklenen)
+    [InlineData("Teofilin 200 mg 30 değiştirilmiş salımlı tablet", "1x1", 1, 30)]
+    [InlineData("DIOVAN 160 MG (28 FILM KAPLI TABLET)", "1x1", 1, 28)]
+    [InlineData("CORASPIN 100 MG (30 TB)", "1x1", 1, 30)]
+    [InlineData("LANSOR 30 MG 28 MİKROPELLET KAPSÜL", "1x1", 1, 28)]
+    [InlineData("Majezik 100 mg 15 film kaplı tablet", "2x1", 1, 7)]
+    [InlineData("Ventolin şurup 150 ml", "3x1", 1, null)]
+    [InlineData("Parol 500 mg", "3x1", 1, null)]
+    public void Kullanim_Suresi_Kutudaki_Adet_Ve_Dozdan_Hesaplanir(string ad, string doz, int kutu, int? beklenen)
     {
         Assert.Equal(beklenen, EReceteUretici.KullanimSuresi(ad, doz, kutu));
     }
+
+    [Fact]
+    public void Kutudaki_Adet_Bulunamazsa_Sure_Gruba_Gore_Uretilir_Bir_Gun_Yazilmaz()
+    {
+        var zar = new TohumluZar(5);
+        var antibiyotik = EReceteBolumleri.Tumu.SelectMany(b => b.Gruplar).First(g => g.AtcOneki.StartsWith("J01"));
+        var raporlu = EReceteBolumleri.Tumu.SelectMany(b => b.Gruplar).First(g => g.Raporlu);
+        for (var i = 0; i < 50; i++)
+        {
+            Assert.InRange(EReceteUretici.TahminiSure(antibiyotik, zar), 5, 10);
+            Assert.InRange(EReceteUretici.TahminiSure(raporlu, zar), 30, 90);
+        }
+    }
+
     private (MedulaSimulatoru Simulator, SimulatorAyarlari Ayarlar) Simulator()
     {
         var ayarlar = new SimulatorAyarlari { YanitGecikmesi = TimeSpan.Zero };

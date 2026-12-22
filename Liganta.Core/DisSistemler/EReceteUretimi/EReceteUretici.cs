@@ -219,18 +219,33 @@ public sealed partial class EReceteUretici
             }
             var doz = grup.Dozlar[zar.Next(grup.Dozlar.Count)];
             var kutu = renk == ReceteTuru.Normal && zar.NextDouble() < 0.2 ? 2 : 1;
-            kalemler.Add(new EReceteIlacBilgisi(ilac.Ad, ilac.EtkenMadde, ilac.AtcKodu, doz, kutu, KullanimSuresi(ilac.Ad, doz, kutu), rapor));
+            kalemler.Add(new EReceteIlacBilgisi(ilac.Ad, ilac.EtkenMadde, ilac.AtcKodu, doz, kutu, KullanimSuresi(ilac.Ad, doz, kutu) ?? TahminiSure(grup, zar), rapor));
         }
         var hekim = bolum.Hekimler[zar.Next(bolum.Hekimler.Count)];
         return new EReceteBilgisi(no, hasta.AdSoyad, hekim, bolum.Ad, bugun, renk, statu, kalemler, hasta.TcKimlikNo);
     }
 
-    public static int KullanimSuresi(string ilacAdi, string doz, int kutuAdedi)
+    public static int? KullanimSuresi(string ilacAdi, string doz, int kutuAdedi)
     {
         var eslesme = BirimBicimi().Match(ilacAdi ?? string.Empty);
-        var kutudaki = eslesme.Success ? int.Parse(eslesme.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : IlacMetni.KutudakiAdet(ilacAdi ?? string.Empty);
+        var kutudaki = eslesme.Success ? int.Parse(eslesme.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : IlacMetni.KutudakiAdetiBul(ilacAdi);
+        if (kutudaki is null)
+        {
+            return null;
+        }
         var gunluk = IlacMetni.GunlukBirim(doz) is { } g && g > 0 ? g : 1m;
-        return (int)Math.Clamp(Math.Floor(kutudaki * kutuAdedi / gunluk), 1, 90);
+        return (int)Math.Clamp(Math.Floor(kutudaki.Value * kutuAdedi / gunluk), 1, 90);
+    }
+
+    public static int TahminiSure(IlacGrubu grup, TohumluZar zar)
+    {
+        ArgumentNullException.ThrowIfNull(grup);
+        ArgumentNullException.ThrowIfNull(zar);
+        int[] secenekler = grup.AtcOneki.StartsWith("J01", StringComparison.OrdinalIgnoreCase) ? [5, 7, 10]
+            : grup.AtcOneki.StartsWith("M01", StringComparison.OrdinalIgnoreCase) || grup.AtcOneki.StartsWith("N02B", StringComparison.OrdinalIgnoreCase) ? [5, 7, 10]
+            : grup.Raporlu ? [30, 60, 90]
+            : [10, 15, 30];
+        return secenekler[zar.Next(secenekler.Length)];
     }
 
     private static bool AyniEtkenMadde(UretimIlaci a, UretimIlaci b) =>

@@ -23,12 +23,18 @@ public static partial class IlacMetni
         return kez is null || miktar is null ? null : kez * miktar;
     }
 
-    public static int KutudakiAdet(string ilacAdi)
+    public static int KutudakiAdet(string ilacAdi) => KutudakiAdetiBul(ilacAdi) ?? 1;
+
+    public static int? KutudakiAdetiBul(string? ilacAdi)
     {
-        var eslesme = AdetBicimi().Match(ilacAdi ?? string.Empty);
-        return eslesme.Success && int.TryParse(eslesme.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var adet) && adet > 0
-            ? adet
-            : 1;
+        foreach (Match eslesme in AdetBicimi().Matches(ilacAdi ?? string.Empty))
+        {
+            if (int.TryParse(eslesme.Groups["adet"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var adet) && adet > 0)
+            {
+                return adet;
+            }
+        }
+        return null;
     }
 
     private static decimal? Sayi(string metin) =>
@@ -40,6 +46,6 @@ public static partial class IlacMetni
     [GeneratedRegex(@"^(\d+(?:[.,]\d+)?)\s*[xX×]\s*(\d+(?:[.,]\d+)?)$", RegexOptions.CultureInvariant)]
     private static partial Regex DozBicimi();
 
-    [GeneratedRegex(@"(\d+)\s*(?:'\s*l[iıuü]\b|adet|film tablet|tablet|kapsül|kapsul|şase|ampul|flakon|kalem|strip)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\d.,])(?<adet>\d+)(?:\s*'\s*l[iıuü](?![^\W\d_])|\s+(?:(?!(?:mg|mcg|µg|g|ml|iu|ui|ünite|unite)(?![^\W\d_]))[^\W\d_]+[\s-]+){0,3}(?:tablet|tabl|tbl|tb|tab|kapsül|kapsul|kaps|kps|kap|draje|şase|saşe|sase|ampul|amp|flakon|kalem|strip|adet|fitil|supozituvar)(?![^\W\d_]))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AdetBicimi();
 }
