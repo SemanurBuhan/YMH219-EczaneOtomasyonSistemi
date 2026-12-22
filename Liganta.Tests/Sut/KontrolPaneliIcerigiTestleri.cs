@@ -14,6 +14,23 @@ public class KontrolPaneliIcerigiTestleri
     private static ReceteKontrolSonucu Kontrol(Recete recete) =>
         new SutKuralMotoru().KontrolEt(new SutKontrolBaglami(recete), RiskliGrupKurallari.Olustur(new DateOnly(2026, 1, 1), DateTime.UtcNow));
 
+    [Theory]
+    [InlineData(1, "İlaç, hastanın son 90 günde aldıklarıyla karşılaştırıldı.")]
+    [InlineData(2, "2 ilaç birbiriyle ve hastanın son 90 günde aldıklarıyla karşılaştırıldı.")]
+    public void E06_Etkilesim_Yok_Karti_Ilac_Sayisina_Gore_Yazilir(int ilacSayisi, string beklenen)
+    {
+        var recete = Recete();
+        recete.KalemEkle("Pantoprazol 40 mg 28 enterik tablet", "Pantoprazol", "A02BC02", "1x1", 1, 28);
+        if (ilacSayisi == 2)
+        {
+            recete.KalemEkle("Parasetamol 500 mg 20 tablet", "Parasetamol", "N02BE01", "3x1", 1, 6);
+        }
+
+        var kart = Assert.Single(KontrolPaneliIcerigi.Olustur(Kontrol(recete)).Kartlar, k => k.Baslik == "İlaç etkileşimi yok");
+
+        Assert.Equal(beklenen, kart.Metin);
+    }
+
     [Fact]
     public void E06_Sorunlu_Kartlar_Once_Gelir_Ve_Rozet_Sorun_Sayisini_Gosterir()
     {

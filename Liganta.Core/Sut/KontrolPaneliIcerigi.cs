@@ -41,7 +41,9 @@ public sealed class KontrolPaneliIcerigi
         if (ilacIlac.Count == 0 && sonuc.Kalemler.Count > 0)
         {
             kartlar.Add(new KontrolKarti(KontrolDurumu.Uygun, "İlaç etkileşimi yok",
-                $"{sonuc.Kalemler.Count} ilaç birbiriyle ve hastanın son {SutKontrolBaglami.GecmisGunSayisi} günde aldıklarıyla karşılaştırıldı.", null));
+                sonuc.Kalemler.Count == 1
+                    ? $"İlaç, hastanın son {SutKontrolBaglami.GecmisGunSayisi} günde aldıklarıyla karşılaştırıldı."
+                    : $"{sonuc.Kalemler.Count} ilaç birbiriyle ve hastanın son {SutKontrolBaglami.GecmisGunSayisi} günde aldıklarıyla karşılaştırıldı.", null));
         }
         kartlar.AddRange(ilacIlac.Select(x => new KontrolKarti(x.Bulgu.Durum,
             $"Etkileşim: {KontrolEtiketi.KisaAd(x.Kalem.IlacAdi)} ve {KontrolEtiketi.KisaAd(x.Bulgu.KarsiTaraf)}", x.Bulgu.Gerekce, KaynakMetni(x.Bulgu.OrnekKural, x.Bulgu.Kod, x.Bulgu.Kaynak))));

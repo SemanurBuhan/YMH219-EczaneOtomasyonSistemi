@@ -238,8 +238,9 @@ public sealed class KontrolPaneli : Control
     private int KisaCiz(Graphics? g, int genislik, int ic, int y)
     {
         var palet = _tema.Etkin;
-        var satirYuk = Olcu.SatirYuksekligi(KalinYazi) + Ol(6);
+        var tekSatirYuk = Olcu.SatirYuksekligi(KalinYazi);
         var metinX = ic + Ol(18);
+        var metinGen = Math.Max(Ol(60), genislik - metinX - ic);
         var kartlar = _icerik!.Kartlar.Where(k => k.Durum != KontrolDurumu.Uygun).ToList();
         if (kartlar.Count == 0)
         {
@@ -247,12 +248,13 @@ public sealed class KontrolPaneli : Control
         }
         foreach (var kart in kartlar)
         {
+            var yuk = Yukseklik(kart.Baslik, KalinYazi, metinGen);
             if (g is not null)
             {
-                NoktaCiz(g, kart.Durum, ic, y + satirYuk / 2);
-                TextRenderer.DrawText(g, kart.Baslik, KalinYazi, new Rectangle(metinX, y, genislik - metinX - ic, satirYuk), palet.Metin, TekSatir);
+                NoktaCiz(g, kart.Durum, ic, y + tekSatirYuk / 2);
+                TextRenderer.DrawText(g, kart.Baslik, KalinYazi, new Rectangle(metinX, y, metinGen, yuk), palet.Metin, Sarmali);
             }
-            y += satirYuk;
+            y += yuk + Ol(6);
         }
         return y + Ol(8);
     }
