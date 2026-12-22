@@ -51,24 +51,24 @@ public sealed class TemaPaleti
     {
         Ad = "Liganta Karanlık",
         KaranlikMi = true,
-        MenuZemini = Renk("#0C1614"),
-        SayfaZemini = Renk("#111C1A"),
-        Yuzey = Renk("#192725"),
-        IkinciYuzey = Renk("#1F302D"),
-        Cizgi = Renk("#2A3D39"),
-        Metin = Renk("#E3ECE8"),
-        Baslik = Renk("#F2F7F5"),
-        IkincilMetin = Renk("#9DB1AA"),
+        MenuZemini = Renk("#131918"),
+        SayfaZemini = Renk("#171B1B"),
+        Yuzey = Renk("#1F2423"),
+        IkinciYuzey = Renk("#262C2B"),
+        Cizgi = Renk("#363E3C"),
+        Metin = Renk("#E1E6E4"),
+        Baslik = Renk("#F1F4F3"),
+        IkincilMetin = Renk("#A7B0AD"),
         AnaDugme = Renk("#1A8270"),
-        AnaDugmeUstunde = Renk("#127361"),
+        AnaDugmeUstunde = Renk("#156C5D"),
         Baglanti = Renk("#5CC7AE"),
         Asistan = Renk("#E6B13C"),
         Durumlar = new Dictionary<DurumRengi, DurumRenkCifti>
         {
-            [DurumRengi.Uygun] = new(Renk("#173A2B"), Renk("#7FD8A6")),
-            [DurumRengi.Uyari] = new(Renk("#3B2E12"), Renk("#F2C46B")),
-            [DurumRengi.Risk] = new(Renk("#3F1D1A"), Renk("#F4A39A")),
-            [DurumRengi.Bilgi] = new(Renk("#172C42"), Renk("#9CC4EE"))
+            [DurumRengi.Uygun] = new(Renk("#1A2F26"), Renk("#86D4A8")),
+            [DurumRengi.Uyari] = new(Renk("#352B15"), Renk("#F2C46B")),
+            [DurumRengi.Risk] = new(Renk("#3A1F1C"), Renk("#F4A39A")),
+            [DurumRengi.Bilgi] = new(Renk("#1A2A3A"), Renk("#9CC4EE"))
         }
     };
 }

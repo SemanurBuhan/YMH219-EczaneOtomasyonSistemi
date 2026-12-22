@@ -47,7 +47,7 @@ public static class UstCubukSablonu
         var uygun = tema.Durum(DurumRengi.Uygun);
         var uyari = tema.Durum(DurumRengi.Uyari);
         var risk = tema.Durum(DurumRengi.Risk);
-        var ustunde = tema.KaranlikMi ? "#263A36" : "#F1F4F2";
+        var ustunde = tema.KaranlikMi ? "#2A3130" : "#F1F4F2";
         return $$"""
             .cubuk { display: flex; align-items: center; height: 100%; padding: 0 {{SagBosluk}}px 0 32px; background-color: {{Onaltilik(tema.Yuzey)}}; border-bottom: 1px solid {{Onaltilik(tema.Cizgi)}}; }
             .bosluk { flex-grow: 1; }
