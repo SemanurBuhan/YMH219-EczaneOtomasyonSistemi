@@ -115,10 +115,10 @@ public sealed partial class EReceteUretici
         {
             return null;
         }
-        var statu = Statu(zar);
+        var statu = Statu(zar, hasta, bugun);
         IReadOnlyList<GecmisIlac> gecmis = kayitli is null ? [] : await _kaynak.GecmisAsync(kayitli.Id, bugun, iptal);
 
-        var ana = Sec(zar, no, bugun, hedef, ilaclar, kurallar, ref hasta, ref gecmis, statu, hastalar);
+        var ana = Sec(zar, no, bugun, hedef, ilaclar, kurallar, ref hasta, ref gecmis, ref statu, hastalar);
         if (ana is null)
         {
             return null;
@@ -131,7 +131,7 @@ public sealed partial class EReceteUretici
             var kardesHedef = senaryo == ReceteSenaryosu.Rastgele ? RastgeleHedef(zar) : ReceteSenaryosu.Uygun;
             var sabitHasta = hasta;
             var sabitGecmis = gecmis;
-            if (Sec(zar, kardesNo, bugun, kardesHedef, ilaclar, kurallar, ref sabitHasta, ref sabitGecmis, statu, null) is { } kardes)
+            if (Sec(zar, kardesNo, bugun, kardesHedef, ilaclar, kurallar, ref sabitHasta, ref sabitGecmis, ref statu, null) is { } kardes)
             {
                 kardesler.Add(kardes);
             }
@@ -191,7 +191,7 @@ public sealed partial class EReceteUretici
     }
 
     private EReceteBilgisi? Sec(TohumluZar zar, string no, DateOnly bugun, ReceteSenaryosu hedef, IReadOnlyList<UretimIlaci> ilaclar, IReadOnlyList<SutKurali> kurallar,
-        ref UretimHastasi hasta, ref IReadOnlyList<GecmisIlac> gecmis, KatilimStatusu statu, IReadOnlyList<UretimHastasi>? hastaDegisebilirse)
+        ref UretimHastasi hasta, ref IReadOnlyList<GecmisIlac> gecmis, ref KatilimStatusu statu, IReadOnlyList<UretimHastasi>? hastaDegisebilirse)
     {
         EReceteBilgisi? son = null;
         for (var deneme = 0; deneme < DenemeSayisi; deneme++)
@@ -203,6 +203,7 @@ public sealed partial class EReceteUretici
                 {
                     hasta = yeni;
                     gecmis = [];
+                    statu = Statu(zar, yeni, bugun);
                 }
             }
             var aday = AdayOlustur(zar, no, bugun, hedef, ilaclar, hasta, statu);
@@ -308,11 +309,22 @@ public sealed partial class EReceteUretici
         return sayi < 0.65 ? ReceteSenaryosu.Uygun : sayi < 0.83 ? ReceteSenaryosu.SutUyarili : ReceteSenaryosu.Etkilesimli;
     }
 
-    private static KatilimStatusu Statu(TohumluZar zar)
+    public static KatilimStatusu Statu(TohumluZar zar, UretimHastasi hasta, DateOnly bugun)
     {
+        ArgumentNullException.ThrowIfNull(zar);
+        ArgumentNullException.ThrowIfNull(hasta);
         var sayi = zar.NextDouble();
-        return sayi < 0.55 ? KatilimStatusu.Calisan : sayi < 0.9 ? KatilimStatusu.Emekli : KatilimStatusu.Muaf;
+        return hasta.Yas(bugun) switch
+        {
+            null => sayi < 0.55 ? KatilimStatusu.Calisan : sayi < 0.9 ? KatilimStatusu.Emekli : KatilimStatusu.Muaf,
+            >= EmeklilikYasi => sayi < 0.85 ? KatilimStatusu.Emekli : KatilimStatusu.Muaf,
+            >= 50 => sayi < 0.55 ? KatilimStatusu.Calisan : sayi < 0.92 ? KatilimStatusu.Emekli : KatilimStatusu.Muaf,
+            >= ReceteBolumu.YetiskinYasi => sayi < 0.9 ? KatilimStatusu.Calisan : KatilimStatusu.Muaf,
+            _ => sayi < 0.75 ? KatilimStatusu.Calisan : sayi < 0.92 ? KatilimStatusu.Emekli : KatilimStatusu.Muaf
+        };
     }
+
+    public const int EmeklilikYasi = 65;
 
     private static HastaCinsiyeti Karsi(HastaCinsiyeti cinsiyet) =>
         cinsiyet == HastaCinsiyeti.Erkek ? HastaCinsiyeti.Kadin : HastaCinsiyeti.Erkek;

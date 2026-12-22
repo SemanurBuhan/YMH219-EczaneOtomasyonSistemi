@@ -316,6 +316,10 @@ public sealed class ReceteKarsilamaSunucusu
             KatilimStatusu.Muaf => "muaf",
             _ => "çalışan"
         };
+        if (recete.KatilimStatusu != KatilimStatusu.Muaf && hasta?.Yas(bugun) is < Liganta.Core.DisSistemler.EReceteUretimi.ReceteBolumu.YetiskinYasi)
+        {
+            statu += " yakını";
+        }
         var tur = ReceteServisi.ReceteTuruAdi(recete.ReceteTuru);
         var turMetni = char.ToUpper(tur[0], System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + tur[1..];
         if (recete.Kalemler.Any(k => k.RaporluMu))

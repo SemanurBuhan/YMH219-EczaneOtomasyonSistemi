@@ -163,6 +163,16 @@ public class EReceteUreticiTestleri
                 var cocukBolumu = bilgi.DoktorBransi == "Çocuk sağlığı ve hastalıkları";
                 Assert.True(cocukBolumu == hasta.CocukMu(Bugun), $"{bilgi.DoktorBransi}, {hasta.Yas(Bugun)} yaş");
                 cocukSayisi += cocukBolumu ? 1 : 0;
+                var yas = hasta.Yas(Bugun)!.Value;
+                if (yas >= EReceteUretici.EmeklilikYasi)
+                {
+                    Assert.True(bilgi.KatilimStatusu != KatilimStatusu.Calisan, $"{yas} yaşında hasta çalışan çıktı");
+                }
+                else if (yas is >= ReceteBolumu.YetiskinYasi and < 50)
+                {
+                    Assert.True(bilgi.KatilimStatusu != KatilimStatusu.Emekli, $"{yas} yaşında hasta emekli çıktı");
+                }
+                Assert.Equal(uretilen.Ana.KatilimStatusu, bilgi.KatilimStatusu);
                 if (bilgi.Ilaclar.Any(i => i.AtcKodu!.StartsWith("G04CB")))
                 {
                     Assert.Equal(HastaCinsiyeti.Erkek, EReceteUretici.CinsiyetTahmini(bilgi.HastaAdSoyad));
@@ -186,6 +196,31 @@ public class EReceteUreticiTestleri
         Assert.InRange(kayitliSayisi, 175, 325);
         Assert.InRange(kardesliSayisi, 60, 140);
         Assert.True(cocukSayisi > 0 && prostatSayisi > 0, $"{cocukSayisi} çocuk, {prostatSayisi} prostat reçetesi");
+    }
+
+    [Theory]
+    [InlineData(78)]
+    [InlineData(65)]
+    public void Altmis_Bes_Yas_Ve_Ustu_Hasta_Calisan_Olmaz(int yas)
+    {
+        var hasta = new UretimHastasi(Guid.Empty, "Mehmet Özkan", null, Bugun.AddYears(-yas));
+        var statuler = Enumerable.Range(1, 300).Select(t => EReceteUretici.Statu(new TohumluZar((ulong)t), hasta, Bugun)).ToList();
+
+        Assert.DoesNotContain(KatilimStatusu.Calisan, statuler);
+        Assert.Contains(KatilimStatusu.Emekli, statuler);
+    }
+
+    [Fact]
+    public void Genc_Yetiskin_Emekli_Olmaz_Yasi_Bilinmeyen_Her_Statuyu_Alabilir()
+    {
+        var genc = new UretimHastasi(Guid.Empty, "Elif Yıldırım", null, Bugun.AddYears(-30));
+        var yassiz = new UretimHastasi(Guid.Empty, "Can Yalın", null);
+        var gencStatuler = Enumerable.Range(1, 300).Select(t => EReceteUretici.Statu(new TohumluZar((ulong)t), genc, Bugun)).ToList();
+        var yassizStatuler = Enumerable.Range(1, 300).Select(t => EReceteUretici.Statu(new TohumluZar((ulong)t), yassiz, Bugun)).ToHashSet();
+
+        Assert.DoesNotContain(KatilimStatusu.Emekli, gencStatuler);
+        Assert.Contains(KatilimStatusu.Calisan, gencStatuler);
+        Assert.Equal(3, yassizStatuler.Count);
     }
 
     [Theory]
