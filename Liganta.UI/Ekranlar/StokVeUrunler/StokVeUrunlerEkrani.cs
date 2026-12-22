@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using DevExpress.Utils;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.Isler;
@@ -22,6 +23,8 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
     private StokVeUrunlerSunucusu? _sunucu;
     private IUrunKartiPenceresi? _urunKartiPenceresi;
 
+    private readonly ToolTipController _adIpucu = new();
+
     public StokVeUrunlerEkrani()
         : this(null)
     {
@@ -31,6 +34,8 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
     {
         _tema = tema;
         InitializeComponent();
+        urunTablosu.ToolTipController = _adIpucu;
+        _adIpucu.GetActiveObjectInfo += AdIpucuIstendi;
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;
@@ -60,6 +65,13 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         _yerlesiyor = true;
         try
         {
+            var turGen = turSecimi.Properties.Items.Cast<object>().Max(o => Olcu.Genislik(o.ToString(), Olcu.Yazi(turSecimi))) + Ol(48);
+            if (turOgesi.MinSize.Width != turGen)
+            {
+                turOgesi.SizeConstraintsType = DevExpress.XtraLayout.SizeConstraintsType.Custom;
+                turOgesi.MinSize = new Size(turGen, 0);
+                turOgesi.MaxSize = new Size(turGen, 0);
+            }
             var ikiSatir = ClientSize.Width < Ol(CipSatiriSiniri);
             if (ikiSatir != _ikiSatirFiltre)
             {
@@ -295,6 +307,8 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
     {
         if (disposing)
         {
+            _adIpucu.GetActiveObjectInfo -= AdIpucuIstendi;
+            _adIpucu.Dispose();
             if (_tema is not null)
             {
                 _tema.TemaDegisti -= TemaDegisti;
@@ -451,6 +465,24 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         {
             e.Appearance.ForeColor = _tema.DurumRenginiGetir(DurumRengi.Uyari).Yazi;
             e.Appearance.FontStyleDelta = FontStyle.Bold;
+        }
+    }
+
+    private void AdIpucuIstendi(object? gonderen, ToolTipControllerGetActiveObjectInfoEventArgs e)
+    {
+        if (e.SelectedControl != urunTablosu)
+        {
+            return;
+        }
+        var isabet = urunGorunumu.CalcHitInfo(e.ControlMousePosition);
+        if (!isabet.InRowCell || isabet.Column != sutunAd || urunGorunumu.GetRow(isabet.RowHandle) is not UrunSatiri satir)
+        {
+            return;
+        }
+        using var kalin = new Font(urunGorunumu.Appearance.Row.GetFont(), FontStyle.Bold);
+        if (Olcu.Genislik(satir.Ad, kalin) > sutunAd.VisibleWidth - 16)
+        {
+            e.Info = new ToolTipControlInfo(isabet.RowHandle, $"{satir.Ad}\n{satir.Aciklama}");
         }
     }
 
