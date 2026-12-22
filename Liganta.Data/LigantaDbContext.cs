@@ -140,19 +140,13 @@ public class LigantaDbContext : DbContext
             .Where(e => e.State != EntityState.Deleted)
             .Select(e => e.Entity)
             .ToList();
-        foreach (var satis in satislar)
-        {
-            CikarilanlariAyikla(satis.Id, satis.Kalemler, nameof(SatisKalemi.SatisId));
-            CikarilanlariAyikla(satis.Id, satis.Odemeler, nameof(Odeme.SatisId));
-        }
+        CikarilanlariAyikla(satislar.Select(s => (s.Id, s.Kalemler)).ToList(), nameof(SatisKalemi.SatisId));
+        CikarilanlariAyikla(satislar.Select(s => (s.Id, s.Odemeler)).ToList(), nameof(Odeme.SatisId));
         var kalemler = ChangeTracker.Entries<ReceteKalemi>()
             .Where(e => e.State != EntityState.Deleted)
-            .Select(e => e.Entity)
+            .Select(e => (e.Entity.Id, e.Entity.Kutular))
             .ToList();
-        foreach (var kalem in kalemler)
-        {
-            CikarilanlariAyikla(kalem.Id, kalem.Kutular, nameof(EslenenKutu.ReceteKalemiId));
-        }
+        CikarilanlariAyikla(kalemler, nameof(EslenenKutu.ReceteKalemiId));
     }
 
     private void HareketAlanKasalariSurumle()
@@ -174,14 +168,18 @@ public class LigantaDbContext : DbContext
         }
     }
 
-    private void CikarilanlariAyikla<T>(Guid sahipId, IReadOnlyList<T> mevcutlar, string sahipIdOzelligi)
+    private void CikarilanlariAyikla<T>(IReadOnlyList<(Guid SahipId, IReadOnlyList<T> Mevcutlar)> sahipler, string sahipIdOzelligi)
         where T : class
     {
-        var kalanlar = mevcutlar.ToHashSet(ReferenceEqualityComparer.Instance);
+        if (sahipler.Count == 0)
+        {
+            return;
+        }
+        var kalanlar = sahipler.ToDictionary(s => s.SahipId, s => s.Mevcutlar.ToHashSet(ReferenceEqualityComparer.Instance));
         var cikarilanlar = ChangeTracker.Entries<T>()
             .Where(e => e.State != EntityState.Deleted
-                && e.Property<Guid>(sahipIdOzelligi).OriginalValue == sahipId
-                && !kalanlar.Contains(e.Entity))
+                && kalanlar.TryGetValue(e.Property<Guid>(sahipIdOzelligi).OriginalValue, out var mevcut)
+                && !mevcut.Contains(e.Entity))
             .ToList();
         foreach (var giris in cikarilanlar)
         {
