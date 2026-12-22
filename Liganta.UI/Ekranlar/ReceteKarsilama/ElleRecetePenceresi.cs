@@ -6,6 +6,7 @@ using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.Receteler;
 using Liganta.Core.Urunler;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.ReceteKarsilama;
 
@@ -49,6 +50,18 @@ public sealed class ElleRecetePenceresi : XtraForm
     private readonly ComboBoxEdit _statu = new();
     private readonly BindingList<KalemSatiri> _kalemler = [new KalemSatiri()];
     private readonly GridView _gorunum = new();
+    private readonly GridControl _tablo = new();
+    private readonly LabelControl _aciklama = new();
+    private readonly LabelControl _hastaEtiketi = new() { Text = "Hasta" };
+    private readonly LabelControl _hekimEtiketi = new() { Text = "Hekim" };
+    private readonly LabelControl _bransEtiketi = new() { Text = "Branş" };
+    private readonly LabelControl _tarihEtiketi = new() { Text = "Reçete tarihi" };
+    private readonly LabelControl _turEtiketi = new() { Text = "Reçete türü" };
+    private readonly LabelControl _statuEtiketi = new() { Text = "Hastanın statüsü" };
+    private readonly LabelControl _ilaclarEtiketi = new() { Text = "İlaçlar (yeni satır için en alttaki boş satıra yazın)" };
+    private readonly SimpleButton _sil = new() { Text = "Seçili satırı sil" };
+    private readonly SimpleButton _kaydet = new() { Text = "Reçeteyi kaydet" };
+    private readonly SimpleButton _vazgec = new() { Text = "Vazgeç" };
 
     public ElleRecetePenceresi(string eReceteNo, IReadOnlyList<HastaSecenegi> hastalar, DateOnly bugun)
     {
@@ -61,17 +74,11 @@ public sealed class ElleRecetePenceresi : XtraForm
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(760, 560);
 
-        var aciklama = new LabelControl
-        {
-            Text = "MEDULA'ya ulaşılamadığı için e-reçete bilgilerini hastanın elindeki reçete çıktısından girin. Bağlantı dönünce reçete MEDULA'ya sırayla gönderilir.",
-            Location = new Point(20, 14),
-            AutoSizeMode = LabelAutoSizeMode.None,
-            Size = new Size(720, 36)
-        };
-        aciklama.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
-        aciklama.Appearance.Options.UseTextOptions = true;
+        _aciklama.Text = "MEDULA'ya ulaşılamadığı için e-reçete bilgilerini hastanın elindeki reçete çıktısından girin. Bağlantı dönünce reçete MEDULA'ya sırayla gönderilir.";
+        _aciklama.AutoSizeMode = LabelAutoSizeMode.None;
+        _aciklama.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+        _aciklama.Appearance.Options.UseTextOptions = true;
 
         _hasta.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         foreach (var hasta in hastalar)
@@ -80,12 +87,8 @@ public sealed class ElleRecetePenceresi : XtraForm
         }
         _hasta.Properties.NullValuePrompt = hastalar.Count == 0 ? "Kayıtlı hasta yok; önce Hastalar ekranından ekleyin" : "Hastayı seçin";
         _hasta.Properties.NullValuePromptShowForEmptyValue = true;
-        _hasta.SetBounds(20, 78, 350, 28);
-        _hekim.SetBounds(390, 78, 170, 28);
-        _brans.SetBounds(570, 78, 170, 28);
         _hekim.Properties.MaxLength = Recete.DoktorAdiEnFazlaUzunluk;
         _brans.Properties.MaxLength = Recete.DoktorBransiEnFazlaUzunluk;
-        _tarih.SetBounds(20, 136, 160, 28);
         _tarih.DateTime = bugun.ToDateTime(TimeOnly.MinValue);
         _tarih.Properties.MaxValue = bugun.ToDateTime(TimeOnly.MinValue);
         _tur.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
@@ -94,67 +97,115 @@ public sealed class ElleRecetePenceresi : XtraForm
             _tur.Properties.Items.Add(ad);
         }
         _tur.SelectedIndex = 0;
-        _tur.SetBounds(200, 136, 170, 28);
         _statu.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
         foreach (var (_, ad) in Statuler)
         {
             _statu.Properties.Items.Add(ad);
         }
         _statu.SelectedIndex = 0;
-        _statu.SetBounds(390, 136, 170, 28);
 
-        var tablo = new GridControl();
-        tablo.MainView = _gorunum;
-        tablo.ViewCollection.Add(_gorunum);
-        _gorunum.GridControl = tablo;
+        _tablo.MainView = _gorunum;
+        _tablo.ViewCollection.Add(_gorunum);
+        _gorunum.GridControl = _tablo;
+        _gorunum.OptionsBehavior.AutoPopulateColumns = false;
         _gorunum.OptionsView.ShowGroupPanel = false;
         _gorunum.OptionsView.ShowIndicator = false;
+        _gorunum.OptionsView.ColumnAutoWidth = true;
+        _gorunum.OptionsView.ColumnHeaderAutoHeight = DevExpress.Utils.DefaultBoolean.True;
+        _gorunum.Appearance.HeaderPanel.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+        _gorunum.Appearance.HeaderPanel.Options.UseTextOptions = true;
         _gorunum.OptionsView.NewItemRowPosition = NewItemRowPosition.Bottom;
         _gorunum.OptionsBehavior.Editable = true;
-        _gorunum.RowHeight = 28;
-        tablo.DataSource = _kalemler;
-        _gorunum.PopulateColumns();
-        var tanimlar = new Dictionary<string, (string Baslik, int Genislik)>
+        var basliklar = _gorunum.Appearance.HeaderPanel.GetFont();
+        foreach (var (alan, baslik, ornek, sabit) in new[]
         {
-            [nameof(KalemSatiri.IlacAdi)] = ("İlaç adı", 210),
-            [nameof(KalemSatiri.EtkenMadde)] = ("Etken madde", 190),
-            [nameof(KalemSatiri.Doz)] = ("Doz (2x1)", 90),
-            [nameof(KalemSatiri.KutuAdedi)] = ("Kutu", 60),
-            [nameof(KalemSatiri.KullanimSuresiGun)] = ("Gün", 60)
-        };
-        foreach (GridColumn sutun in _gorunum.Columns)
+            (nameof(KalemSatiri.IlacAdi), "İlaç adı", string.Empty, false),
+            (nameof(KalemSatiri.EtkenMadde), "Etken madde", string.Empty, false),
+            (nameof(KalemSatiri.Doz), "Doz (ör. 2x1)", "Doz (ör. 2x1)", true),
+            (nameof(KalemSatiri.KutuAdedi), "Kutu", "Kutu 99", true),
+            (nameof(KalemSatiri.KullanimSuresiGun), "Kullanım süresi (gün)", "Kullanım süresi", true)
+        })
         {
-            if (tanimlar.TryGetValue(sutun.FieldName, out var tanim))
+            var sutun = _gorunum.Columns.AddVisible(alan, baslik);
+            if (sabit)
             {
-                sutun.Caption = tanim.Baslik;
-                sutun.Width = tanim.Genislik;
+                var genislik = Olcu.Genislik(ornek, basliklar) + Olcu.Ol(this, 24);
+                sutun.MinWidth = genislik;
+                sutun.Width = genislik;
+                sutun.OptionsColumn.FixedWidth = true;
+            }
+            else
+            {
+                sutun.MinWidth = Olcu.Ol(this, 120);
+                sutun.Width = Olcu.Ol(this, 220);
             }
         }
-        tablo.SetBounds(20, 196, 720, 290);
+        _tablo.DataSource = _kalemler;
 
-        var sil = new SimpleButton { Text = "Seçili satırı sil", Location = new Point(20, 500), Size = new Size(130, 32) };
-        sil.Click += (_, _) =>
+        _sil.Click += (_, _) =>
         {
             if (_gorunum.GetFocusedRow() is KalemSatiri satir && _kalemler.Count > 1)
             {
                 _kalemler.Remove(satir);
             }
         };
-        var kaydet = new SimpleButton { Text = "Reçeteyi kaydet", Location = new Point(510, 500), Size = new Size(130, 32) };
-        kaydet.Click += (_, _) => KaydetIstendi();
-        var vazgec = new SimpleButton { Text = "Vazgeç", DialogResult = DialogResult.Cancel, Location = new Point(650, 500), Size = new Size(90, 32) };
+        _kaydet.Click += (_, _) => KaydetIstendi();
+        _vazgec.DialogResult = DialogResult.Cancel;
 
-        Controls.AddRange([
-            aciklama,
-            new LabelControl { Text = "Hasta", Location = new Point(20, 58) }, _hasta,
-            new LabelControl { Text = "Hekim", Location = new Point(390, 58) }, _hekim,
-            new LabelControl { Text = "Branş", Location = new Point(570, 58) }, _brans,
-            new LabelControl { Text = "Reçete tarihi", Location = new Point(20, 116) }, _tarih,
-            new LabelControl { Text = "Reçete türü", Location = new Point(200, 116) }, _tur,
-            new LabelControl { Text = "Hastanın statüsü", Location = new Point(390, 116) }, _statu,
-            new LabelControl { Text = "İlaçlar (yeni satır için en alttaki boş satıra yazın)", Location = new Point(20, 176) }, tablo,
-            sil, kaydet, vazgec]);
-        CancelButton = vazgec;
+        Controls.AddRange([_aciklama, _hastaEtiketi, _hasta, _hekimEtiketi, _hekim, _bransEtiketi, _brans, _tarihEtiketi, _tarih,
+            _turEtiketi, _tur, _statuEtiketi, _statu, _ilaclarEtiketi, _tablo, _sil, _kaydet, _vazgec]);
+        CancelButton = _vazgec;
+        Yerlestir(hastalar);
+    }
+
+    private void Yerlestir(IReadOnlyList<HastaSecenegi> hastalar)
+    {
+        var ic = Olcu.Ol(this, 20);
+        var bosluk = Olcu.Ol(this, 16);
+        var hastaFontu = Olcu.Yazi(_hasta);
+        var enGenisHasta = hastalar.Count == 0 ? 0 : hastalar.Max(h => Olcu.Genislik(h.ToString(), hastaFontu)) + Olcu.Ol(this, 48);
+        var genislik = Math.Clamp(Math.Max(Olcu.Ol(this, 720), enGenisHasta), Olcu.Ol(this, 720), Olcu.Ol(this, 960));
+        var sutun = (genislik - 2 * bosluk) / 3;
+        var y = ic;
+
+        var aciklamaYuk = Olcu.Yukseklik(_aciklama, genislik);
+        _aciklama.SetBounds(ic, y, genislik, aciklamaYuk);
+        y += aciklamaYuk + Olcu.Ol(this, 12);
+
+        int Alan(LabelControl etiket, Control duzenleyici, int x, int satirY, int gen)
+        {
+            var etiketYuk = Olcu.SatirYuksekligi(Olcu.Yazi(etiket));
+            etiket.AutoSizeMode = LabelAutoSizeMode.None;
+            etiket.SetBounds(x, satirY, gen, etiketYuk);
+            duzenleyici.SetBounds(x, satirY + etiketYuk + Olcu.Ol(this, 2), gen, duzenleyici.Height);
+            return etiketYuk + Olcu.Ol(this, 2) + duzenleyici.Height;
+        }
+
+        y += Alan(_hastaEtiketi, _hasta, ic, y, genislik) + Olcu.Ol(this, 12);
+        var satir = Alan(_hekimEtiketi, _hekim, ic, y, sutun);
+        Alan(_bransEtiketi, _brans, ic + sutun + bosluk, y, sutun);
+        Alan(_tarihEtiketi, _tarih, ic + 2 * (sutun + bosluk), y, sutun);
+        y += satir + Olcu.Ol(this, 12);
+        satir = Alan(_turEtiketi, _tur, ic, y, sutun);
+        Alan(_statuEtiketi, _statu, ic + sutun + bosluk, y, sutun);
+        y += satir + Olcu.Ol(this, 16);
+
+        var ilaclarYuk = Olcu.Yukseklik(_ilaclarEtiketi, genislik);
+        _ilaclarEtiketi.AutoSizeMode = LabelAutoSizeMode.None;
+        _ilaclarEtiketi.SetBounds(ic, y, genislik, ilaclarYuk);
+        y += ilaclarYuk + Olcu.Ol(this, 4);
+        var tabloYuk = Olcu.Ol(this, 240);
+        _tablo.SetBounds(ic, y, genislik, tabloYuk);
+        y += tabloYuk + Olcu.Ol(this, 16);
+
+        var dugmeYuk = new[] { _sil, _kaydet, _vazgec }.Max(Olcu.DugmeYuksekligi);
+        var vazgecGen = Olcu.DugmeGenisligi(_vazgec);
+        var kaydetGen = Olcu.DugmeGenisligi(_kaydet);
+        _sil.SetBounds(ic, y, Olcu.DugmeGenisligi(_sil), dugmeYuk);
+        _vazgec.SetBounds(ic + genislik - vazgecGen, y, vazgecGen, dugmeYuk);
+        _kaydet.SetBounds(ic + genislik - vazgecGen - Olcu.Ol(this, 8) - kaydetGen, y, kaydetGen, dugmeYuk);
+        y += dugmeYuk + ic;
+        ClientSize = new Size(genislik + 2 * ic, y);
     }
 
     public ElleReceteGirdisi? Girdi { get; private set; }
