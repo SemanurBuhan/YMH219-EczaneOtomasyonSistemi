@@ -6,8 +6,8 @@ public class SutDuyurusu
     public const int BaslikEnFazlaUzunluk = 160;
     public const int OzetEnFazlaUzunluk = 600;
     public const int AsilMetinEnFazlaUzunluk = 4000;
-    public const int RetNedeniEnAzUzunluk = 3;
-    public const int RetNedeniEnFazlaUzunluk = 300;
+    public const int HataNotuEnAzUzunluk = 3;
+    public const int HataNotuEnFazlaUzunluk = 300;
 
     private string _kaynakNo = string.Empty;
     private string _baslik = string.Empty;
@@ -65,7 +65,7 @@ public class SutDuyurusu
 
     public Guid? KararVerenKullaniciId { get; private set; }
 
-    public string? RetNedeni { get; private set; }
+    public string? HataNotu { get; private set; }
 
     protected SutDuyurusu()
     {
@@ -109,20 +109,32 @@ public class SutDuyurusu
         Durum = SutDuyuruDurumu.Onaylandi;
     }
 
-    public void Reddet(DateTime zaman, Guid kullaniciId, string? neden)
+    public void KuralHataliBildir(DateTime zaman, Guid kullaniciId, string? not)
     {
-        var temiz = string.Join(' ', (neden ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        if (temiz.Length < RetNedeniEnAzUzunluk)
+        var temiz = string.Join(' ', (not ?? string.Empty).Split((char[])[' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries));
+        if (temiz.Length < HataNotuEnAzUzunluk)
         {
-            throw new SutHatasi("Reddetme nedenini yazın; değişiklik kurala girmeyecek ve neden kayıtta kalacak.");
+            throw new SutHatasi("Kuralda neyin yanlış olduğunu kısaca yazın; not kayıtta kalır ve kural düzeltilirken kullanılır.");
         }
-        if (temiz.Length > RetNedeniEnFazlaUzunluk)
+        if (temiz.Length > HataNotuEnFazlaUzunluk)
         {
-            throw new SutHatasi($"Reddetme nedeni en fazla {RetNedeniEnFazlaUzunluk} karakter olabilir.");
+            throw new SutHatasi($"Not en fazla {HataNotuEnFazlaUzunluk} karakter olabilir.");
         }
         KararVer(zaman, kullaniciId);
-        RetNedeni = temiz;
-        Durum = SutDuyuruDurumu.Reddedildi;
+        HataNotu = temiz;
+        Durum = SutDuyuruDurumu.KuralHatali;
+    }
+
+    public void YenidenIncelemeyeAl()
+    {
+        if (Durum != SutDuyuruDurumu.KuralHatali)
+        {
+            throw new SutHatasi("Yalnızca hatalı bulunan kural yeniden incelemeye alınabilir.");
+        }
+        Durum = SutDuyuruDurumu.Bekliyor;
+        KararZamani = null;
+        KararVerenKullaniciId = null;
+        HataNotu = null;
     }
 
     private void KararVer(DateTime zaman, Guid kullaniciId)

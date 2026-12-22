@@ -45,6 +45,7 @@ public enum DenetimIslemi
     SmsGonderildi = 40,
     TumVeriDisaAktarildi = 41,
     SutDegisikligiOnaylandi = 42,
-    SutDegisikligiReddedildi = 43,
-    KesintiKaydedildi = 44
+    SutKuraliHataliBulundu = 43,
+    KesintiKaydedildi = 44,
+    SutKuraliYenidenIncelemeyeAlindi = 45
 }

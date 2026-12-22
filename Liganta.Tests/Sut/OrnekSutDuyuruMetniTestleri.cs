@@ -30,7 +30,7 @@ public class OrnekSutDuyuruMetniTestleri
         foreach (var duyuru in duyurular)
         {
             Assert.DoesNotContain("duyurusu örnek duyurusu", duyuru.Kural.Kaynak);
-            Assert.Equal(1, Regex.Matches(duyuru.Kural.Kaynak, "duyuru|Gazete").Count);
+            Assert.Single(Regex.Matches(duyuru.Kural.Kaynak, "duyuru|Gazete"));
         }
     }
 

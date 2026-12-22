@@ -1611,6 +1611,11 @@ namespace Liganta.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("durum");
 
+                    b.Property<string>("HataNotu")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("hata_notu");
+
                     b.Property<Guid?>("KararVerenKullaniciId")
                         .HasColumnType("uuid")
                         .HasColumnName("karar_veren_kullanici_id");
@@ -1644,11 +1649,6 @@ namespace Liganta.Data.Migrations
                     b.Property<Guid?>("OncekiKuralId")
                         .HasColumnType("uuid")
                         .HasColumnName("onceki_kural_id");
-
-                    b.Property<string>("RetNedeni")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)")
-                        .HasColumnName("ret_nedeni");
 
                     b.Property<uint>("Surum")
                         .IsConcurrencyToken()

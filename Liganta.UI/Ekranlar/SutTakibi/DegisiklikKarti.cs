@@ -18,7 +18,7 @@ public sealed class DegisiklikKarti : SutKarti
     private readonly LabelControl _kural = Etiket();
     private readonly SimpleButton _onayla = new() { Text = "Kuralı onayla" };
     private readonly SimpleButton _asilMetin = new() { Text = "Asıl metni aç" };
-    private readonly SimpleButton _reddet = new() { Text = "Reddet" };
+    private readonly SimpleButton _kuralHatali = new() { Text = "Kural hatalı" };
     private readonly bool _kararVerebilir;
     private Rectangle _ozetAlani;
     private Rectangle _kuralAlani;
@@ -40,9 +40,9 @@ public sealed class DegisiklikKarti : SutKarti
         _kural.Text = "Kurala dönüşmüş hali (örnek kural): " + SutKuralMetni.KuralaDonusmusHali(degisiklik.Taslak);
         _onayla.Click += (_, _) => OnayIstendi?.Invoke(this, EventArgs.Empty);
         _asilMetin.Click += (_, _) => AsilMetinIstendi?.Invoke(this, EventArgs.Empty);
-        _reddet.Click += (_, _) => RetIstendi?.Invoke(this, EventArgs.Empty);
-        _onayla.Visible = _reddet.Visible = kararVerebilir;
-        Controls.AddRange([_baslik, _kaynak, _neDegisti, _kimiEtkiler, _neZaman, _not, _kural, _onayla, _asilMetin, _reddet]);
+        _kuralHatali.Click += (_, _) => KuralHataliIstendi?.Invoke(this, EventArgs.Empty);
+        _onayla.Visible = _kuralHatali.Visible = kararVerebilir;
+        Controls.AddRange([_baslik, _kaynak, _neDegisti, _kimiEtkiler, _neZaman, _not, _kural, _onayla, _asilMetin, _kuralHatali]);
     }
 
     public BekleyenSutDegisikligi Degisiklik { get; }
@@ -51,11 +51,11 @@ public sealed class DegisiklikKarti : SutKarti
 
     public event EventHandler? AsilMetinIstendi;
 
-    public event EventHandler? RetIstendi;
+    public event EventHandler? KuralHataliIstendi;
 
     public void Kilitle(bool kilitli)
     {
-        _onayla.Enabled = _reddet.Enabled = !kilitli;
+        _onayla.Enabled = _kuralHatali.Enabled = !kilitli;
     }
 
     public override int Yerlestir(int genislik, bool uygula)
@@ -101,7 +101,7 @@ public sealed class DegisiklikKarti : SutKarti
         }
         y += Ol(14);
 
-        List<SimpleButton> dugmeler = _kararVerebilir ? [_onayla, _asilMetin, _reddet] : [_asilMetin];
+        List<SimpleButton> dugmeler = _kararVerebilir ? [_onayla, _asilMetin, _kuralHatali] : [_asilMetin];
         y = DugmeleriDiz(dugmeler, uygula, ic, y, icGen);
         return y + ic;
     }
@@ -120,8 +120,8 @@ public sealed class DegisiklikKarti : SutKarti
         Renk(_kural, palet.Metin, palet.Yuzey);
         AnaDugmeBicimi.Uygula(_onayla, palet);
         var risk = palet.Durum(DurumRengi.Risk).Yazi;
-        _reddet.Appearance.ForeColor = risk;
-        _reddet.Appearance.Options.UseForeColor = true;
+        _kuralHatali.Appearance.ForeColor = risk;
+        _kuralHatali.Appearance.Options.UseForeColor = true;
         Invalidate();
     }
 

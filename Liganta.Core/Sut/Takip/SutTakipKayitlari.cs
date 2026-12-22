@@ -10,7 +10,7 @@ public sealed record SutKarari(
     DateOnly YururlukTarihi,
     SutDuyuruDurumu Durum,
     string? KararVeren,
-    string? RetNedeni);
+    string? HataNotu);
 
 public sealed record SutTaramaSonucu(int YeniSayisi, DateTime Zaman, bool OrnekKaynak);
 
@@ -24,7 +24,7 @@ public sealed record SutTakipOzeti(
 {
     public static string KararDurumMetni(SutKarari karar, DateOnly bugun) => karar.Durum switch
     {
-        SutDuyuruDurumu.Reddedildi => "Reddedildi",
+        SutDuyuruDurumu.KuralHatali => $"Kural hatalı bulundu: {karar.HataNotu}. Elle kontrol edin.",
         SutDuyuruDurumu.Onaylandi when karar.YururlukTarihi > bugun => $"{SutKuralMetni.Tarih(karar.YururlukTarihi)} tarihinde başlar",
         SutDuyuruDurumu.Onaylandi => "Yürürlükte",
         _ => "Onay bekliyor"

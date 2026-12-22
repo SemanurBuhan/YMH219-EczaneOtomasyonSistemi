@@ -105,7 +105,8 @@ public class DenetimKaydi
         DenetimIslemi.SmsGonderildi => "SMS gönderildi",
         DenetimIslemi.TumVeriDisaAktarildi => "Bütün veri dışa aktarıldı",
         DenetimIslemi.SutDegisikligiOnaylandi => "SUT kuralı onaylandı",
-        DenetimIslemi.SutDegisikligiReddedildi => "SUT kuralı reddedildi",
+        DenetimIslemi.SutKuraliHataliBulundu => "SUT kuralı hatalı bulundu",
+        DenetimIslemi.SutKuraliYenidenIncelemeyeAlindi => "SUT kuralı yeniden incelemeye alındı",
         DenetimIslemi.KesintiKaydedildi => "SGK kesintisi kaydedildi",
         _ => islem.ToString()
     };

@@ -32,7 +32,7 @@ internal sealed class SutDuyurusuEslemesi : IEntityTypeConfiguration<SutDuyurusu
         duyuru.Property(d => d.AlinmaZamani).IsRequired();
         duyuru.Property(d => d.KararZamani);
         duyuru.Property(d => d.KararVerenKullaniciId);
-        duyuru.Property(d => d.RetNedeni).HasMaxLength(SutDuyurusu.RetNedeniEnFazlaUzunluk);
+        duyuru.Property(d => d.HataNotu).HasMaxLength(SutDuyurusu.HataNotuEnFazlaUzunluk);
 
         duyuru.Ignore(d => d.KaynakAdi);
 

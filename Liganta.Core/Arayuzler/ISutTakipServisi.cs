@@ -13,5 +13,7 @@ public interface ISutTakipServisi
 
     Task OnaylaAsync(Guid duyuruId, CancellationToken iptal = default);
 
-    Task ReddetAsync(Guid duyuruId, string neden, CancellationToken iptal = default);
+    Task KuralHataliBildirAsync(Guid duyuruId, string not, CancellationToken iptal = default);
+
+    Task YenidenIncelemeyeAlAsync(Guid duyuruId, CancellationToken iptal = default);
 }

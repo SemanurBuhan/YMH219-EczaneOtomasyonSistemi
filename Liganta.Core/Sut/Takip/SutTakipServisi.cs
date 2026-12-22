@@ -110,15 +110,26 @@ public sealed class SutTakipServisi : ISutTakipServisi
             $"SUT değişikliği onaylandı: {duyuru.Baslik} ({duyuru.KaynakAdi}, {duyuru.KaynakNo}). Kural {kural.Kod}, {SutKuralMetni.Tarih(kural.GecerlilikBaslangic)} tarihinden itibaren.", iptal);
     }
 
-    public async Task ReddetAsync(Guid duyuruId, string neden, CancellationToken iptal = default)
+    public async Task KuralHataliBildirAsync(Guid duyuruId, string not, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.SutTakibi);
         var kullaniciId = KullaniciIdGerektir();
         var duyuru = await DuyuruGerektirAsync(duyuruId, iptal);
-        duyuru.Reddet(Simdi, kullaniciId, neden);
+        duyuru.KuralHataliBildir(Simdi, kullaniciId, not);
         await _depo.KaydetAsync(iptal);
-        await _denetim.KaydetAsync(DenetimIslemi.SutDegisikligiReddedildi,
-            $"SUT değişikliği reddedildi: {duyuru.Baslik} ({duyuru.KaynakNo}). Neden: {duyuru.RetNedeni}", iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.SutKuraliHataliBulundu,
+            $"Programın hazırladığı kural hatalı bulundu: {duyuru.Baslik} ({duyuru.KaynakNo}). SUT değişikliği yürürlükte; kural düzeltilene kadar elle kontrol edilir. Not: {duyuru.HataNotu}", iptal);
+    }
+
+    public async Task YenidenIncelemeyeAlAsync(Guid duyuruId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.SutTakibi);
+        KullaniciIdGerektir();
+        var duyuru = await DuyuruGerektirAsync(duyuruId, iptal);
+        duyuru.YenidenIncelemeyeAl();
+        await _depo.KaydetAsync(iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.SutKuraliYenidenIncelemeyeAlindi,
+            $"Hatalı bulunan kural yeniden onay bekleyenlere alındı: {duyuru.Baslik} ({duyuru.KaynakNo}).", iptal);
     }
 
     private async Task<SutDuyurusu> DuyuruGerektirAsync(Guid id, CancellationToken iptal) =>

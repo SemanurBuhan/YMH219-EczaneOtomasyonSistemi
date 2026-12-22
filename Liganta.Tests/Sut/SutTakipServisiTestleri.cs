@@ -96,31 +96,54 @@ public class SutTakipServisiTestleri
     }
 
     [Fact]
-    public async Task E02_Reddedilen_Degisiklik_Kurala_Girmez_Nedeni_Kayitta_Kalir()
+    public async Task E02_Hatali_Bulunan_Kural_Kontrole_Girmez_Elle_Kontrol_Istenir()
     {
         var servis = Servis();
         await servis.TaraAsync();
         var duyuru = Duyuru("Gabapentin");
 
-        await servis.ReddetAsync(duyuru.Id, "Asıl metinde bu tanı kodları yok");
+        await servis.KuralHataliBildirAsync(duyuru.Id, "Asıl metinde bu tanı kodları yok");
 
-        Assert.Equal(SutDuyuruDurumu.Reddedildi, duyuru.Durum);
-        Assert.Equal("Asıl metinde bu tanı kodları yok", duyuru.RetNedeni);
+        Assert.Equal(SutDuyuruDurumu.KuralHatali, duyuru.Durum);
+        Assert.Equal("Asıl metinde bu tanı kodları yok", duyuru.HataNotu);
         Assert.False(Taslak(duyuru).OnayliMi);
         var ozet = await servis.OzetGetirAsync();
         var karar = Assert.Single(ozet.SonKararlar);
-        Assert.Equal("Reddedildi", SutTakipOzeti.KararDurumMetni(karar, ozet.Bugun));
+        Assert.Equal("Kural hatalı bulundu: Asıl metinde bu tanı kodları yok. Elle kontrol edin.", SutTakipOzeti.KararDurumMetni(karar, ozet.Bugun));
         Assert.Equal(2, ozet.Bekleyenler.Count);
+        Assert.Contains(_denetim.Kayitlar, k => k.Islem == DenetimIslemi.SutKuraliHataliBulundu && k.Aciklama!.Contains("elle kontrol"));
     }
 
     [Fact]
-    public async Task Nedensiz_Ret_Ve_Ikinci_Karar_Reddedilir()
+    public async Task E02_Hatali_Kural_Yeniden_Incelemeye_Alinip_Onaylanabilir()
+    {
+        var servis = Servis();
+        await servis.TaraAsync();
+        var duyuru = Duyuru("Gabapentin");
+        await servis.KuralHataliBildirAsync(duyuru.Id, "Tanı kodu eksik");
+
+        await servis.YenidenIncelemeyeAlAsync(duyuru.Id);
+
+        Assert.Equal(SutDuyuruDurumu.Bekliyor, duyuru.Durum);
+        Assert.Null(duyuru.HataNotu);
+        Assert.Null(duyuru.KararZamani);
+        var ozet = await servis.OzetGetirAsync();
+        Assert.Equal(3, ozet.Bekleyenler.Count);
+        Assert.Empty(ozet.SonKararlar);
+        Assert.Contains(_denetim.Kayitlar, k => k.Islem == DenetimIslemi.SutKuraliYenidenIncelemeyeAlindi);
+        await servis.OnaylaAsync(duyuru.Id);
+        Assert.True(Taslak(duyuru).OnayliMi);
+        await Assert.ThrowsAsync<SutHatasi>(() => servis.YenidenIncelemeyeAlAsync(duyuru.Id));
+    }
+
+    [Fact]
+    public async Task Notsuz_Hata_Bildirimi_Ve_Ikinci_Karar_Kabul_Edilmez()
     {
         var servis = Servis();
         await servis.TaraAsync();
         var duyuru = Duyuru("Enteral");
 
-        await Assert.ThrowsAsync<SutHatasi>(() => servis.ReddetAsync(duyuru.Id, "  "));
+        await Assert.ThrowsAsync<SutHatasi>(() => servis.KuralHataliBildirAsync(duyuru.Id, "  "));
         await servis.OnaylaAsync(duyuru.Id);
         var hata = await Assert.ThrowsAsync<SutHatasi>(() => servis.OnaylaAsync(duyuru.Id));
         Assert.Contains("zaten", hata.Message);
@@ -161,7 +184,8 @@ public class SutTakipServisiTestleri
         var muhasebeci = Servis(Rol.Muhasebeci);
         Assert.Equal(3, (await muhasebeci.OzetGetirAsync()).Bekleyenler.Count);
         await Assert.ThrowsAsync<YetkisizIslemHatasi>(() => muhasebeci.OnaylaAsync(id));
-        await Assert.ThrowsAsync<YetkisizIslemHatasi>(() => muhasebeci.ReddetAsync(id, "Uygun değil"));
+        await Assert.ThrowsAsync<YetkisizIslemHatasi>(() => muhasebeci.KuralHataliBildirAsync(id, "Uygun değil"));
+        await Assert.ThrowsAsync<YetkisizIslemHatasi>(() => muhasebeci.YenidenIncelemeyeAlAsync(id));
         Assert.Equal(SutDuyuruDurumu.Bekliyor, Duyuru("Statin").Durum);
     }
 

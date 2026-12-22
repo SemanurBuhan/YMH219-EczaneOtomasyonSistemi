@@ -97,13 +97,32 @@ public sealed class SutTakipPostgreSqlTestleri : IAsyncLifetime
         }
 
         var tekrar = await Record.ExceptionAsync(() => _vt.KomutAsync(
-            "INSERT INTO kural.sut_duyurulari SELECT gen_random_uuid(), kaynak_no, tur, yayin_tarihi, baslik, ne_degisti, kimi_etkiler, yururluk_tarihi, asil_metin, kural_id, onceki_kural_id, durum, alinma_zamani, karar_zamani, karar_veren_kullanici_id, ret_nedeni FROM kural.sut_duyurulari LIMIT 1"));
+            "INSERT INTO kural.sut_duyurulari SELECT gen_random_uuid(), kaynak_no, tur, yayin_tarihi, baslik, ne_degisti, kimi_etkiler, yururluk_tarihi, asil_metin, kural_id, onceki_kural_id, durum, alinma_zamani, karar_zamani, karar_veren_kullanici_id, hata_notu FROM kural.sut_duyurulari LIMIT 1"));
         var kararsizOnay = await Record.ExceptionAsync(() => _vt.KomutAsync("UPDATE kural.sut_duyurulari SET durum = 'Onaylandi'"));
 
         Assert.NotNull(tekrar);
         Assert.Contains("ix_sut_duyurulari", tekrar.Message);
         Assert.NotNull(kararsizOnay);
         Assert.Contains("ck_sut_duyurulari_karar", kararsizOnay.Message);
+    }
+
+    [Fact]
+    public async Task E02_Hatali_Kural_Kaydedilir_Ve_Yeniden_Incelemeye_Alinir()
+    {
+        await using var baglam = _vt.YeniBaglam();
+        var servis = await TakipAsync(baglam);
+        await servis.TaraAsync();
+        var id = (await servis.OzetGetirAsync()).Bekleyenler[0].Duyuru.Id;
+
+        await servis.KuralHataliBildirAsync(id, "Tanı kodu listesi eksik");
+        var hataliDurum = await _vt.TekDegerAsync<string>($"SELECT durum FROM kural.sut_duyurulari WHERE id = '{id}'");
+        var not = await _vt.TekDegerAsync<string>($"SELECT hata_notu FROM kural.sut_duyurulari WHERE id = '{id}'");
+        await servis.YenidenIncelemeyeAlAsync(id);
+
+        Assert.Equal("KuralHatali", hataliDurum);
+        Assert.Equal("Tanı kodu listesi eksik", not);
+        Assert.Equal("Bekliyor", await _vt.TekDegerAsync<string>($"SELECT durum FROM kural.sut_duyurulari WHERE id = '{id}'"));
+        Assert.Contains((await servis.OzetGetirAsync()).Bekleyenler, b => b.Duyuru.Id == id);
     }
 
     [Fact]
@@ -124,7 +143,7 @@ public sealed class SutTakipPostgreSqlTestleri : IAsyncLifetime
         var duyuruB = await ikinci.SutDuyurulari.FirstAsync(d => d.Id == id);
 
         await a.OnaylaAsync(id);
-        var hata = await Record.ExceptionAsync(() => b.ReddetAsync(id, "Asıl metinle uyuşmuyor"));
+        var hata = await Record.ExceptionAsync(() => b.KuralHataliBildirAsync(id, "Asıl metinle uyuşmuyor"));
 
         Assert.IsType<EszamanlilikHatasi>(hata);
         Assert.Equal("Onaylandi", await _vt.TekDegerAsync<string>($"SELECT durum FROM kural.sut_duyurulari WHERE id = '{id}'"));

@@ -53,7 +53,7 @@ public class SutTakipRepository : ISutTakipRepository
                from u in kullanicilar.DefaultIfEmpty()
                orderby d.KararZamani descending
                select new SutKarari(d.Id, d.KararZamani!.Value, d.Baslik, d.Tur == SutDuyuruTuru.ResmiGazete ? "Resmî Gazete" : "SGK duyurusu",
-                   d.YururlukTarihi, d.Durum, u != null ? u.AdSoyad : null, d.RetNedeni))
+                   d.YururlukTarihi, d.Durum, u != null ? u.AdSoyad : null, d.HataNotu))
             .Take(adet)
             .ToListAsync(iptal);
 

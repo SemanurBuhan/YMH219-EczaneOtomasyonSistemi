@@ -46,7 +46,7 @@ public sealed class SahteSutTakipRepository : ISutTakipRepository
             .OrderByDescending(d => d.KararZamani)
             .Take(adet)
             .Select(d => new SutKarari(d.Id, d.KararZamani!.Value, d.Baslik, d.KaynakAdi, d.YururlukTarihi, d.Durum,
-                d.KararVerenKullaniciId is { } id ? KullaniciAdlari.GetValueOrDefault(id) : null, d.RetNedeni))
+                d.KararVerenKullaniciId is { } id ? KullaniciAdlari.GetValueOrDefault(id) : null, d.HataNotu))
             .ToList());
 
     public Task<IReadOnlyList<SutKurali>> KurallariGetirAsync(CancellationToken iptal = default) =>

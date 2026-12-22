@@ -271,6 +271,17 @@ public static class NasilYaparimRehberi
                 "Soldaki menüden Raporlar'ı açın.",
                 "Soldan bir rapor seçin; tarih aralığını değiştirip Yenile'ye basın.",
                 "Excel'e aktar ile raporu kaydedebilirsiniz."
+            ]),
+        new("sut-degisikligi", "SUT değişikliğini kurala geçirme",
+            "Yayımlanan SUT değişikliği yürürlüktedir; SUT takibinde programın hazırladığı kuralı onaylar ya da kural hatalıysa bildirirsiniz.",
+            ProgramEkrani.HastalarVeVeresiye,
+            ["sut degisikligi", "sut duyurusu", "sut takib", "kurali onayla", "kural hatali", "yeniden incele", "resmi gazete"],
+            [
+                "Soldaki menüden Hastalar ve kurum > SUT takibi'ni açın.",
+                "Kartta Asıl metni aç ile duyurunun tamamını okuyun ve kesik çizgili kutudaki kuralla karşılaştırın.",
+                "Kural doğruysa Kuralı onayla'ya basın; kural yürürlük tarihinden itibaren reçete kontrolüne girer.",
+                "Kural yanlışsa Kural hatalı'ya basıp neyin yanlış olduğunu yazın. SUT değişikliği yine yürürlüktedir; kural düzeltilene kadar bu ilaçlarda asıl metne göre elle kontrol yapın.",
+                "Son değişikliklerde Yeniden incele'ye basınca kural yeniden onay bekleyenlere döner."
             ])
     ];
 

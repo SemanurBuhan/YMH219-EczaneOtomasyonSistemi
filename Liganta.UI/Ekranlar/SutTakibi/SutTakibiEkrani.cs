@@ -20,6 +20,8 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
 {
     public const string GuvenceNotu = "Onaylamadığınız hiçbir değişiklik reçete kontrolüne girmez. Her kural kaynağıyla ve geçerlilik tarihiyle saklanır; eski reçeteler eski kurala göre kontrol edilir.";
 
+    public const string YenidenInceleMetni = "Yeniden incele";
+
     private const int SagSutunGenisligi = 330;
     private const int IkiSutunEnAz = 860;
 
@@ -49,6 +51,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
     private SutTakipOzeti? _ozet;
     private bool _mesgul;
     private bool _yerlesiyor;
+    private Font? _baglantiYazisi;
 
     public SutTakibiEkrani(TemaYoneticisi tema, ISutTakipServisi servis, IKesintiServisi kesintiler, IYetkiDenetleyici yetki, TimeProvider saat, SemaphoreSlim kilit, IsTakipcisi isler)
     {
@@ -109,6 +112,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         if (disposing)
         {
             _tema.TemaDegisti -= TemaDegisti;
+            _baglantiYazisi?.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -148,8 +152,12 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
             new(nameof(KararSatiri.Tarih), "Tarih", 120, 90),
             new(nameof(KararSatiri.Degisiklik), "Değişiklik", 320, 140),
             new(nameof(KararSatiri.Onaylayan), "Karar veren", 140, 90),
-            new(nameof(KararSatiri.Durum), "Durum", 180, 100)
+            new(nameof(KararSatiri.Durum), "Durum", 220, 100),
+            new(nameof(KararSatiri.Islem), " ", 120, 90)
         ]);
+        _gorunum.Columns[nameof(KararSatiri.Islem)].Visible = _kararVerebilir;
+        _gorunum.RowCellClick += SonKararTiklandi;
+        _gorunum.RowCellStyle += SonKararBicimi;
         _tablo.DataSource = new List<KararSatiri>();
 
         _kuralKarti.ListeIstendi += (_, _) => KuralListesiniAc();
@@ -404,7 +412,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
             {
                 var kart = new DegisiklikKarti(degisiklik, _kararVerebilir);
                 kart.OnayIstendi += (_, _) => Onayla(kart.Degisiklik);
-                kart.RetIstendi += (_, _) => Reddet(kart.Degisiklik);
+                kart.KuralHataliIstendi += (_, _) => KuralHatali(kart.Degisiklik);
                 kart.AsilMetinIstendi += (_, _) => AsilMetniAc(kart.Degisiklik);
                 kart.RenkleriUygula(_tema.Etkin);
                 _kartlar.Add(kart);
@@ -416,10 +424,12 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
             _kuralKarti.Goster(ozet);
             _kesintiKarti.Goster(oneriler, kesintiSayisi);
             _tablo.DataSource = ozet.SonKararlar.Select(k => new KararSatiri(
+                k.DuyuruId,
                 TurkiyeSaati.Yerel(k.KararZamani).ToString("d MMM yyyy HH:mm", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")),
                 $"{k.Baslik} ({k.KaynakAdi})",
                 k.KararVeren ?? "—",
-                SutTakipOzeti.KararDurumMetni(k, ozet.Bugun) + (k.RetNedeni is { } neden ? $": {neden}" : string.Empty))).ToList();
+                SutTakipOzeti.KararDurumMetni(k, ozet.Bugun),
+                k.Durum == SutDuyuruDurumu.KuralHatali ? YenidenInceleMetni : string.Empty)).ToList();
         }
         finally
         {
@@ -438,15 +448,39 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         KararVer(() => _servis.OnaylaAsync(degisiklik.Duyuru.Id, _isler.Iptal), $"{degisiklik.Taslak.Kod} kuralı onaylandı; {SutKuralMetni.Tarih(degisiklik.Taslak.GecerlilikBaslangic)} tarihinden itibaren reçete kontrolünde kullanılır.");
     }
 
-    private void Reddet(BekleyenSutDegisikligi degisiklik)
+    private void KuralHatali(BekleyenSutDegisikligi degisiklik)
     {
-        using var pencere = new RetPenceresi(degisiklik.Duyuru.Baslik);
+        using var pencere = new KuralHataliPenceresi(degisiklik.Duyuru.Baslik);
         if (pencere.ShowDialog(FindForm()) != DialogResult.OK)
         {
             return;
         }
-        var neden = pencere.Neden;
-        KararVer(() => _servis.ReddetAsync(degisiklik.Duyuru.Id, neden, _isler.Iptal), "Değişiklik reddedildi; kural reçete kontrolüne girmeyecek.");
+        var not = pencere.Not;
+        KararVer(() => _servis.KuralHataliBildirAsync(degisiklik.Duyuru.Id, not, _isler.Iptal), "Kural hatalı olarak işaretlendi. SUT değişikliği yürürlükte; bu ilaçlarda asıl metne göre elle kontrol yapın.");
+    }
+
+    private void SonKararTiklandi(object? gonderen, DevExpress.XtraGrid.Views.Grid.RowCellClickEventArgs e)
+    {
+        if (!_kararVerebilir || e.Column.FieldName != nameof(KararSatiri.Islem) || _gorunum.GetRow(e.RowHandle) is not KararSatiri { Islem.Length: > 0 } satir)
+        {
+            return;
+        }
+        KararVer(() => _servis.YenidenIncelemeyeAlAsync(satir.DuyuruId, _isler.Iptal), "Kural yeniden onay bekleyenlere alındı.");
+    }
+
+    private void SonKararBicimi(object? gonderen, DevExpress.XtraGrid.Views.Grid.RowCellStyleEventArgs e)
+    {
+        if (e.Column.FieldName != nameof(KararSatiri.Islem))
+        {
+            return;
+        }
+        e.Appearance.ForeColor = _tema.Etkin.Durum(DurumRengi.Bilgi).Yazi;
+        if (_baglantiYazisi is null || !_baglantiYazisi.FontFamily.Equals(e.Appearance.Font.FontFamily) || _baglantiYazisi.Size != e.Appearance.Font.Size)
+        {
+            _baglantiYazisi?.Dispose();
+            _baglantiYazisi = new Font(e.Appearance.Font, FontStyle.Underline);
+        }
+        e.Appearance.Font = _baglantiYazisi;
     }
 
     private void KararVer(Func<Task> karar, string basariMesaji)
@@ -595,7 +629,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         }, "sut-kesinti-ekle");
     }
 
-    private sealed record KararSatiri(string Tarih, string Degisiklik, string Onaylayan, string Durum);
+    private sealed record KararSatiri(Guid DuyuruId, string Tarih, string Degisiklik, string Onaylayan, string Durum, string Islem);
 
     private sealed record KuralSatiri(string Kod, string Aciklama, string Kapsam, string Gecerlilik, string Durum, string Kaynak);
 

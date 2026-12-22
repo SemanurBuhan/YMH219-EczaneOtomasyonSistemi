@@ -15,6 +15,8 @@ public class NasilYaparimRehberiTestleri
     [InlineData("Parolamı nasıl değiştiririm?", "parola")]
     [InlineData("Giden kutusundaki reçeteleri nasıl gönderirim?", "giden-kutusu")]
     [InlineData("Stok sayımı nasıl yapılır?", "sayim")]
+    [InlineData("SUT değişikliğini nasıl onaylarım?", "sut-degisikligi")]
+    [InlineData("Kural hatalıysa nasıl bildiririm?", "sut-degisikligi")]
     public void E18_Nasil_Sorusu_Dogru_Rehbere_Kesin_Eslesir(string soru, string beklenen)
     {
         var eslesme = NasilYaparimRehberi.Eslestir(soru);
@@ -66,4 +68,14 @@ public class NasilYaparimRehberiTestleri
     [Fact]
     public void Adimsiz_Rehber_Konusu_Olusturulamaz() =>
         Assert.Throws<ArgumentException>(() => new RehberKonusu("x", "X", "Özet", ProgramEkrani.Kasa, ["kasa"], []));
+
+    [Fact]
+    public void Sut_Degisikligi_Rehberi_Degisikligin_Reddedilemeyecegini_Soyler()
+    {
+        var konu = NasilYaparimRehberi.Bul("sut-degisikligi");
+
+        Assert.NotNull(konu);
+        Assert.Contains(konu.Adimlar, a => a.Contains("elle kontrol"));
+        Assert.DoesNotContain(konu.Adimlar, a => a.Contains("Reddet"));
+    }
 }
