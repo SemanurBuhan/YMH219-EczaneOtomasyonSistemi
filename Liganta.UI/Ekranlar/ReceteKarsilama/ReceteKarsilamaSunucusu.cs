@@ -70,6 +70,8 @@ public sealed class ReceteKarsilamaSunucusu
     private static bool BilinenHataMi(Exception hata) =>
         hata is ReceteHatasi or SatisHatasi or StokHatasi or YetkisizIslemHatasi or OturumGecersizHatasi or PosBaglantiHatasi or MedulaBaglantiHatasi or ArgumentException;
 
+    public const string HastaGetiriliyorMetni = "Hasta bilgileri getiriliyor…";
+
     public void Baslat()
     {
         _gorunum.MesajGoster(BaslangicMesaji, DurumRengi.Bilgi);
@@ -370,7 +372,7 @@ public sealed class ReceteKarsilamaSunucusu
             return;
         }
         var servis = sp.GetRequiredService<IReceteServisi>();
-        _gorunum.BekleniyorGoster(true, "E-reçete MEDULA'dan sorgulanıyor. MEDULA yanıt vermezse en fazla 20 saniye beklenir.", false);
+        _gorunum.YukleniyorGoster(HastaGetiriliyorMetni, "E-reçete MEDULA'dan sorgulanıyor. MEDULA yanıt vermezse en fazla 20 saniye beklenir.");
         var sonuc = await servis.EReceteSorgulaAsync(eReceteNo, null, iptal);
         if (sonuc.HastaSecilmeliMi)
         {
@@ -381,7 +383,7 @@ public sealed class ReceteKarsilamaSunucusu
                 _gorunum.MesajGoster("Hasta seçilmediği için reçete açılmadı. Aynı adda birden çok hasta var; doğru kişiyi seçin.", DurumRengi.Uyari);
                 return;
             }
-            _gorunum.BekleniyorGoster(true, "E-reçete MEDULA'dan sorgulanıyor.", false);
+            _gorunum.YukleniyorGoster(HastaGetiriliyorMetni, "E-reçete MEDULA'dan sorgulanıyor.");
             sonuc = await servis.EReceteSorgulaAsync(eReceteNo, hastaId, iptal);
         }
         _gorunum.BekleniyorGoster(false, null, false);

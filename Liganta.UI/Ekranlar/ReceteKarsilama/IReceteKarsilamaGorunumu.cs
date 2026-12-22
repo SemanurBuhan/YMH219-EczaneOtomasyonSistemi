@@ -18,6 +18,8 @@ public interface IReceteKarsilamaGorunumu
 
     void GidenKutusuOzetiniGoster(int bekleyen, int reddedilen, int yarimKalan);
 
+    void YukleniyorGoster(string? baslik, string? aciklama);
+
     void OkutmayiTemizle();
 
     void OkutmayaOdaklan();

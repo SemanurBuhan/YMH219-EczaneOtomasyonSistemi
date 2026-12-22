@@ -1,3 +1,4 @@
+using DevExpress.Utils.Menu;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraGrid;
@@ -14,9 +15,11 @@ using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ekranlar.ReceteKarsilama;
 
-public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunumu, IEkranKisayollari
+public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunumu, IEkranKisayollari, IEnAzYukseklikBildiren
 {
-    private sealed record TabloSatiri(Guid KalemId, string Ilac, string Kullanim, int Adet, string Karekod, decimal HastaOder, decimal KurumOder, bool Tamam, bool Kismi);
+    private sealed record TabloSatiri(Guid KalemId, string Ilac, string Kullanim, int Adet, string Karekod, decimal HastaOder, decimal KurumOder, bool Tamam, bool Kismi, bool Okutuldu);
+
+    public const string TutarBekleniyorMetni = "Tutar kutular okutulunca hesaplanır";
 
     private static readonly string[] AdimAdlari = ["Reçeteyi bul", "Karekodları okut", "Kontrol et", "MEDULA'ya gönder", "Ödeme"];
 
@@ -28,6 +31,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
     private Font? _kalinHucreYazisi;
     private Font? _ilacAdiYazisi;
     private bool _yerlesiyor;
+    private int _enAzYukseklik;
     private ReceteKarsilamaSunucusu? _sunucu;
     private ReceteEkranVerisi? _veri;
     private DurumRengi? _mesajRengi;
@@ -45,11 +49,17 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
     private readonly TextEdit _okutma = new();
     private readonly SimpleButton _demoKutu = new() { Text = "Demo kutu okut" };
     private readonly SimpleButton _elleRecete = new() { Text = "Elle reçete gir" };
-    private readonly LabelControl _gidenOzeti = new();
-    private readonly SimpleButton _yarimKalanlar = new() { Text = "Yarım kalanlar" };
-    private readonly SimpleButton _gidenKutusu = new() { Text = "Giden kutusu" };
-    private readonly SimpleButton _reddedilenler = new() { Text = "Reddedilenler" };
+    private readonly DropDownButton _listeler = new() { Text = "Listeler" };
+    private readonly DXPopupMenu _listeMenusu = new();
+    private readonly DXMenuItem _yarimOgesi = new("Yarım kalanlar");
+    private readonly DXMenuItem _gidenOgesi = new("Giden kutusu");
+    private readonly DXMenuItem _redOgesi = new("Reddedilenler");
+    private readonly PanelControl _gidenBandi = new();
+    private readonly LabelControl _gidenMetni = new();
     private readonly SimpleButton _simdiGonder = new() { Text = "Şimdi gönder" };
+    private readonly DevExpress.XtraWaitForm.ProgressPanel _yukleniyor = new();
+    private bool _yukleniyorMu;
+    private int _bekleyenSayisi;
 
     private readonly PanelControl _hastaKarti = new();
     private readonly LabelControl _avatar = new();
@@ -108,7 +118,6 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
 
     private void Kur()
     {
-        AutoScroll = true;
         _baslik.Appearance.Font = Baslikli(18F);
         _baslik.Appearance.Options.UseFont = true;
         _baslik.AutoSizeMode = LabelAutoSizeMode.None;
@@ -135,13 +144,26 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         _okutma.KeyDown += OkutmaTusuBasildi;
         _demoKutu.Click += (_, _) => _sunucu?.DemoKutuOkut();
         _elleRecete.Click += (_, _) => _sunucu?.ElleReceteGir(_okutma.Text);
-        _gidenOzeti.AutoSizeMode = LabelAutoSizeMode.None;
-        _gidenOzeti.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
-        _gidenOzeti.Appearance.Options.UseTextOptions = true;
-        _yarimKalanlar.Click += (_, _) => _sunucu?.YarimKalanlariAc();
-        _gidenKutusu.Click += (_, _) => _sunucu?.GidenKutusunuAc();
-        _reddedilenler.Click += (_, _) => _sunucu?.ReddedilenleriAc();
+        _yarimOgesi.Click += (_, _) => _sunucu?.YarimKalanlariAc();
+        _gidenOgesi.Click += (_, _) => _sunucu?.GidenKutusunuAc();
+        _redOgesi.Click += (_, _) => _sunucu?.ReddedilenleriAc();
+        _listeMenusu.Items.Add(_yarimOgesi);
+        _listeMenusu.Items.Add(_gidenOgesi);
+        _listeMenusu.Items.Add(_redOgesi);
+        _listeler.DropDownControl = _listeMenusu;
+        _listeler.ActAsDropDown = true;
+        _gidenBandi.BorderStyle = BorderStyles.NoBorder;
+        _gidenMetni.AutoSizeMode = LabelAutoSizeMode.None;
+        _gidenMetni.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+        _gidenMetni.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
+        _gidenMetni.Appearance.Options.UseTextOptions = true;
         _simdiGonder.Click += (_, _) => _sunucu?.GidenKutusunuSimdiGonder();
+        _gidenBandi.Controls.AddRange([_gidenMetni, _simdiGonder]);
+        Goster(_gidenBandi, false);
+        _yukleniyor.Caption = "Hasta bilgileri getiriliyor…";
+        _yukleniyor.ShowDescription = true;
+        _yukleniyor.AnimationToTextDistance = 12;
+        Goster(_yukleniyor, false);
 
         _hastaKarti.BorderStyle = BorderStyles.Simple;
         _avatar.AutoSizeMode = LabelAutoSizeMode.None;
@@ -242,9 +264,11 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         _kontrolPaneli.BoyutDegisti += (_, _) => PerformLayout();
         Goster(_kontrolPaneli, false);
 
-        Controls.AddRange([_baslik, .. _adimlar, _mesajKutusu, _okutma, _demoKutu, _elleRecete, _gidenOzeti, _yarimKalanlar, _gidenKutusu, _reddedilenler, _simdiGonder,
-            _hastaKarti, _digerBandi, _bosMetin, _tablo, _toplamMetni, _bekleyenPanel, _gonder, _beklet, _kutuCikar, _gonderNotu, _odemeKarti, _kontrolPaneli]);
+        _gorunum.CustomColumnDisplayText += TutarYazisi;
+        Controls.AddRange([_baslik, .. _adimlar, _mesajKutusu, _okutma, _demoKutu, _elleRecete, _listeler, _gidenBandi,
+            _hastaKarti, _digerBandi, _bosMetin, _tablo, _toplamMetni, _bekleyenPanel, _gonder, _beklet, _kutuCikar, _gonderNotu, _odemeKarti, _kontrolPaneli, _yukleniyor]);
         _bekleyenPanel.BringToFront();
+        _yukleniyor.BringToFront();
     }
 
     private int Ol(int piksel) => Olcu.Ol(this, piksel);
@@ -324,9 +348,9 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         {
             var kenar = Ol(32);
             var bosluk = Ol(10);
-            var genislik = Math.Max(ClientSize.Width - 2 * kenar, Ol(520));
-            var x0 = kenar + AutoScrollPosition.X;
-            var y = Ol(20) + AutoScrollPosition.Y;
+            var genislik = Math.Max(ClientSize.Width - 2 * kenar, Ol(280));
+            var x0 = kenar;
+            var y = Ol(20);
             var ust = y;
 
             var baslikYuk = Olcu.SatirYuksekligi(Olcu.Yazi(_baslik));
@@ -347,6 +371,41 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             }
             y += bosluk;
 
+            var dugmeYuk = Olcu.DugmeYuksekligi(_demoKutu);
+            var okutmaYuk = Math.Max(_okutma.Height, dugmeYuk);
+            var dugmeler = new List<(Control, int, int)>
+            {
+                (_demoKutu, Olcu.DugmeGenisligi(_demoKutu), dugmeYuk),
+                (_elleRecete, Olcu.DugmeGenisligi(_elleRecete), dugmeYuk),
+                (_listeler, Olcu.DugmeGenisligi(_listeler) + Ol(28), dugmeYuk)
+            };
+            var dugmeToplam = dugmeler.Sum(o => o.Item2) + Ol(8) * dugmeler.Count;
+            if (genislik - dugmeToplam >= Ol(220))
+            {
+                Yerlestir(_okutma, x0, y + (okutmaYuk - _okutma.Height) / 2, genislik - dugmeToplam, _okutma.Height);
+                Akit(dugmeler, x0 + genislik - dugmeToplam + Ol(8), y + (okutmaYuk - dugmeYuk) / 2, dugmeToplam - Ol(8), true);
+                y += okutmaYuk;
+            }
+            else
+            {
+                Yerlestir(_okutma, x0, y, genislik, _okutma.Height);
+                y = Akit(dugmeler, x0, y + _okutma.Height + Ol(8), genislik, false);
+            }
+            y += bosluk;
+
+            if (Gorunur(_gidenBandi))
+            {
+                var ic = Ol(12);
+                var gonderGen = Olcu.DugmeGenisligi(_simdiGonder);
+                var metinGen = Math.Max(Ol(120), genislik - 2 * ic - gonderGen - Ol(12));
+                var metinYuk = Olcu.Yukseklik(_gidenMetni, metinGen);
+                var bantYuk = Math.Max(metinYuk, dugmeYuk) + 2 * Ol(6);
+                Yerlestir(_gidenBandi, x0, y, genislik, bantYuk);
+                Yerlestir(_gidenMetni, ic, (bantYuk - metinYuk) / 2, metinGen, metinYuk);
+                Yerlestir(_simdiGonder, genislik - ic - gonderGen, (bantYuk - dugmeYuk) / 2, gonderGen, dugmeYuk);
+                y += bantYuk + bosluk;
+            }
+
             if (Gorunur(_mesajKutusu))
             {
                 var ic = Ol(12);
@@ -355,37 +414,6 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
                 Yerlestir(_mesaj, ic, Ol(6), genislik - 2 * ic, metinYuk);
                 y += metinYuk + 2 * Ol(6) + bosluk;
             }
-
-            var dugmeYuk = Olcu.DugmeYuksekligi(_demoKutu);
-            var okutmaYuk = Math.Max(_okutma.Height, dugmeYuk);
-            var sol = new List<(Control, int, int)>
-            {
-                (_okutma, Math.Min(Ol(420), Math.Max(Ol(240), genislik * 2 / 5)), _okutma.Height),
-                (_demoKutu, Olcu.DugmeGenisligi(_demoKutu), dugmeYuk),
-                (_elleRecete, Olcu.DugmeGenisligi(_elleRecete), dugmeYuk)
-            };
-            var sag = new List<(Control, int, int)>
-            {
-                (_gidenOzeti, Olcu.Genislik(_gidenOzeti) + Ol(4), Olcu.SatirYuksekligi(Olcu.Yazi(_gidenOzeti))),
-                (_yarimKalanlar, Olcu.DugmeGenisligi(_yarimKalanlar), dugmeYuk),
-                (_gidenKutusu, Olcu.DugmeGenisligi(_gidenKutusu), dugmeYuk),
-                (_reddedilenler, Olcu.DugmeGenisligi(_reddedilenler), dugmeYuk),
-                (_simdiGonder, Olcu.DugmeGenisligi(_simdiGonder), dugmeYuk)
-            };
-            var solGen = sol.Sum(o => o.Item2) + Ol(8) * (sol.Count - 1);
-            var sagGen = sag.Sum(o => o.Item2) + Ol(8) * (sag.Count - 1);
-            if (solGen + Ol(24) + sagGen <= genislik)
-            {
-                Akit(sol, x0, y, solGen, false);
-                Akit(sag, x0 + solGen + Ol(24), y, genislik - solGen - Ol(24), true);
-                y += Math.Max(okutmaYuk, dugmeYuk);
-            }
-            else
-            {
-                y = Akit(sol, x0, y, genislik, false) + Ol(8);
-                y = Akit(sag, x0, y, genislik, true);
-            }
-            y += bosluk;
 
             if (Gorunur(_hastaKarti))
             {
@@ -422,17 +450,24 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             var altDugmeYuk = altSatirlar * (altDugmeler.Where(d => Gorunur(d.Item1)).Select(d => d.Item3).DefaultIfEmpty(0).Max() + Ol(8)) - Ol(8);
             var notYuk = Olcu.Yukseklik(_gonderNotu, solAlan);
             var altBolum = (toplamYuk > 0 ? toplamYuk + Ol(8) : 0) + altDugmeYuk + Ol(8) + notYuk;
-            var tabloYuk = Math.Max(Ol(160), ClientSize.Height - (y - AutoScrollPosition.Y) - altBolum - bosluk - Ol(20));
+            var tabloYuk = Math.Max(Ol(160), ClientSize.Height - y - altBolum - bosluk - Ol(20));
             var anaY = y;
 
             if (Gorunur(_tablo))
             {
                 Yerlestir(_tablo, x0, anaY, solAlan, tabloYuk);
+                SutunlariSigdir(solAlan);
             }
             if (Gorunur(_bosMetin))
             {
                 var bosYuk = Olcu.Yukseklik(_bosMetin, solAlan - Ol(40));
                 Yerlestir(_bosMetin, x0 + Ol(20), anaY + Math.Max(0, (tabloYuk - bosYuk) / 3), solAlan - Ol(40), bosYuk);
+            }
+            if (Gorunur(_yukleniyor))
+            {
+                var yGen = Math.Min(solAlan, Ol(420));
+                var yYuk = Ol(76);
+                Yerlestir(_yukleniyor, x0 + (solAlan - yGen) / 2, anaY + Math.Max(0, (tabloYuk - yYuk) / 3), yGen, yYuk);
             }
             var by = anaY + tabloYuk + Ol(8);
             if (Gorunur(_toplamMetni))
@@ -461,6 +496,8 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             Yerlestir(_gonderNotu, x0, by, solAlan, notYuk);
             by += notYuk;
 
+            var solAlt = by;
+            var sagDogal = anaY;
             var sagX = yanYana ? x0 + solAlan + Ol(16) : x0;
             var sy = yanYana ? anaY : by + Ol(12);
             if (!yanYana)
@@ -470,6 +507,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             if (Gorunur(_odemeKarti))
             {
                 var kartYuk = OdemeKartiniYerlestir(sagSutun);
+                sagDogal += kartYuk + Ol(12);
                 if (yanYana && !Gorunur(_kontrolPaneli))
                 {
                     kartYuk = Math.Max(kartYuk, by - anaY);
@@ -482,6 +520,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
                 var simge = _kontrolPaneli.Boyut == KontrolPaneliBoyutu.Simge;
                 var panelGen = simge ? _kontrolPaneli.SimgeGenisligi : sagSutun;
                 var panelYuk = _kontrolPaneli.IstenenYukseklik(panelGen);
+                sagDogal += panelYuk;
                 if (!simge && yanYana)
                 {
                     panelYuk = Math.Max(panelYuk, by - sy);
@@ -490,12 +529,15 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
                 sy += panelYuk;
             }
             by = Math.Max(by, sy);
-            var icerikYuk = by - AutoScrollPosition.Y + Ol(20);
-            var enAzGenislik = genislik + 2 * kenar;
-            var enAz = new Size(enAzGenislik > ClientSize.Width ? enAzGenislik : 0, icerikYuk > ClientSize.Height ? icerikYuk : 0);
-            if (AutoScrollMinSize != enAz)
+            var fark = tabloYuk - Ol(160);
+            var enAz = (yanYana ? Math.Max(solAlt - fark, sagDogal) : by - fark) + Ol(20);
+            if (enAz != _enAzYukseklik)
             {
-                AutoScrollMinSize = enAz;
+                _enAzYukseklik = enAz;
+                if (IsHandleCreated && Parent is { } kap)
+                {
+                    BeginInvoke(() => kap.PerformLayout());
+                }
             }
         }
         finally
@@ -504,6 +546,8 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             _yerlesiyor = false;
         }
     }
+
+    public int EnAzYukseklik(int genislik) => _enAzYukseklik;
 
     private int AltSatirSayisi(IReadOnlyList<(Control Kontrol, int Genislik, int Yukseklik)> ogeler, int genislik)
     {
@@ -649,7 +693,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         Goster(_hastaKarti, acik);
         Goster(_tablo, acik);
         Goster(_toplamMetni, acik);
-        Goster(_bosMetin, !acik);
+        Goster(_bosMetin, !acik && !_yukleniyorMu);
         Goster(_digerBandi, acik && veri!.DigerEReceteler.Count > 0);
         Goster(_kontrolPaneli, acik);
         if (veri is null)
@@ -689,7 +733,8 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
                 s.HastaOder,
                 s.KurumOder,
                 s.TamamlandiMi,
-                s.EslenenAdet > 0 && !s.TamamlandiMi)).ToList();
+                s.EslenenAdet > 0 && !s.TamamlandiMi,
+                s.EslenenAdet > 0)).ToList();
             _tablo.DataSource = satirlar;
             var sira = satirlar.FindIndex(s => s.KalemId == odakli);
             _gorunum.FocusedRowHandle = sira < 0 ? 0 : sira;
@@ -699,7 +744,9 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             _programatik = false;
         }
         var basiMetni = ozet.ReceteBasiPay > 0 ? $"Reçete başı katılım payı {Para.Metin(ozet.ReceteBasiPay)} dahil" : "Reçete başı katılım payı yok";
-        _toplamMetni.Text = $"{basiMetni}   ·   Hasta öder {Para.Metin(ozet.HastaToplami)}   ·   Kurum öder {Para.Metin(ozet.KurumToplami)}";
+        _toplamMetni.Text = ozet.Satirlar.Any(s => s.EslenenAdet > 0)
+            ? $"{basiMetni}   ·   Hasta öder {Para.Metin(ozet.HastaToplami)}   ·   Kurum öder {Para.Metin(ozet.KurumToplami)}"
+            : $"{TutarBekleniyorMetni}   ·   Hasta öder —   ·   Kurum öder —";
         _gonder.Text = ozet.Durum == ReceteDurumu.Taslak ? "MEDULA'ya gönder ve ödemeye geç" : ReceteKarsilamaSunucusu.DurumAdi(ozet.Durum);
         AdimlariBoya(veri.OdemeKalani is not null ? ReceteAdimi.Odeme : ozet.Adim);
         OdemeyiGoster(veri);
@@ -738,6 +785,44 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
                 sutun.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
                 sutun.AppearanceHeader.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
             }
+        }
+    }
+
+    private void SutunlariSigdir(int tabloGenisligi)
+    {
+        var paraSutunlari = new[] { nameof(TabloSatiri.HastaOder), nameof(TabloSatiri.KurumOder) }
+            .Select(ad => _gorunum.Columns[ad])
+            .Where(c => c is not null)
+            .ToList();
+        if (paraSutunlari.Count == 0)
+        {
+            return;
+        }
+        var kalan = tabloGenisligi - Ol(4) - _gorunum.Columns.Where(c => !paraSutunlari.Contains(c)).Sum(c => c.MinWidth);
+        _gorunum.BeginUpdate();
+        try
+        {
+            foreach (var sutun in paraSutunlari)
+            {
+                var sigar = kalan >= sutun.MinWidth;
+                if (sigar)
+                {
+                    kalan -= sutun.MinWidth;
+                }
+                if (sutun.Visible != sigar)
+                {
+                    sutun.Visible = sigar;
+                }
+            }
+            var sira = 0;
+            foreach (var sutun in _gorunum.Columns.Where(c => c.Visible).OrderBy(c => _gorunum.Columns.IndexOf(c)))
+            {
+                sutun.VisibleIndex = sira++;
+            }
+        }
+        finally
+        {
+            _gorunum.EndUpdate();
         }
     }
 
@@ -944,6 +1029,12 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         }
         _bekleniyor = bekleniyor;
         _vazgecilebilir = bekleniyor && vazgecilebilir;
+        if (!bekleniyor && _yukleniyorMu)
+        {
+            _yukleniyorMu = false;
+            Goster(_yukleniyor, false);
+            Goster(_bosMetin, _veri is null);
+        }
         _bekleyenMetni.Text = aciklama ?? string.Empty;
         Goster(_vazgec, _vazgecilebilir);
         Goster(_bekleyenPanel, bekleniyor);
@@ -965,21 +1056,37 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         {
             return;
         }
-        var parcalar = new List<string>();
-        parcalar.Add(bekleyen == 0 ? "Giden kutusu boş" : $"Giden kutusunda {bekleyen} reçete bekliyor");
-        if (reddedilen > 0)
-        {
-            parcalar.Add($"bugün {reddedilen} ret");
-        }
-        if (yarimKalan > 0)
-        {
-            parcalar.Add($"{yarimKalan} yarım kalan reçete");
-        }
-        _gidenOzeti.Text = string.Join(", ", parcalar);
-        var renk = _tema.DurumRenginiGetir(bekleyen > 0 || reddedilen > 0 ? DurumRengi.Uyari : DurumRengi.Uygun);
-        _gidenOzeti.Appearance.ForeColor = renk.Yazi;
-        _gidenOzeti.Appearance.Options.UseForeColor = true;
+        _bekleyenSayisi = bekleyen;
+        _yarimOgesi.Caption = $"Yarım kalanlar ({yarimKalan})";
+        _gidenOgesi.Caption = $"Giden kutusu ({bekleyen})";
+        _redOgesi.Caption = $"Reddedilenler ({reddedilen})";
+        _gidenMetni.Text = $"Giden kutusunda {bekleyen} reçete MEDULA'ya gönderilmeyi bekliyor. İlaçlar verildi; MEDULA'ya ulaşılınca reçeteler kendiliğinden gönderilir.";
+        Goster(_gidenBandi, bekleyen > 0);
         _simdiGonder.Enabled = bekleyen > 0 && !_bekleniyor;
+        PerformLayout();
+    }
+
+    public void YukleniyorGoster(string? baslik, string? aciklama)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        _yukleniyorMu = baslik is not null;
+        _bekleniyor = _yukleniyorMu;
+        _vazgecilebilir = false;
+        if (baslik is not null)
+        {
+            _yukleniyor.Caption = baslik;
+            _yukleniyor.Description = aciklama ?? string.Empty;
+        }
+        Goster(_yukleniyor, _yukleniyorMu);
+        Goster(_bosMetin, _veri is null && !_yukleniyorMu);
+        if (_yukleniyorMu)
+        {
+            _yukleniyor.BringToFront();
+        }
+        EylemleriAyarla();
         PerformLayout();
     }
 
@@ -1088,13 +1195,8 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         _nakit.Enabled = serbest && odemeVar;
         _kart.Enabled = serbest && odemeVar;
         _odenecekler.Enabled = serbest;
-        _yarimKalanlar.Enabled = serbest;
-        _gidenKutusu.Enabled = serbest;
-        _reddedilenler.Enabled = serbest;
-        if (!serbest)
-        {
-            _simdiGonder.Enabled = false;
-        }
+        _listeler.Enabled = serbest;
+        _simdiGonder.Enabled = serbest && _bekleyenSayisi > 0;
     }
 
     private void RenkleriUygula()
@@ -1126,6 +1228,17 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         _digerBandi.Appearance.Options.UseBackColor = true;
         _digerMetni.Appearance.ForeColor = bilgi.Yazi;
         _digerMetni.Appearance.Options.UseForeColor = true;
+        var uyari = _tema.DurumRenginiGetir(DurumRengi.Uyari);
+        _gidenBandi.Appearance.BackColor = uyari.Zemin;
+        _gidenBandi.Appearance.Options.UseBackColor = true;
+        _gidenMetni.Appearance.ForeColor = uyari.Yazi;
+        _gidenMetni.Appearance.Options.UseForeColor = true;
+        _yukleniyor.Appearance.BackColor = palet.SayfaZemini;
+        _yukleniyor.Appearance.Options.UseBackColor = true;
+        _yukleniyor.AppearanceCaption.ForeColor = palet.Baslik;
+        _yukleniyor.AppearanceCaption.Options.UseForeColor = true;
+        _yukleniyor.AppearanceDescription.ForeColor = palet.IkincilMetin;
+        _yukleniyor.AppearanceDescription.Options.UseForeColor = true;
         AnaDugmeBicimi.Uygula(_gonder, palet);
         AnaDugmeBicimi.Uygula(_nakit, palet);
         _kontrolPaneli.Invalidate();
@@ -1166,6 +1279,15 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             e.Appearance.ForeColor = _tema.DurumRenginiGetir(renk).Yazi;
             _kalinHucreYazisi ??= new Font(e.Appearance.Font, FontStyle.Bold);
             e.Appearance.Font = _kalinHucreYazisi;
+        }
+    }
+
+    private void TutarYazisi(object? gonderen, CustomColumnDisplayTextEventArgs e)
+    {
+        if (e.Column.FieldName is nameof(TabloSatiri.HastaOder) or nameof(TabloSatiri.KurumOder)
+            && e.ListSourceRowIndex >= 0 && _tablo.DataSource is List<TabloSatiri> satirlar && e.ListSourceRowIndex < satirlar.Count && !satirlar[e.ListSourceRowIndex].Okutuldu)
+        {
+            e.DisplayText = "—";
         }
     }
 
