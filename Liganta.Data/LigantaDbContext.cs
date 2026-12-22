@@ -10,6 +10,7 @@ using Liganta.Core.Satislar;
 using Liganta.Core.Sms;
 using Liganta.Core.Stok;
 using Liganta.Core.Sut;
+using Liganta.Core.Sut.Takip;
 using Liganta.Core.Urunler;
 using Liganta.Data.Eslemeler;
 using Microsoft.EntityFrameworkCore;
@@ -67,6 +68,8 @@ public class LigantaDbContext : DbContext
 
     public DbSet<KesintiKaydi> KesintiKayitlari => Set<KesintiKaydi>();
 
+    public DbSet<SutDuyurusu> SutDuyurulari => Set<SutDuyurusu>();
+
     public DbSet<Recete> Receteler => Set<Recete>();
 
     public DbSet<ReceteKalemi> ReceteKalemleri => Set<ReceteKalemi>();
@@ -106,6 +109,7 @@ public class LigantaDbContext : DbContext
             model.Entity<CariHesap>().Property<uint>(SurumOzelligi).IsRowVersion();
             model.Entity<Recete>().Property<uint>(SurumOzelligi).IsRowVersion();
             model.Entity<GidenMesaj>().Property<uint>(SurumOzelligi).IsRowVersion();
+            model.Entity<SutDuyurusu>().Property<uint>(SurumOzelligi).IsRowVersion();
         }
         else
         {

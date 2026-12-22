@@ -199,7 +199,7 @@ public sealed class SemaVeGocTestleri
             .OrderBy(a => a)
             .ToList();
 
-        Assert.Equal(["giden_mesajlar", "hastalar", "hesaplar", "kasa_oturumlari", "kullanicilar", "partiler", "receteler", "satislar", "urunler"], belirtecli);
+        Assert.Equal(["giden_mesajlar", "hastalar", "hesaplar", "kasa_oturumlari", "kullanicilar", "partiler", "receteler", "satislar", "sut_duyurulari", "urunler"], belirtecli);
     }
 
     private async Task SemalariSilAsync()

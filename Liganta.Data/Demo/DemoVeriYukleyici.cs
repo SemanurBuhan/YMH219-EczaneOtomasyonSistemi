@@ -136,7 +136,8 @@ public sealed class DemoVeriYukleyici
         var eczaneEklendi = await EczaneyiYukleAsync(baglam, simdi, iptal);
         var hastalarEklendi = await HastalariYukleAsync(baglam, simdi, iptal);
         var kurallarEklendi = await KurallariYukleAsync(baglam, simdi, iptal);
-        return urunlerEklendi || kullanicilarEklendi || eczaneEklendi || hastalarEklendi || kurallarEklendi;
+        var kesintilerEklendi = await KesintileriYukleAsync(baglam, simdi, iptal);
+        return urunlerEklendi || kullanicilarEklendi || eczaneEklendi || hastalarEklendi || kurallarEklendi || kesintilerEklendi;
     }
 
     public async Task SifirlaAsync(LigantaDbContext baglam, DateTime simdi, string? sifirlayanKullaniciAdi, CancellationToken iptal = default)
@@ -157,6 +158,7 @@ public sealed class DemoVeriYukleyici
         await EczaneyiYukleAsync(baglam, simdi, iptal);
         await HastalariYukleAsync(baglam, simdi, iptal);
         await KurallariYukleAsync(baglam, simdi, iptal);
+        await KesintileriYukleAsync(baglam, simdi, iptal);
 
         var kullaniciAdi = Kullanici.KullaniciAdiNormallestir(sifirlayanKullaniciAdi ?? string.Empty);
         var sifirlayan = kullaniciAdi.Length == 0
@@ -195,6 +197,7 @@ public sealed class DemoVeriYukleyici
         }
 
         await baglam.KesintiKayitlari.ExecuteDeleteAsync(iptal);
+        await baglam.SutDuyurulari.ExecuteDeleteAsync(iptal);
         await baglam.GidenMesajlar.ExecuteDeleteAsync(iptal);
         await baglam.EslenenKutular.ExecuteDeleteAsync(iptal);
         await baglam.ReceteKalemleri.ExecuteDeleteAsync(iptal);
@@ -262,6 +265,30 @@ public sealed class DemoVeriYukleyici
 
         var yilBasi = new DateOnly(TurkiyeSaati.Gun(simdi).Year, 1, 1);
         baglam.SutKurallari.AddRange(RiskliGrupKurallari.Olustur(yilBasi, simdi));
+        await baglam.SaveChangesAsync(iptal);
+        return true;
+    }
+
+    public const string DemoKesintiGerekcesi = "Kan şekeri ölçüm stribi miktarı rapordaki günlük ölçüm sayısını aşıyor";
+
+    public async Task<bool> KesintileriYukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(baglam);
+
+        if (await baglam.KesintiKayitlari.AnyAsync(iptal))
+        {
+            return false;
+        }
+        var eczaci = await baglam.Kullanicilar.Where(k => k.Rol == Rol.Eczaci).OrderBy(k => k.OlusturmaTarihi).FirstOrDefaultAsync(iptal);
+        var strip = await baglam.SutKurallari.Where(k => k.Kod == "STRIP-MIKTAR").OrderBy(k => k.GecerlilikBaslangic).FirstOrDefaultAsync(iptal);
+        if (eczaci is null || strip is null)
+        {
+            return false;
+        }
+        var gecenAy = new DateOnly(TurkiyeSaati.Gun(simdi).Year, TurkiyeSaati.Gun(simdi).Month, 1).AddMonths(-1);
+        baglam.KesintiKayitlari.AddRange(
+            new KesintiKaydi(null, gecenAy.AddDays(7), 186.40m, DemoKesintiGerekcesi, strip.Id, simdi, eczaci.Id),
+            new KesintiKaydi(null, gecenAy.AddDays(20), 142.75m, DemoKesintiGerekcesi + " (ikinci reçete)", strip.Id, simdi, eczaci.Id));
         await baglam.SaveChangesAsync(iptal);
         return true;
     }

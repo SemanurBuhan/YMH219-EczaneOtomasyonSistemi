@@ -1584,6 +1584,121 @@ namespace Liganta.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Liganta.Core.Sut.Takip.SutDuyurusu", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AlinmaZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("alinma_zamani");
+
+                    b.Property<string>("AsilMetin")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("asil_metin");
+
+                    b.Property<string>("Baslik")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("baslik");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("durum");
+
+                    b.Property<Guid?>("KararVerenKullaniciId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("karar_veren_kullanici_id");
+
+                    b.Property<DateTime?>("KararZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("karar_zamani");
+
+                    b.Property<string>("KaynakNo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("kaynak_no");
+
+                    b.Property<string>("KimiEtkiler")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)")
+                        .HasColumnName("kimi_etkiler");
+
+                    b.Property<Guid>("KuralId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("kural_id");
+
+                    b.Property<string>("NeDegisti")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)")
+                        .HasColumnName("ne_degisti");
+
+                    b.Property<Guid?>("OncekiKuralId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("onceki_kural_id");
+
+                    b.Property<string>("RetNedeni")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("ret_nedeni");
+
+                    b.Property<uint>("Surum")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tur");
+
+                    b.Property<DateOnly>("YayinTarihi")
+                        .HasColumnType("date")
+                        .HasColumnName("yayin_tarihi");
+
+                    b.Property<DateOnly>("YururlukTarihi")
+                        .HasColumnType("date")
+                        .HasColumnName("yururluk_tarihi");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sut_duyurulari");
+
+                    b.HasIndex("Durum")
+                        .HasDatabaseName("ix_sut_duyurulari_durum");
+
+                    b.HasIndex("KararVerenKullaniciId")
+                        .HasDatabaseName("ix_sut_duyurulari_karar_veren_kullanici_id");
+
+                    b.HasIndex("KaynakNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sut_duyurulari_kaynak_no");
+
+                    b.HasIndex("KuralId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sut_duyurulari_kural_id");
+
+                    b.HasIndex("OncekiKuralId")
+                        .HasDatabaseName("ix_sut_duyurulari_onceki_kural_id");
+
+                    b.ToTable("sut_duyurulari", "kural", t =>
+                        {
+                            t.HasCheckConstraint("ck_sut_duyurulari_karar", "(durum = 'Bekliyor') = (karar_zamani IS NULL)");
+
+                            t.HasCheckConstraint("ck_sut_duyurulari_yururluk", "yururluk_tarihi >= yayin_tarihi");
+                        });
+                });
+
             modelBuilder.Entity("Liganta.Core.Urunler.Urun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2009,6 +2124,28 @@ namespace Liganta.Data.Migrations
                         .HasForeignKey("OnaylayanKullaniciId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_sut_kurallari_kullanicilar_onaylayan_kullanici_id");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Sut.Takip.SutDuyurusu", b =>
+                {
+                    b.HasOne("Liganta.Core.Kimlik.Kullanici", null)
+                        .WithMany()
+                        .HasForeignKey("KararVerenKullaniciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sut_duyurulari_kullanicilar_karar_veren_kullanici_id");
+
+                    b.HasOne("Liganta.Core.Sut.SutKurali", null)
+                        .WithMany()
+                        .HasForeignKey("KuralId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sut_duyurulari_sut_kurallari_kural_id");
+
+                    b.HasOne("Liganta.Core.Sut.SutKurali", null)
+                        .WithMany()
+                        .HasForeignKey("OncekiKuralId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sut_duyurulari_sut_kurallari_onceki_kural_id");
                 });
 
             modelBuilder.Entity("Liganta.Core.Kasalar.KasaOturumu", b =>
