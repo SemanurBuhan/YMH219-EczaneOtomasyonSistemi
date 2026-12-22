@@ -36,6 +36,7 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
     {
         _tema = tema;
         InitializeComponent();
+        okutmaKutusu.SizeChanged += (_, _) => IpucunuSigdir();
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;
@@ -242,6 +243,8 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
                 sagPanel.Width = sagGen;
             }
             SagPaneliYerlestir();
+            IpucunuSigdir();
+            SutunlariSigdir();
             var kisayolGen = Math.Max(Ol(120), ClientSize.Width - sagGen - kisayolEtiketi.Padding.Horizontal - Ol(8));
             var kisayolYuk = Math.Max(Ol(36), Olcu.Yukseklik(kisayolEtiketi, kisayolGen) + Ol(12));
             if (kisayolEtiketi.Height != kisayolYuk)
@@ -252,6 +255,38 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
         finally
         {
             _yerlesiyor = false;
+        }
+    }
+
+    private static readonly string[] OkutmaIpuclari =
+    [
+        "Barkodu ya da karekodu okutun ya da ürün adını yazın",
+        "Barkod, karekod ya da ürün adı",
+        "Barkod ya da ürün adı"
+    ];
+
+    private void IpucunuSigdir()
+    {
+        var yazi = okutmaKutusu.Properties.Appearance.GetFont();
+        var alan = okutmaKutusu.Width - Ol(24);
+        var ipucu = OkutmaIpuclari.FirstOrDefault(m => Olcu.Genislik(m, yazi) <= alan) ?? OkutmaIpuclari[^1];
+        if (okutmaKutusu.Properties.NullValuePrompt != ipucu)
+        {
+            okutmaKutusu.Properties.NullValuePrompt = ipucu;
+        }
+    }
+
+    private void SutunlariSigdir()
+    {
+        var baslikYazisi = sepetGorunumu.Appearance.HeaderPanel.GetFont();
+        var hucreYazisi = sepetGorunumu.Appearance.Row.GetFont();
+        foreach (var (sutun, ornek) in new[] { (sutunMiktar, "999"), (sutunBirimFiyat, "₺9.999,99"), (sutunTutar, "₺99.999,99") })
+        {
+            var enAz = Math.Max(Olcu.Genislik(sutun.GetCaption(), baslikYazisi), Olcu.Genislik(ornek, hucreYazisi)) + Ol(28);
+            if (sutun.MinWidth != enAz)
+            {
+                sutun.MinWidth = enAz;
+            }
         }
     }
 
@@ -267,9 +302,19 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
         paraUstuEtiketi.Left = ikinci;
         paraUstuDegeri.SetBounds(ikinci, paraUstuDegeri.Top, tam - yarim - Ol(14), paraUstuDegeri.Height);
         odemeDugmesi.SetBounds(kenar, odemeDugmesi.Top, tam, odemeDugmesi.Height);
-        bekletDugmesi.SetBounds(kenar, bekletDugmesi.Top, yarim, bekletDugmesi.Height);
-        iptalDugmesi.SetBounds(ikinci, iptalDugmesi.Top, tam - yarim - Ol(14), iptalDugmesi.Height);
-        bekleyenPanel.SetBounds(kenar, bekleyenPanel.Top, tam, bekleyenPanel.Height);
+        var dugmeUst = odemeDugmesi.Bottom + Ol(12);
+        var altAlta = Math.Max(Olcu.DugmeGenisligi(bekletDugmesi), Olcu.DugmeGenisligi(iptalDugmesi)) > tam - yarim - Ol(14);
+        if (altAlta)
+        {
+            bekletDugmesi.SetBounds(kenar, dugmeUst, tam, bekletDugmesi.Height);
+            iptalDugmesi.SetBounds(kenar, bekletDugmesi.Bottom + Ol(8), tam, iptalDugmesi.Height);
+        }
+        else
+        {
+            bekletDugmesi.SetBounds(kenar, dugmeUst, yarim, bekletDugmesi.Height);
+            iptalDugmesi.SetBounds(ikinci, dugmeUst, tam - yarim - Ol(14), iptalDugmesi.Height);
+        }
+        bekleyenPanel.SetBounds(kenar, iptalDugmesi.Bottom + Ol(14), tam, bekleyenPanel.Height);
         foreach (var deger in new Control[] { toplamDegeri, kdvDegeri, odenenDegeri })
         {
             var gen = Math.Min(Ol(192), tam - Ol(140));
