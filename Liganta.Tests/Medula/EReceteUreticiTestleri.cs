@@ -49,6 +49,12 @@ public class EReceteUreticiTestleri
     [InlineData("1MK2601", "1MK2601")]
     [InlineData(" ab12cd3 ", "AB12CD3")]
     [InlineData("7QK3M2X", "7QK3M2X")]
+    [InlineData("ABCDEFG", "ABCDEFG")]
+    [InlineData("1234567", "1234567")]
+    [InlineData("zxzc5kts", "ZXZC5KTS")]
+    [InlineData("12345678", "12345678")]
+    [InlineData("ZXZC5KTS/3OPLSL7", "3OPLSL7")]
+    [InlineData(" zxzc5kts / 3oplsl7 ", "3OPLSL7")]
     public void Bicime_Uyan_Numara_Buyuk_Harfe_Cevrilir(string ham, string beklenen)
     {
         Assert.True(EReceteBicimi.UyarMi(ham, out var temiz));
@@ -56,19 +62,20 @@ public class EReceteUreticiTestleri
     }
 
     [Theory]
-    [InlineData("ABCDEFG")]
-    [InlineData("1234567")]
     [InlineData("AB12ŞD3")]
     [InlineData("ab12ıd3")]
     [InlineData("AB12CD")]
-    [InlineData("AB12CD34")]
+    [InlineData("AB12CD345")]
     [InlineData("AB-2CD3")]
+    [InlineData("3OPLSL7/ZXZC5KTS")]
+    [InlineData("ZXZC5KT/3OPLSL7")]
+    [InlineData("ZXZC5KTS/3OPLSL")]
     [InlineData("")]
     public void Bicime_Uymayan_Numara_Reddedilir(string ham)
     {
         Assert.False(EReceteBicimi.UyarMi(ham, out _));
         var hata = Assert.Throws<ReceteHatasi>(() => Recete.EReceteNoDogrula(ham));
-        Assert.Contains("7 karakter", hata.Message);
+        Assert.Contains("7 ya da 8 karakter", hata.Message);
     }
 
     [Fact]
@@ -83,6 +90,23 @@ public class EReceteUreticiTestleri
             Assert.Equal(JsonSerializer.Serialize(a), JsonSerializer.Serialize(b));
         }
         Assert.Equal(EReceteUretici.Tohum("ab12cd3"), EReceteUretici.Tohum("AB12CD3"));
+        Assert.Equal(EReceteUretici.Tohum("ZXZC5KTS/AB12CD3"), EReceteUretici.Tohum("AB12CD3"));
+        Assert.Equal(5765394786607924375UL, EReceteUretici.Tohum("AB12CD3"));
+    }
+
+    [Fact]
+    public async Task Iki_Parcali_Numara_Yedi_Karakterli_Kisimla_Sorgulanir()
+    {
+        var (simulator, _) = Simulator();
+
+        var sabit = (await simulator.EReceteSorgulaAsync("ZXZC5KTS/1MK2601")).EReceteBilgisi!;
+        var uretilen = (await simulator.EReceteSorgulaAsync("zxzc5kts/7qk3m2x")).EReceteBilgisi!;
+        var uzun = await simulator.EReceteSorgulaAsync("ZXZC5KTS");
+
+        Assert.Equal("1MK2601", sabit.EReceteNo);
+        Assert.Equal("7QK3M2X", uretilen.EReceteNo);
+        Assert.True(uzun.OnaylandiMi);
+        Assert.Equal("ZXZC5KTS", uzun.EReceteBilgisi!.EReceteNo);
     }
 
     [Fact]
