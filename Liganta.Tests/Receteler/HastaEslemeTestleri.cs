@@ -86,7 +86,7 @@ public class HastaEslemeTestleri
         public Task<MedulaSonucu> EReceteSorgulaAsync(string eReceteNo, CancellationToken iptal = default) =>
             Task.FromResult(MedulaSonucu.Sorgulandi(DemoEReceteleri.Bul(eReceteNo, new DateOnly(2026, 12, 21))! with { HastaTcKimlikNo = HastaTc }));
 
-        public Task<MedulaSonucu> HastaninEReceteleriniSorgulaAsync(string hastaAdSoyad, string? tcKimlikNo, CancellationToken iptal = default) =>
+        public Task<MedulaSonucu> HastaninEReceteleriniSorgulaAsync(string hastaAdSoyad, string? tcKimlikNo, string acikEReceteNo, CancellationToken iptal = default) =>
             Task.FromResult(MedulaSonucu.HastaReceteleri([]));
 
         public Task<MedulaSonucu> ReceteKaydetAsync(MedulaReceteIstegi istek, CancellationToken iptal = default) =>

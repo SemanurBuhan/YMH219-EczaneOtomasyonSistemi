@@ -34,8 +34,8 @@ public sealed class ZamanAsimliMedulaServisi : IMedulaServisi
     public Task<MedulaSonucu> EReceteSorgulaAsync(string eReceteNo, CancellationToken iptal = default) =>
         CalistirAsync(t => _ic.EReceteSorgulaAsync(eReceteNo, t), iptal);
 
-    public Task<MedulaSonucu> HastaninEReceteleriniSorgulaAsync(string hastaAdSoyad, string? tcKimlikNo, CancellationToken iptal = default) =>
-        CalistirAsync(t => _ic.HastaninEReceteleriniSorgulaAsync(hastaAdSoyad, tcKimlikNo, t), iptal);
+    public Task<MedulaSonucu> HastaninEReceteleriniSorgulaAsync(string hastaAdSoyad, string? tcKimlikNo, string acikEReceteNo, CancellationToken iptal = default) =>
+        CalistirAsync(t => _ic.HastaninEReceteleriniSorgulaAsync(hastaAdSoyad, tcKimlikNo, acikEReceteNo, t), iptal);
 
     public Task<MedulaSonucu> ReceteKaydetAsync(MedulaReceteIstegi istek, CancellationToken iptal = default)
     {

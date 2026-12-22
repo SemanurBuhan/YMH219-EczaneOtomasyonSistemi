@@ -171,7 +171,7 @@ public class EReceteUreticiTestleri
         Assert.InRange(siniflar.Count(s => s == ReceteSenaryosu.Uygun), 275, 400);
         Assert.InRange(siniflar.Count(s => s != ReceteSenaryosu.Uygun), 100, 225);
         Assert.InRange(kayitliSayisi, 175, 325);
-        Assert.InRange(kardesliSayisi, 75, 175);
+        Assert.InRange(kardesliSayisi, 60, 140);
     }
 
     [Theory]
@@ -330,13 +330,47 @@ public class EReceteUreticiTestleri
     }
 
     [Fact]
+    public async Task E09_Kayitli_Demo_Hastasina_Uretilen_Recetede_Yalnizca_Birlikte_Uretilen_Kardesler_Gelir()
+    {
+        var (simulator, _) = Simulator();
+        EReceteBilgisi? tek = null;
+        EReceteBilgisi? kardesli = null;
+        foreach (var no in Numaralar(400))
+        {
+            var bilgi = (await simulator.EReceteSorgulaAsync(no)).EReceteBilgisi!;
+            if (bilgi.HastaAdSoyad != "Mehmet Kaya")
+            {
+                continue;
+            }
+            var diger = (await simulator.HastaninEReceteleriniSorgulaAsync(bilgi.HastaAdSoyad, bilgi.HastaTcKimlikNo, no)).EReceteNolari!;
+            Assert.DoesNotContain(diger, DemoEReceteleri.Numaralar.Contains);
+            if (diger.Count == 1)
+            {
+                tek ??= bilgi;
+                Assert.Equal(no, diger[0]);
+            }
+            else
+            {
+                kardesli ??= bilgi;
+                Assert.All(diger.Where(n => n != no), n => Assert.True(simulator.UretildiMi(n)));
+            }
+        }
+        Assert.NotNull(tek);
+        Assert.NotNull(kardesli);
+
+        var sabit = (await simulator.HastaninEReceteleriniSorgulaAsync("Mehmet Kaya", null, "1MK2601")).EReceteNolari!;
+        Assert.Equal(3, sabit.Count);
+        Assert.All(sabit, n => Assert.Contains(n, DemoEReceteleri.Numaralar));
+    }
+
+    [Fact]
     public async Task E09_Medula_Uretilen_Kardes_Receteleri_Hastanin_Diger_Receteleri_Olarak_Verir()
     {
         var (simulator, ayarlar) = Simulator();
         ayarlar.SiradakiReceteSenaryosu = ReceteSenaryosu.AyniHastayaBirdenCok;
         var ana = (await simulator.EReceteSorgulaAsync("7QK3M2X")).EReceteBilgisi!;
 
-        var diger = await simulator.HastaninEReceteleriniSorgulaAsync(ana.HastaAdSoyad, ana.HastaTcKimlikNo);
+        var diger = await simulator.HastaninEReceteleriniSorgulaAsync(ana.HastaAdSoyad, ana.HastaTcKimlikNo, ana.EReceteNo);
 
         Assert.True(diger.EReceteNolari!.Count >= 2);
         Assert.Contains("7QK3M2X", diger.EReceteNolari);

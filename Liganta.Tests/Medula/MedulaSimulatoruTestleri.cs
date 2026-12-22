@@ -150,7 +150,7 @@ public class MedulaSimulatoruTestleri
     {
         _ayarlar.DurumAyarla(DisSistemTuru.Medula, SimulatorDurumu.Cokus);
 
-        var sonuc = await _medula.HastaninEReceteleriniSorgulaAsync("Mehmet Kaya", null).WaitAsync(Bekleme);
+        var sonuc = await _medula.HastaninEReceteleriniSorgulaAsync("Mehmet Kaya", null, "1MK2601").WaitAsync(Bekleme);
 
         Assert.Equal(MedulaSonucTuru.BaglantiYok, sonuc.Tur);
         Assert.Null(sonuc.EReceteNolari);

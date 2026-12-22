@@ -1,7 +1,6 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.DisSistemler.EReceteUretimi;
-using Liganta.Core.Metin;
 using Liganta.Core.Receteler;
 using Liganta.Core.Zaman;
 
@@ -19,6 +18,7 @@ public sealed class MedulaSimulatoru : IMedulaServisi
     private readonly Dictionary<Guid, string> _islemler = [];
     private readonly Dictionary<string, Guid> _karsilananlar = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, EReceteBilgisi> _uretilenler = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, IReadOnlyList<string>> _birlikteUretilenler = new(StringComparer.OrdinalIgnoreCase);
     private readonly EReceteUretici? _uretici;
     private int _provizyonSirasi;
 
@@ -75,22 +75,23 @@ public sealed class MedulaSimulatoru : IMedulaServisi
         return MedulaSonucu.Sorgulandi(bilgi);
     }
 
-    public async Task<MedulaSonucu> HastaninEReceteleriniSorgulaAsync(string hastaAdSoyad, string? tcKimlikNo, CancellationToken iptal = default)
+    public async Task<MedulaSonucu> HastaninEReceteleriniSorgulaAsync(string hastaAdSoyad, string? tcKimlikNo, string acikEReceteNo, CancellationToken iptal = default)
     {
         var durum = await BekleAsync(iptal);
         if (durum == SimulatorDurumu.Ret)
         {
             return MedulaSonucu.Reddedildi(RetNedeni);
         }
-        var numaralar = DemoEReceteleri.HastaninNumaralari(hastaAdSoyad);
-        var aranan = TurkceArama.Katla((hastaAdSoyad ?? string.Empty).Trim());
-        var tc = string.IsNullOrWhiteSpace(tcKimlikNo) ? null : tcKimlikNo.Trim();
+        if (!EReceteBicimi.UyarMi(acikEReceteNo, out var acik))
+        {
+            return MedulaSonucu.HastaReceteleri([]);
+        }
         lock (_kilit)
         {
-            var uretilen = _uretilenler.Values
-                .Where(b => tc is not null && b.HastaTcKimlikNo is not null ? b.HastaTcKimlikNo == tc : TurkceArama.Katla(b.HastaAdSoyad) == aranan)
-                .Select(b => b.EReceteNo);
-            return MedulaSonucu.HastaReceteleri(numaralar.Concat(uretilen).Distinct(StringComparer.OrdinalIgnoreCase).Where(n => !_karsilananlar.ContainsKey(n)).ToList());
+            IReadOnlyList<string> numaralar = DemoEReceteleri.Numaralar.Contains(acik, StringComparer.OrdinalIgnoreCase)
+                ? DemoEReceteleri.HastaninNumaralari(hastaAdSoyad)
+                : _birlikteUretilenler.TryGetValue(acik, out var grup) ? grup : [];
+            return MedulaSonucu.HastaReceteleri(numaralar.Where(n => !_karsilananlar.ContainsKey(n)).ToList());
         }
     }
 
@@ -157,9 +158,13 @@ public sealed class MedulaSimulatoru : IMedulaServisi
         }
         lock (_kilit)
         {
+            var grup = uretilen.Tumu.Select(b => b.EReceteNo).ToList();
             foreach (var bilgi in uretilen.Tumu)
             {
-                _uretilenler.TryAdd(bilgi.EReceteNo, bilgi);
+                if (_uretilenler.TryAdd(bilgi.EReceteNo, bilgi))
+                {
+                    _birlikteUretilenler[bilgi.EReceteNo] = grup;
+                }
             }
             return _uretilenler[no];
         }

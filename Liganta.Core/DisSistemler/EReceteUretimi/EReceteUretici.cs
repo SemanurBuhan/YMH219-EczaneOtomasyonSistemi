@@ -14,6 +14,7 @@ public sealed partial class EReceteUretici
     public const int EnFazlaKalem = 5;
     public const int EnFazlaKardes = 2;
     public const int DenemeSayisi = 80;
+    public const double KardesOrani = 0.2;
 
     private const string NumaraKarakterleri = "ABCDEFGHJKLMNPRSTUVYZ0123456789";
 
@@ -77,7 +78,7 @@ public sealed partial class EReceteUretici
         var kardesSayisi = senaryo switch
         {
             ReceteSenaryosu.AyniHastayaBirdenCok => 1 + zar.Next(EnFazlaKardes),
-            ReceteSenaryosu.Rastgele => zar.NextDouble() < 0.25 ? 1 + zar.Next(EnFazlaKardes) : 0,
+            ReceteSenaryosu.Rastgele => zar.NextDouble() < KardesOrani ? 1 + zar.Next(EnFazlaKardes) : 0,
             _ => 0
         };
 
@@ -278,7 +279,7 @@ public sealed partial class EReceteUretici
         while (true)
         {
             var aday = new string(Enumerable.Range(0, EReceteBicimi.Uzunluk).Select(_ => NumaraKarakterleri[zar.Next(NumaraKarakterleri.Length)]).ToArray());
-            if (EReceteBicimi.UyarMi(aday, out var temiz) && DemoEReceteleri.Bul(temiz, DateOnly.MinValue) is null && kullanilan.Add(temiz))
+            if (EReceteBicimi.UyarMi(aday, out var temiz) && !DemoEReceteleri.Numaralar.Contains(temiz, StringComparer.OrdinalIgnoreCase) && kullanilan.Add(temiz))
             {
                 return temiz;
             }

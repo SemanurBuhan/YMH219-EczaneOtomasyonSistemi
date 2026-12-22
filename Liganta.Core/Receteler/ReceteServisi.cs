@@ -267,7 +267,7 @@ public sealed class ReceteServisi : IReceteServisi
         {
             return [];
         }
-        var sonuc = await _medula.HastaninEReceteleriniSorgulaAsync(hasta.AdSoyad, hasta.TcKimlikNo?.Deger, iptal);
+        var sonuc = await _medula.HastaninEReceteleriniSorgulaAsync(hasta.AdSoyad, hasta.TcKimlikNo?.Deger, recete.EReceteNo, iptal);
         if (!sonuc.OnaylandiMi || sonuc.EReceteNolari is not { } numaralar)
         {
             return [];
