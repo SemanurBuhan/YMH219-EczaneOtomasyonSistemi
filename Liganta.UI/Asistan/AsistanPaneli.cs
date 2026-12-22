@@ -14,7 +14,7 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
 
     public const string AciklamaMetni = "Stok, satış ya da bir işin programda nasıl yapılacağını sorabilirsiniz. Kararları program verir; asistan yalnızca açıklar.";
 
-    public const string GizlilikNotu = "Sayılar programın kayıtlarından gelir. Hasta adı, TC ve telefon yapay zekâya gönderilmez.";
+    public const string GizlilikNotu = "Sayılar programın kayıtlarından gelir. Kayıtlı hasta adı, TC ve telefon yapay zekâya gönderilmez.";
 
     public const string AnahtarsizNotu = "Yapay zekâ anahtarı tanımlı değil; hazır rehber ve hazır sorgular çalışır.";
 

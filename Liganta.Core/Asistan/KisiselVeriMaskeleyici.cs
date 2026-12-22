@@ -31,11 +31,11 @@ public static partial class KisiselVeriMaskeleyici
         }
         foreach (var ad in hastaAdlari.Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct().OrderByDescending(a => a.Length))
         {
-            sonuc = AdiMaskele(sonuc, ad);
             var parcalar = ad.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (parcalar.Length > 1 && parcalar[^1].Length >= 3)
+            sonuc = AdiMaskele(sonuc, string.Join(' ', parcalar));
+            if (parcalar.Length > 2)
             {
-                sonuc = AdiMaskele(sonuc, parcalar[^1]);
+                sonuc = AdiMaskele(sonuc, $"{parcalar[0]} {parcalar[^1]}");
             }
         }
         return sonuc;
