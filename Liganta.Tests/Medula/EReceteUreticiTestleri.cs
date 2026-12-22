@@ -1,0 +1,318 @@
+using System.Text.Json;
+using Liganta.Core.DisSistemler;
+using Liganta.Core.DisSistemler.EReceteUretimi;
+using Liganta.Core.Hastalar;
+using Liganta.Core.Receteler;
+using Liganta.Core.Sut;
+using Liganta.Core.Urunler;
+using Liganta.Tests.Sahteler;
+
+namespace Liganta.Tests.Medula;
+
+public class EReceteUreticiTestleri
+{
+    private static readonly DateOnly Bugun = new(2026, 12, 22);
+
+    private readonly SahteEReceteUretimKaynagi _kaynak = new();
+    private readonly EReceteUretici _uretici;
+
+    public EReceteUreticiTestleri()
+    {
+        _kaynak.Gecmisler[_kaynak.Hastalar[0].Id] =
+        [
+            new GecmisIlac(Bugun.AddDays(-20), "Varfarin sodyum 5 mg 25 tablet", "Varfarin sodyum", "B01AA03", 1, 25, ReceteTuru.Normal),
+            new GecmisIlac(Bugun.AddDays(-10), "Montelukast 10 mg 28 film tablet", "Montelukast sodyum", "R03DC03", 1, 28, ReceteTuru.Normal)
+        ];
+        _uretici = new EReceteUretici(_kaynak);
+    }
+
+    private static IReadOnlyList<string> Numaralar(int adet)
+    {
+        var zar = new Random(2212);
+        const string karakterler = "ABCDEFGHJKLMNPRSTUVYZ0123456789";
+        var numaralar = new HashSet<string>();
+        while (numaralar.Count < adet)
+        {
+            var aday = new string(Enumerable.Range(0, 7).Select(_ => karakterler[zar.Next(karakterler.Length)]).ToArray());
+            if (EReceteBicimi.UyarMi(aday, out var temiz) && DemoEReceteleri.Bul(temiz, Bugun) is null)
+            {
+                numaralar.Add(temiz);
+            }
+        }
+        return numaralar.ToList();
+    }
+
+    private ReceteSenaryosu Sinif(EReceteBilgisi bilgi) =>
+        _uretici.Siniflandir(bilgi, _kaynak.Kurallar, _kaynak.HastaninGecmisi(bilgi.HastaAdSoyad));
+
+    [Theory]
+    [InlineData("1MK2601", "1MK2601")]
+    [InlineData(" ab12cd3 ", "AB12CD3")]
+    [InlineData("7QK3M2X", "7QK3M2X")]
+    public void Bicime_Uyan_Numara_Buyuk_Harfe_Cevrilir(string ham, string beklenen)
+    {
+        Assert.True(EReceteBicimi.UyarMi(ham, out var temiz));
+        Assert.Equal(beklenen, temiz);
+    }
+
+    [Theory]
+    [InlineData("ABCDEFG")]
+    [InlineData("1234567")]
+    [InlineData("AB12ŞD3")]
+    [InlineData("ab12ıd3")]
+    [InlineData("AB12CD")]
+    [InlineData("AB12CD34")]
+    [InlineData("AB-2CD3")]
+    [InlineData("")]
+    public void Bicime_Uymayan_Numara_Reddedilir(string ham)
+    {
+        Assert.False(EReceteBicimi.UyarMi(ham, out _));
+        var hata = Assert.Throws<ReceteHatasi>(() => Recete.EReceteNoDogrula(ham));
+        Assert.Contains("7 karakter", hata.Message);
+    }
+
+    [Fact]
+    public async Task Ayni_Numara_Her_Zaman_Ayni_Receteyi_Verir()
+    {
+        var ikinci = new EReceteUretici(new SahteEReceteUretimKaynagi { Gecmisler = { [_kaynak.Hastalar[0].Id] = _kaynak.Gecmisler[_kaynak.Hastalar[0].Id] } });
+        foreach (var no in Numaralar(20))
+        {
+            var a = await _uretici.UretAsync(no, Bugun);
+            var b = await ikinci.UretAsync(no, Bugun);
+
+            Assert.Equal(JsonSerializer.Serialize(a), JsonSerializer.Serialize(b));
+        }
+        Assert.Equal(EReceteUretici.Tohum("ab12cd3"), EReceteUretici.Tohum("AB12CD3"));
+    }
+
+    [Fact]
+    public async Task Bes_Yuz_Numarada_Hata_Yok_Bos_Alan_Yok_Renk_Karismaz_Her_Ilac_Stokta()
+    {
+        var stok = _kaynak.Ilaclar.ToDictionary(i => i.Ad);
+        var kayitliAdlar = _kaynak.Hastalar.Select(h => h.AdSoyad).ToHashSet();
+        var siniflar = new List<ReceteSenaryosu>();
+        var kayitliSayisi = 0;
+        var kardesliSayisi = 0;
+        var bolumler = new HashSet<string>();
+
+        foreach (var no in Numaralar(500))
+        {
+            var uretilen = await _uretici.UretAsync(no, Bugun);
+
+            Assert.NotNull(uretilen);
+            Assert.Equal(no, uretilen.Ana.EReceteNo);
+            foreach (var bilgi in uretilen.Tumu)
+            {
+                Assert.True(EReceteBicimi.UyarMi(bilgi.EReceteNo, out _));
+                Assert.False(string.IsNullOrWhiteSpace(bilgi.HastaAdSoyad));
+                Assert.StartsWith("Dr. ", bilgi.DoktorAdi);
+                Assert.False(string.IsNullOrWhiteSpace(bilgi.DoktorBransi));
+                Assert.Equal(Bugun, bilgi.Tarih);
+                Assert.InRange(bilgi.Ilaclar.Count, 1, EReceteUretici.EnFazlaKalem);
+                Assert.Equal(uretilen.Ana.HastaAdSoyad, bilgi.HastaAdSoyad);
+                Assert.Equal(uretilen.Ana.HastaTcKimlikNo, bilgi.HastaTcKimlikNo);
+                if (bilgi.HastaTcKimlikNo is { } tc)
+                {
+                    Assert.True(TcKimlikNo.GecerliMi(tc), tc);
+                }
+                foreach (var ilac in bilgi.Ilaclar)
+                {
+                    Assert.True(stok.TryGetValue(ilac.IlacAdi, out var stoktaki), ilac.IlacAdi);
+                    Assert.Equal(bilgi.ReceteTuru, stoktaki.ReceteTuru);
+                    Assert.False(string.IsNullOrWhiteSpace(ilac.Doz));
+                    Assert.InRange(ilac.KutuAdedi, 1, 2);
+                    Assert.InRange(ilac.KullanimSuresiGun, 1, 90);
+                    if (ilac.Rapor is { } rapor)
+                    {
+                        Assert.False(string.IsNullOrWhiteSpace(rapor.RaporNo));
+                        Assert.False(string.IsNullOrWhiteSpace(rapor.TaniKodu));
+                        Assert.InRange(Bugun, rapor.Baslangic, rapor.Bitis);
+                    }
+                }
+                Assert.Equal(bilgi.Ilaclar.Count, bilgi.Ilaclar.Select(i => i.IlacAdi).Distinct().Count());
+                bolumler.Add(bilgi.DoktorBransi!);
+            }
+            siniflar.Add(Sinif(uretilen.Ana));
+            kayitliSayisi += kayitliAdlar.Contains(uretilen.Ana.HastaAdSoyad) ? 1 : 0;
+            kardesliSayisi += uretilen.Kardesler.Count > 0 ? 1 : 0;
+        }
+
+        Assert.True(bolumler.Count >= 12, $"{bolumler.Count} bölüm");
+        Assert.InRange(siniflar.Count(s => s == ReceteSenaryosu.Uygun), 275, 400);
+        Assert.InRange(siniflar.Count(s => s != ReceteSenaryosu.Uygun), 100, 225);
+        Assert.InRange(kayitliSayisi, 175, 325);
+        Assert.InRange(kardesliSayisi, 75, 175);
+    }
+
+    [Theory]
+    [InlineData(ReceteSenaryosu.Uygun)]
+    [InlineData(ReceteSenaryosu.SutUyarili)]
+    [InlineData(ReceteSenaryosu.Etkilesimli)]
+    public async Task Her_Senaryo_Istenen_Sonucu_Kural_Motorunda_Gercekten_Uretir(ReceteSenaryosu senaryo)
+    {
+        foreach (var no in Numaralar(40))
+        {
+            var uretilen = await _uretici.UretAsync(no, Bugun, senaryo);
+
+            Assert.NotNull(uretilen);
+            Assert.Empty(uretilen.Kardesler);
+            var sonuc = _uretici.KontrolEt(uretilen.Ana, _kaynak.Kurallar, _kaynak.HastaninGecmisi(uretilen.Ana.HastaAdSoyad));
+            Assert.True(EReceteUretici.SenaryoyaUyarMi(sonuc, senaryo), $"{no}: {Sinif(uretilen.Ana)}");
+        }
+    }
+
+    [Fact]
+    public async Task Sut_Uyarili_Senaryoda_Kural_Motoru_Bulgu_Verir_Ve_Etkilesimli_Senaryoda_Etkilesim_Bulunur()
+    {
+        var no = Numaralar(1)[0];
+        var sut = (await _uretici.UretAsync(no, Bugun, ReceteSenaryosu.SutUyarili))!.Ana;
+        var etkilesim = (await _uretici.UretAsync(no, Bugun, ReceteSenaryosu.Etkilesimli))!.Ana;
+
+        var sutSonucu = _uretici.KontrolEt(sut, _kaynak.Kurallar, _kaynak.HastaninGecmisi(sut.HastaAdSoyad));
+        var etkilesimSonucu = _uretici.KontrolEt(etkilesim, _kaynak.Kurallar, _kaynak.HastaninGecmisi(etkilesim.HastaAdSoyad));
+
+        Assert.Contains(sutSonucu.Kalemler.SelectMany(k => k.Bulgular), b => b.Durum != KontrolDurumu.Uygun && b.OrnekKural);
+        Assert.Contains(etkilesimSonucu.Kalemler, k => k.Etkilesimler.Count > 0);
+    }
+
+    [Fact]
+    public async Task E09_Ayni_Hastaya_Birden_Cok_Senaryosunda_Ayni_Hastanin_Kardes_Receteleri_Gelir()
+    {
+        foreach (var no in Numaralar(20))
+        {
+            var uretilen = await _uretici.UretAsync(no, Bugun, ReceteSenaryosu.AyniHastayaBirdenCok);
+
+            Assert.NotNull(uretilen);
+            Assert.InRange(uretilen.Kardesler.Count, 1, EReceteUretici.EnFazlaKardes);
+            Assert.All(uretilen.Kardesler, k =>
+            {
+                Assert.NotEqual(no, k.EReceteNo);
+                Assert.Equal(uretilen.Ana.HastaAdSoyad, k.HastaAdSoyad);
+                Assert.Equal(uretilen.Ana.KatilimStatusu, k.KatilimStatusu);
+            });
+            Assert.Equal(uretilen.Tumu.Count(), uretilen.Tumu.Select(b => b.EReceteNo).Distinct().Count());
+        }
+    }
+
+    [Fact]
+    public async Task Stokta_Karekodlu_Ilac_Yoksa_Recete_Uretilmez()
+    {
+        _kaynak.Ilaclar.Clear();
+
+        Assert.Null(await _uretici.UretAsync("7QK3M2X", Bugun));
+    }
+
+    [Fact]
+    public async Task Renkli_Recetede_Yalnizca_O_Rengin_Ilaclari_Olur()
+    {
+        _kaynak.Ilaclar.RemoveAll(i => i.ReceteTuru == ReceteTuru.Normal);
+
+        foreach (var no in Numaralar(30))
+        {
+            var bilgi = (await _uretici.UretAsync(no, Bugun))!.Ana;
+            var renkler = bilgi.Ilaclar.Select(i => _kaynak.Ilaclar.Single(s => s.Ad == i.IlacAdi).ReceteTuru).Distinct().ToList();
+
+            Assert.NotEqual(ReceteTuru.Normal, bilgi.ReceteTuru);
+            Assert.Equal([bilgi.ReceteTuru], renkler);
+        }
+    }
+
+    [Fact]
+    public void Uretilen_Tc_Kimlik_Numaralari_Algoritmaya_Uyar()
+    {
+        var zar = new Random(7);
+        for (var i = 0; i < 200; i++)
+        {
+            Assert.True(TcKimlikNo.GecerliMi(EReceteUretici.TcUret(zar)));
+        }
+    }
+
+    [Theory]
+    [InlineData("Amoksisilin 1000 mg 16 film tablet", "2x1", 1, 8)]
+    [InlineData("Salbutamol 100 mcg inhaler 200 doz", "4x2", 1, 25)]
+    [InlineData("Metformin 1000 mg 100 film tablet", "2x1", 2, 90)]
+    [InlineData("Enoksaparin sodyum 4000 IU 2 kullanıma hazır enjektör", "1x1", 1, 2)]
+    public void Kullanim_Suresi_Kutudaki_Adet_Ve_Dozdan_Hesaplanir(string ad, string doz, int kutu, int beklenen)
+    {
+        Assert.Equal(beklenen, EReceteUretici.KullanimSuresi(ad, doz, kutu));
+    }
+    private (MedulaSimulatoru Simulator, SimulatorAyarlari Ayarlar) Simulator()
+    {
+        var ayarlar = new SimulatorAyarlari { YanitGecikmesi = TimeSpan.Zero };
+        var saat = new ZamanlayiciliSahteSaat(new DateTime(2026, 12, 22, 7, 0, 0, DateTimeKind.Utc));
+        return (new MedulaSimulatoru(ayarlar, saat, _uretici), ayarlar);
+    }
+
+    [Fact]
+    public async Task Medula_Bicime_Uymayan_Numarada_Bulunamadi_Yerine_Bicimi_Soyler()
+    {
+        var (simulator, _) = Simulator();
+
+        var sonuc = await simulator.EReceteSorgulaAsync("AB12ŞD3");
+
+        Assert.False(sonuc.OnaylandiMi);
+        Assert.Contains("7 karakter", sonuc.Mesaj);
+        Assert.DoesNotContain("bulunamadı", sonuc.Mesaj);
+    }
+
+    [Fact]
+    public async Task Medula_Bicime_Uyan_Her_Numaraya_Recete_Verir_Ve_Sabit_Demo_Receteleri_Degismez()
+    {
+        var (simulator, _) = Simulator();
+
+        var uretilen = await simulator.EReceteSorgulaAsync("7qk3m2x");
+        var sabit = await simulator.EReceteSorgulaAsync("1MK2601");
+
+        Assert.True(uretilen.OnaylandiMi);
+        Assert.Equal("7QK3M2X", uretilen.EReceteBilgisi!.EReceteNo);
+        Assert.Equal("Mehmet Kaya", sabit.EReceteBilgisi!.HastaAdSoyad);
+        Assert.Equal(2, sabit.EReceteBilgisi.Ilaclar.Count);
+    }
+
+    [Fact]
+    public async Task Medula_Senaryo_Secimi_Yalnizca_Henuz_Sorgulanmamis_Numarayi_Etkiler()
+    {
+        var (simulator, ayarlar) = Simulator();
+        var numaralar = Numaralar(2);
+        ayarlar.SiradakiReceteSenaryosu = ReceteSenaryosu.Uygun;
+        var once = (await simulator.EReceteSorgulaAsync(numaralar[0])).EReceteBilgisi!;
+
+        ayarlar.SiradakiReceteSenaryosu = ReceteSenaryosu.Etkilesimli;
+        var tekrar = (await simulator.EReceteSorgulaAsync(numaralar[0])).EReceteBilgisi!;
+        var yeni = (await simulator.EReceteSorgulaAsync(numaralar[1])).EReceteBilgisi!;
+
+        Assert.Same(once, tekrar);
+        Assert.Equal(ReceteSenaryosu.Uygun, Sinif(once));
+        Assert.True(EReceteUretici.SenaryoyaUyarMi(_uretici.KontrolEt(yeni, _kaynak.Kurallar, _kaynak.HastaninGecmisi(yeni.HastaAdSoyad)), ReceteSenaryosu.Etkilesimli));
+    }
+
+    [Fact]
+    public async Task E09_Medula_Uretilen_Kardes_Receteleri_Hastanin_Diger_Receteleri_Olarak_Verir()
+    {
+        var (simulator, ayarlar) = Simulator();
+        ayarlar.SiradakiReceteSenaryosu = ReceteSenaryosu.AyniHastayaBirdenCok;
+        var ana = (await simulator.EReceteSorgulaAsync("7QK3M2X")).EReceteBilgisi!;
+
+        var diger = await simulator.HastaninEReceteleriniSorgulaAsync(ana.HastaAdSoyad, ana.HastaTcKimlikNo);
+
+        Assert.True(diger.EReceteNolari!.Count >= 2);
+        Assert.Contains("7QK3M2X", diger.EReceteNolari);
+        foreach (var no in diger.EReceteNolari.Where(n => n != "7QK3M2X"))
+        {
+            var kardes = (await simulator.EReceteSorgulaAsync(no)).EReceteBilgisi!;
+            Assert.Equal(ana.HastaAdSoyad, kardes.HastaAdSoyad);
+        }
+    }
+
+    [Fact]
+    public async Task Medula_Ureticisiz_Ya_Da_Stoksuz_Bilinmeyen_Numarada_Bulunamadi_Der()
+    {
+        _kaynak.Ilaclar.Clear();
+        var (simulator, _) = Simulator();
+
+        var sonuc = await simulator.EReceteSorgulaAsync("7QK3M2X");
+
+        Assert.False(sonuc.OnaylandiMi);
+        Assert.Contains("bulunamadı", sonuc.Mesaj);
+    }
+}
