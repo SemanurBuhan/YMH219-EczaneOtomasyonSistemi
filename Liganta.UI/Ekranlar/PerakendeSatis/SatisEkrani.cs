@@ -203,6 +203,82 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
         }
     }
 
+    private bool _yerlesiyor;
+
+    private int Ol(int piksel) => Olcu.Ol(this, piksel);
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        Yerlestir();
+        base.OnLayout(e);
+    }
+
+    private void Yerlestir()
+    {
+        if (_yerlesiyor || ClientSize.Width < Ol(300) || sagPanel is null)
+        {
+            return;
+        }
+        _yerlesiyor = true;
+        try
+        {
+            altBaslikEtiketi.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+            altBaslikEtiketi.Appearance.Options.UseTextOptions = true;
+            kisayolEtiketi.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+            var fisGen = Olcu.Genislik(fisEtiketi) + Ol(12);
+            if (fisEtiketi.Width != fisGen)
+            {
+                fisEtiketi.Width = fisGen;
+            }
+            var baslikMetinGen = Math.Max(Ol(120), ClientSize.Width - baslikPaneli.Padding.Horizontal - fisGen);
+            var baslikYuk = baslikPaneli.Padding.Vertical + baslikEtiketi.Height + Olcu.Yukseklik(altBaslikEtiketi, baslikMetinGen) + Ol(4);
+            if (baslikPaneli.Height != baslikYuk)
+            {
+                baslikPaneli.Height = baslikYuk;
+            }
+            var sagGen = Math.Clamp(ClientSize.Width * 40 / 100, Ol(330), Ol(388));
+            if (sagPanel.Width != sagGen)
+            {
+                sagPanel.Width = sagGen;
+            }
+            SagPaneliYerlestir();
+            var kisayolGen = Math.Max(Ol(120), ClientSize.Width - sagGen - kisayolEtiketi.Padding.Horizontal - Ol(8));
+            var kisayolYuk = Math.Max(Ol(36), Olcu.Yukseklik(kisayolEtiketi, kisayolGen) + Ol(12));
+            if (kisayolEtiketi.Height != kisayolYuk)
+            {
+                kisayolEtiketi.Height = kisayolYuk;
+            }
+        }
+        finally
+        {
+            _yerlesiyor = false;
+        }
+    }
+
+    private void SagPaneliYerlestir()
+    {
+        var kenar = Ol(16);
+        var tam = sagPanel.ClientSize.Width - 2 * kenar;
+        var yarim = (tam - Ol(14)) / 2;
+        var ikinci = kenar + yarim + Ol(14);
+        nakitDugmesi.SetBounds(kenar, nakitDugmesi.Top, yarim, nakitDugmesi.Height);
+        kartDugmesi.SetBounds(ikinci, kartDugmesi.Top, tam - yarim - Ol(14), kartDugmesi.Height);
+        tutarKutusu.SetBounds(kenar, tutarKutusu.Top, yarim, tutarKutusu.Height);
+        paraUstuEtiketi.Left = ikinci;
+        paraUstuDegeri.SetBounds(ikinci, paraUstuDegeri.Top, tam - yarim - Ol(14), paraUstuDegeri.Height);
+        odemeDugmesi.SetBounds(kenar, odemeDugmesi.Top, tam, odemeDugmesi.Height);
+        bekletDugmesi.SetBounds(kenar, bekletDugmesi.Top, yarim, bekletDugmesi.Height);
+        iptalDugmesi.SetBounds(ikinci, iptalDugmesi.Top, tam - yarim - Ol(14), iptalDugmesi.Height);
+        bekleyenPanel.SetBounds(kenar, bekleyenPanel.Top, tam, bekleyenPanel.Height);
+        foreach (var deger in new Control[] { toplamDegeri, kdvDegeri, odenenDegeri })
+        {
+            var gen = Math.Min(Ol(192), tam - Ol(140));
+            deger.SetBounds(kenar + tam - gen, deger.Top, gen, deger.Height);
+        }
+        var kalanGen = Math.Min(Ol(252), tam - Ol(110));
+        kalanDegeri.SetBounds(kenar + tam - kalanGen, kalanDegeri.Top, kalanGen, kalanDegeri.Height);
+    }
+
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
