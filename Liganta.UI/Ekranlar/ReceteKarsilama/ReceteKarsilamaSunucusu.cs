@@ -329,18 +329,35 @@ public sealed class ReceteKarsilamaSunucusu
             _gorunum.MesajGoster("Reçete açılmadı. MEDULA dönünce numarayı yeniden okutabilirsiniz.", DurumRengi.Bilgi);
             return;
         }
+        await ElleGirAsync(sp, eReceteNo, true, iptal);
+    }
+
+    public void ElleReceteGir(string? eReceteNo)
+    {
+        var temiz = MalKabulSunucusu.KarekodMetniniHazirla(eReceteNo);
+        var no = temiz.Length == 0 || _karekod.TryCoz(temiz, out _) ? null : temiz;
+        _isler.Baslat(iptal => IslemAsync(sp => ElleGirAsync(sp, no, false, iptal), iptal));
+    }
+
+    private async Task ElleGirAsync(IServiceProvider sp, string? eReceteNo, bool medulaYok, CancellationToken iptal)
+    {
+        if (OdemeYarimMi)
+        {
+            _gorunum.MesajGoster("Açık bir ödeme var. Önce ödemeyi alın ya da F8 ile bekletip yeni reçeteye geçin.", DurumRengi.Uyari);
+            return;
+        }
         var bugun = TurkiyeSaati.Bugun(_saat);
         var hastalar = (await sp.GetRequiredService<IHastaRepository>().TumunuGetirAsync(500, iptal))
             .Where(h => h.Aktif)
             .OrderBy(h => h.AdSoyad, StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), true))
             .Select(h => HastaSecenegiOlustur(h, bugun))
             .ToList();
-        if (_gorunum.ElleReceteIste(eReceteNo, hastalar, bugun) is not { } girdi)
+        if (_gorunum.ElleReceteIste(eReceteNo, hastalar, bugun, medulaYok) is not { } girdi)
         {
             _gorunum.MesajGoster("Elle giriş iptal edildi.", DurumRengi.Bilgi);
             return;
         }
-        var elle = await servis.ElleReceteOlusturAsync(girdi, iptal);
+        var elle = await sp.GetRequiredService<IReceteServisi>().ElleReceteOlusturAsync(girdi, iptal);
         await ReceteyiAcAsync(sp, elle, iptal);
         _gorunum.MesajGoster($"{elle.EReceteNo} elle girildi. Kutuları okutun; MEDULA'ya gönderince bağlantı yoksa giden kutusunda bekler.", DurumRengi.Uygun);
     }

@@ -21,7 +21,7 @@ public interface IReceteKarsilamaGorunumu
 
     Guid? HastaSec(IReadOnlyList<HastaSecenegi> adaylar);
 
-    ElleReceteGirdisi? ElleReceteIste(string eReceteNo, IReadOnlyList<HastaSecenegi> hastalar, DateOnly bugun);
+    ElleReceteGirdisi? ElleReceteIste(string? eReceteNo, IReadOnlyList<HastaSecenegi> hastalar, DateOnly bugun, bool medulaYok);
 
     Guid? ReceteSec(string baslik, string aciklama, IReadOnlyList<ReceteListeSatiri> satirlar, string? acmaMetni);
 

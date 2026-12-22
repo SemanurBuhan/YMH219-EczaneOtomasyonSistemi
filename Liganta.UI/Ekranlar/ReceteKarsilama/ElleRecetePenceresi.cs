@@ -41,7 +41,8 @@ public sealed class ElleRecetePenceresi : XtraForm
         (KatilimStatusu.Muaf, "Muaf")
     ];
 
-    private readonly string _eReceteNo;
+    private readonly TextEdit _eReceteNo = new();
+    private readonly LabelControl _eReceteNoEtiketi = new() { Text = "E-reçete no" };
     private readonly ComboBoxEdit _hasta = new();
     private readonly TextEdit _hekim = new();
     private readonly TextEdit _brans = new();
@@ -63,19 +64,24 @@ public sealed class ElleRecetePenceresi : XtraForm
     private readonly SimpleButton _kaydet = new() { Text = "Reçeteyi kaydet" };
     private readonly SimpleButton _vazgec = new() { Text = "Vazgeç" };
 
-    public ElleRecetePenceresi(string eReceteNo, IReadOnlyList<HastaSecenegi> hastalar, DateOnly bugun)
+    public ElleRecetePenceresi(string? eReceteNo, IReadOnlyList<HastaSecenegi> hastalar, DateOnly bugun, bool medulaYok)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(eReceteNo);
         ArgumentNullException.ThrowIfNull(hastalar);
-        _eReceteNo = eReceteNo.Trim().ToUpperInvariant();
-        Text = $"Reçeteyi elle gir: {_eReceteNo}";
+        _eReceteNo.Text = eReceteNo?.Trim().ToUpperInvariant() ?? string.Empty;
+        _eReceteNo.Properties.MaxLength = Recete.EReceteNoEnFazlaUzunluk;
+        _eReceteNo.Properties.CharacterCasing = CharacterCasing.Upper;
+        _eReceteNo.Properties.NullValuePrompt = "Reçete çıktısındaki numara";
+        _eReceteNo.Properties.NullValuePromptShowForEmptyValue = true;
+        Text = "Reçeteyi elle gir";
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
 
-        _aciklama.Text = "MEDULA'ya ulaşılamadığı için e-reçete bilgilerini hastanın elindeki reçete çıktısından girin. Bağlantı dönünce reçete MEDULA'ya sırayla gönderilir.";
+        _aciklama.Text = medulaYok
+            ? "MEDULA'ya ulaşılamadığı için e-reçete bilgilerini hastanın elindeki reçete çıktısından girin. Bağlantı dönünce reçete MEDULA'ya sırayla gönderilir."
+            : "E-reçete bilgilerini hastanın elindeki reçete çıktısından girin. Kaydedince kutuları okutup reçeteyi her zamanki gibi MEDULA'ya gönderirsiniz.";
         _aciklama.AutoSizeMode = LabelAutoSizeMode.None;
         _aciklama.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
         _aciklama.Appearance.Options.UseTextOptions = true;
@@ -152,7 +158,7 @@ public sealed class ElleRecetePenceresi : XtraForm
         _kaydet.Click += (_, _) => KaydetIstendi();
         _vazgec.DialogResult = DialogResult.Cancel;
 
-        Controls.AddRange([_aciklama, _hastaEtiketi, _hasta, _hekimEtiketi, _hekim, _bransEtiketi, _brans, _tarihEtiketi, _tarih,
+        Controls.AddRange([_aciklama, _eReceteNoEtiketi, _eReceteNo, _hastaEtiketi, _hasta, _hekimEtiketi, _hekim, _bransEtiketi, _brans, _tarihEtiketi, _tarih,
             _turEtiketi, _tur, _statuEtiketi, _statu, _ilaclarEtiketi, _tablo, _sil, _kaydet, _vazgec]);
         CancelButton = _vazgec;
         Yerlestir(hastalar);
@@ -181,7 +187,9 @@ public sealed class ElleRecetePenceresi : XtraForm
             return etiketYuk + Olcu.Ol(this, 2) + duzenleyici.Height;
         }
 
-        y += Alan(_hastaEtiketi, _hasta, ic, y, genislik) + Olcu.Ol(this, 12);
+        var noSatiri = Alan(_eReceteNoEtiketi, _eReceteNo, ic, y, sutun);
+        Alan(_hastaEtiketi, _hasta, ic + sutun + bosluk, y, genislik - sutun - bosluk);
+        y += noSatiri + Olcu.Ol(this, 12);
         var satir = Alan(_hekimEtiketi, _hekim, ic, y, sutun);
         Alan(_bransEtiketi, _brans, ic + sutun + bosluk, y, sutun);
         Alan(_tarihEtiketi, _tarih, ic + 2 * (sutun + bosluk), y, sutun);
@@ -210,9 +218,17 @@ public sealed class ElleRecetePenceresi : XtraForm
 
     public ElleReceteGirdisi? Girdi { get; private set; }
 
-    public static string? Dogrula(HastaSecenegi? hasta, string hekim, IReadOnlyList<KalemSatiri> kalemler)
+    public static string? Dogrula(string? eReceteNo, HastaSecenegi? hasta, string hekim, IReadOnlyList<KalemSatiri> kalemler)
     {
         ArgumentNullException.ThrowIfNull(kalemler);
+        try
+        {
+            Recete.EReceteNoDogrula(eReceteNo);
+        }
+        catch (ReceteHatasi hata)
+        {
+            return hata.Message;
+        }
         if (hasta is null)
         {
             return "Hastayı seçin. Hasta kayıtlı değilse önce Hastalar ekranından ekleyin.";
@@ -236,13 +252,13 @@ public sealed class ElleRecetePenceresi : XtraForm
         _gorunum.UpdateCurrentRow();
         var hasta = _hasta.SelectedItem as HastaSecenegi;
         var kalemler = _kalemler.ToList();
-        if (Dogrula(hasta, _hekim.Text, kalemler) is { } hata)
+        if (Dogrula(_eReceteNo.Text, hasta, _hekim.Text, kalemler) is { } hata)
         {
             XtraMessageBox.Show(this, hata, "Liganta", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         Girdi = new ElleReceteGirdisi(
-            _eReceteNo,
+            Recete.EReceteNoDogrula(_eReceteNo.Text),
             hasta!.Id,
             _hekim.Text.Trim(),
             string.IsNullOrWhiteSpace(_brans.Text) ? null : _brans.Text.Trim(),

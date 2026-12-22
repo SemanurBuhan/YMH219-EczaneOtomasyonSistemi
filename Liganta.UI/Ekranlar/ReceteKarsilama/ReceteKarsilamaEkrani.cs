@@ -40,6 +40,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
     private readonly LabelControl _mesaj = new();
     private readonly TextEdit _okutma = new();
     private readonly SimpleButton _demoKutu = new() { Text = "Demo kutu okut" };
+    private readonly SimpleButton _elleRecete = new() { Text = "Elle reçete gir" };
     private readonly LabelControl _gidenOzeti = new();
     private readonly SimpleButton _yarimKalanlar = new() { Text = "Yarım kalanlar" };
     private readonly SimpleButton _gidenKutusu = new() { Text = "Giden kutusu" };
@@ -128,6 +129,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         _okutma.Properties.NullValuePromptShowForEmptyValue = true;
         _okutma.KeyDown += OkutmaTusuBasildi;
         _demoKutu.Click += (_, _) => _sunucu?.DemoKutuOkut();
+        _elleRecete.Click += (_, _) => _sunucu?.ElleReceteGir(_okutma.Text);
         _gidenOzeti.AutoSizeMode = LabelAutoSizeMode.None;
         _gidenOzeti.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
         _gidenOzeti.Appearance.Options.UseTextOptions = true;
@@ -230,7 +232,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         _kart.Click += (_, _) => _sunucu?.OdemeAl(OdemeTipi.Kart);
         _odemeKarti.Controls.AddRange([_odemeBasligi, _odemeAciklama, _odenecekler, _odenecekEtiketi, _odenecekTutar, _nakit, _kart]);
 
-        Controls.AddRange([_baslik, .. _adimlar, _mesajKutusu, _okutma, _demoKutu, _gidenOzeti, _yarimKalanlar, _gidenKutusu, _reddedilenler, _simdiGonder,
+        Controls.AddRange([_baslik, .. _adimlar, _mesajKutusu, _okutma, _demoKutu, _elleRecete, _gidenOzeti, _yarimKalanlar, _gidenKutusu, _reddedilenler, _simdiGonder,
             _hastaKarti, _digerBandi, _bosMetin, _tablo, _toplamMetni, _bekleyenPanel, _gonder, _beklet, _kutuCikar, _gonderNotu, _odemeKarti]);
         _bekleyenPanel.BringToFront();
     }
@@ -349,7 +351,8 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             var sol = new List<(Control, int, int)>
             {
                 (_okutma, Math.Min(Ol(420), Math.Max(Ol(240), genislik * 2 / 5)), okutmaYuk),
-                (_demoKutu, Olcu.DugmeGenisligi(_demoKutu), dugmeYuk)
+                (_demoKutu, Olcu.DugmeGenisligi(_demoKutu), dugmeYuk),
+                (_elleRecete, Olcu.DugmeGenisligi(_elleRecete), dugmeYuk)
             };
             var sag = new List<(Control, int, int)>
             {
@@ -886,9 +889,9 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         return pencere.ShowDialog(FindForm()) == DialogResult.OK ? pencere.SecilenId : null;
     }
 
-    public ElleReceteGirdisi? ElleReceteIste(string eReceteNo, IReadOnlyList<HastaSecenegi> hastalar, DateOnly bugun)
+    public ElleReceteGirdisi? ElleReceteIste(string? eReceteNo, IReadOnlyList<HastaSecenegi> hastalar, DateOnly bugun, bool medulaYok)
     {
-        using var pencere = new ElleRecetePenceresi(eReceteNo, hastalar, bugun);
+        using var pencere = new ElleRecetePenceresi(eReceteNo, hastalar, bugun, medulaYok);
         return pencere.ShowDialog(FindForm()) == DialogResult.OK ? pencere.Girdi : null;
     }
 
@@ -959,6 +962,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         var ozet = _veri?.Ozet;
         var odemeVar = _veri is not null && (_veri.OdemeKalani is not null || _veri.Odenecekler.Count > 0);
         _okutma.Enabled = serbest;
+        _elleRecete.Enabled = serbest;
         _demoKutu.Enabled = serbest && ozet is { OkutmaAcikMi: true } && !ozet.GonderilebilirMi;
         _gonder.Enabled = serbest && ozet is { GonderilebilirMi: true };
         Goster(_gonder, !odemeVar);
