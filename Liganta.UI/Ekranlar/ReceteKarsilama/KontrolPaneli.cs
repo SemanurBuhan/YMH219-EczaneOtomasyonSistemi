@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
+using Liganta.Core.Asistan;
 using Liganta.Core.Sut;
 using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
@@ -19,9 +20,13 @@ public sealed class KontrolPaneli : Control
     private const TextFormatFlags TekSatir = TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter;
     private static readonly string[] SegmentAdlari = ["Simge", "Kısa", "Tam"];
 
+    public const string AciklaMetni = "Sade açıkla";
+
     private readonly TemaYoneticisi _tema;
     private readonly ToolTip _ipucu = new();
     private readonly Rectangle[] _segmentler = new Rectangle[3];
+    private readonly List<(Rectangle Alan, KontrolKarti Kart)> _aciklaAlanlari = [];
+    private int _ustundekiAcikla = -1;
     private KontrolPaneliIcerigi? _icerik;
     private bool _kontrolEdiliyor;
     private string? _hata;
@@ -41,6 +46,8 @@ public sealed class KontrolPaneli : Control
     }
 
     public event EventHandler? BoyutDegisti;
+
+    public event EventHandler<UyariAciklamaIstegi>? AciklamaIstendi;
 
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public KontrolPaneliBoyutu Boyut
@@ -111,6 +118,7 @@ public sealed class KontrolPaneli : Control
         var g = e.Graphics;
         var palet = _tema.Etkin;
         g.Clear(palet.Yuzey);
+        _aciklaAlanlari.Clear();
         using (var cizgi = new Pen(palet.Cizgi))
         {
             g.DrawRectangle(cizgi, 0, 0, Width - 1, Height - 1);
@@ -297,6 +305,19 @@ public sealed class KontrolPaneli : Control
                 }
                 y += Ol(4) + kaynakYuk;
             }
+            if (kart.Durum != KontrolDurumu.Uygun)
+            {
+                var baglantiYuk = Olcu.SatirYuksekligi(KalinYazi);
+                var alan = new Rectangle(metinX, y + Ol(6), Math.Min(metinGen, Olcu.Genislik(AciklaMetni, KalinYazi)), baglantiYuk);
+                if (g is not null)
+                {
+                    var sira = _aciklaAlanlari.Count;
+                    _aciklaAlanlari.Add((alan, kart));
+                    using var altiCizili = new Font(KalinYazi, sira == _ustundekiAcikla ? FontStyle.Bold | FontStyle.Underline : FontStyle.Bold);
+                    TextRenderer.DrawText(g, AciklaMetni, altiCizili, alan, palet.Baglanti, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+                }
+                y += Ol(6) + baglantiYuk;
+            }
             y += Ol(12);
         }
         return y;
@@ -347,14 +368,19 @@ public sealed class KontrolPaneli : Control
         return Array.FindIndex(_segmentler, s => s.Contains(nokta));
     }
 
+    private int AciklaBul(Point nokta) =>
+        _boyut == KontrolPaneliBoyutu.Tam ? _aciklaAlanlari.FindIndex(a => a.Alan.Contains(nokta)) : -1;
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
         var bulunan = SegmentBul(e.Location);
-        Cursor = _boyut == KontrolPaneliBoyutu.Simge || bulunan >= 0 ? Cursors.Hand : Cursors.Default;
-        if (bulunan != _ustundeki)
+        var acikla = AciklaBul(e.Location);
+        Cursor = _boyut == KontrolPaneliBoyutu.Simge || bulunan >= 0 || acikla >= 0 ? Cursors.Hand : Cursors.Default;
+        if (bulunan != _ustundeki || acikla != _ustundekiAcikla)
         {
             _ustundeki = bulunan;
+            _ustundekiAcikla = acikla;
             Invalidate();
         }
     }
@@ -362,9 +388,10 @@ public sealed class KontrolPaneli : Control
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
-        if (_ustundeki >= 0)
+        if (_ustundeki >= 0 || _ustundekiAcikla >= 0)
         {
             _ustundeki = -1;
+            _ustundekiAcikla = -1;
             Invalidate();
         }
     }
@@ -385,6 +412,12 @@ public sealed class KontrolPaneli : Control
         if (bulunan >= 0)
         {
             Boyut = (KontrolPaneliBoyutu)bulunan;
+            return;
+        }
+        if (AciklaBul(e.Location) is var acikla && acikla >= 0)
+        {
+            var kart = _aciklaAlanlari[acikla].Kart;
+            AciklamaIstendi?.Invoke(this, new UyariAciklamaIstegi(kart.Baslik, kart.Metin, kart.Kaynak));
         }
     }
 

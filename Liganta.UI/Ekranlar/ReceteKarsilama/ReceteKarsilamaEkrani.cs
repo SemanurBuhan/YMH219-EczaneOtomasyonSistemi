@@ -5,18 +5,22 @@ using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
+using Liganta.Core.Asistan;
 using Liganta.Core.Receteler;
 using Liganta.Core.Satislar;
 using Liganta.Core.Sut;
 using Liganta.Core.Urunler;
+using Liganta.UI.Asistan;
 using Liganta.UI.Menu;
 using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ekranlar.ReceteKarsilama;
 
-public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunumu, IEkranKisayollari, IEnAzYukseklikBildiren
+public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunumu, IEkranKisayollari, IEnAzYukseklikBildiren, IAsistanaSoran
 {
+    public event EventHandler<UyariAciklamaIstegi>? AciklamaIstendi;
+
     private sealed record TabloSatiri(Guid KalemId, string Ilac, string Kullanim, int Adet, string Karekod, decimal HastaOder, decimal KurumOder, bool Tamam, bool Kismi, bool Okutuldu);
 
     public const string TutarBekleniyorMetni = "Tutar kutular okutulunca hesaplanır";
@@ -262,6 +266,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         _odemeKarti.Controls.AddRange([_odemeBasligi, _odemeAciklama, _odenecekler, _odenecekEtiketi, _odenecekTutar, _nakit, _kart]);
 
         _kontrolPaneli.BoyutDegisti += (_, _) => PerformLayout();
+        _kontrolPaneli.AciklamaIstendi += (_, istek) => AciklamaIstendi?.Invoke(this, istek);
         Goster(_kontrolPaneli, false);
 
         _gorunum.CustomColumnDisplayText += TutarYazisi;
