@@ -1,7 +1,7 @@
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
-using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.ReceteKarsilama;
 
@@ -18,9 +18,10 @@ public sealed class ReceteListesiPenceresi : XtraForm
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(860, 460);
 
-        var etiket = new LabelControl { Text = aciklama, Location = new Point(16, 14), AutoSizeMode = LabelAutoSizeMode.None, Size = new Size(828, 40) };
+        var ic = Olcu.Ol(this, 16);
+        var genislik = Olcu.Ol(this, 860);
+        var etiket = new LabelControl { Text = aciklama, AutoSizeMode = LabelAutoSizeMode.None };
         etiket.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
         etiket.Appearance.Options.UseTextOptions = true;
         etiket.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -33,37 +34,65 @@ public sealed class ReceteListesiPenceresi : XtraForm
         _gorunum.OptionsView.ShowIndicator = false;
         _gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
         _gorunum.RowHeight = 32;
-        tablo.DataSource = satirlar.ToList();
-        _gorunum.PopulateColumns();
-        var tanimlar = new Dictionary<string, (string Baslik, int Genislik)>
+        _gorunum.OptionsBehavior.AutoPopulateColumns = false;
+        _gorunum.OptionsView.ColumnAutoWidth = true;
+        _gorunum.OptionsView.RowAutoHeight = true;
+        var notlar = new DevExpress.XtraEditors.Repository.RepositoryItemMemoEdit { WordWrap = true };
+        tablo.RepositoryItems.Add(notlar);
+        var satirFontu = _gorunum.Appearance.Row.GetFont();
+        foreach (var (alan, sutunBasligi, sabit) in new[]
         {
-            [nameof(ReceteListeSatiri.EReceteNo)] = ("E-reçete no", 100),
-            [nameof(ReceteListeSatiri.Hasta)] = ("Hasta", 160),
-            [nameof(ReceteListeSatiri.Durum)] = ("Durum", 120),
-            [nameof(ReceteListeSatiri.Zaman)] = ("Son işlem", 120),
-            [nameof(ReceteListeSatiri.Aciklama)] = ("Açıklama", 300)
-        };
-        foreach (GridColumn sutun in _gorunum.Columns)
+            (nameof(ReceteListeSatiri.EReceteNo), "E-reçete no", true),
+            (nameof(ReceteListeSatiri.Hasta), "Hasta", false),
+            (nameof(ReceteListeSatiri.Durum), "Durum", true),
+            (nameof(ReceteListeSatiri.Zaman), "Son işlem", true),
+            (nameof(ReceteListeSatiri.Aciklama), "Açıklama", false)
+        })
         {
-            if (tanimlar.TryGetValue(sutun.FieldName, out var tanim))
+            var sutun = _gorunum.Columns.AddVisible(alan, sutunBasligi);
+            var enGenis = satirlar.Select(s => Olcu.Genislik(alan switch
             {
-                sutun.Caption = tanim.Baslik;
-                sutun.Width = tanim.Genislik;
+                nameof(ReceteListeSatiri.EReceteNo) => s.EReceteNo,
+                nameof(ReceteListeSatiri.Hasta) => s.Hasta,
+                nameof(ReceteListeSatiri.Durum) => s.Durum,
+                nameof(ReceteListeSatiri.Zaman) => s.Zaman,
+                _ => string.Empty
+            }, satirFontu)).DefaultIfEmpty(0).Max();
+            var sutunGenisligi = Math.Max(enGenis, Olcu.Genislik(sutunBasligi, _gorunum.Appearance.HeaderPanel.GetFont())) + Olcu.Ol(this, 24);
+            if (sabit)
+            {
+                sutun.MinWidth = sutunGenisligi;
+                sutun.Width = sutunGenisligi;
+                sutun.OptionsColumn.FixedWidth = true;
             }
             else
             {
-                sutun.Visible = false;
+                sutun.MinWidth = Olcu.Ol(this, 120);
+                sutun.Width = alan == nameof(ReceteListeSatiri.Aciklama) ? Olcu.Ol(this, 320) : Math.Max(sutunGenisligi, Olcu.Ol(this, 160));
+                sutun.ColumnEdit = notlar;
             }
         }
-        tablo.SetBounds(16, 60, 828, 344);
+        tablo.DataSource = satirlar.ToList();
+        var etiketYuk = Olcu.Yukseklik(aciklama, Olcu.Yazi(etiket), genislik);
+        etiket.SetBounds(ic, ic, genislik, etiketYuk);
+        var tabloY = ic + etiketYuk + Olcu.Ol(this, 8);
+        var tabloYuk = Olcu.Ol(this, 340);
+        tablo.SetBounds(ic, tabloY, genislik, tabloYuk);
         tablo.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
 
-        var kapat = new SimpleButton { Text = "Kapat", DialogResult = DialogResult.Cancel, Size = new Size(100, 32), Location = new Point(744, 416), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+        var kapat = new SimpleButton { Text = "Kapat", DialogResult = DialogResult.Cancel, Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+        var dugmeY = tabloY + tabloYuk + Olcu.Ol(this, 12);
+        var dugmeYuk = Olcu.DugmeYuksekligi(kapat);
+        var kapatGen = Olcu.DugmeGenisligi(kapat);
+        kapat.SetBounds(ic + genislik - kapatGen, dugmeY, kapatGen, dugmeYuk);
+        ClientSize = new Size(genislik + 2 * ic, dugmeY + dugmeYuk + ic);
         Controls.AddRange([etiket, tablo, kapat]);
         CancelButton = kapat;
         if (acmaMetni is not null)
         {
-            var ac = new SimpleButton { Text = acmaMetni, DialogResult = DialogResult.OK, Size = new Size(100, 32), Location = new Point(636, 416), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+            var ac = new SimpleButton { Text = acmaMetni, DialogResult = DialogResult.OK, Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+            var acGen = Olcu.DugmeGenisligi(ac);
+            ac.SetBounds(kapat.Left - Olcu.Ol(this, 8) - acGen, kapat.Top, acGen, kapat.Height);
             Controls.Add(ac);
             AcceptButton = ac;
             tablo.DoubleClick += (_, _) =>
