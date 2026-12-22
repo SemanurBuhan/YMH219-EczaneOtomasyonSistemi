@@ -26,6 +26,10 @@ public sealed class SutKuralMotoru : ISutKuralMotoru
                 throw new SutHatasi($"{degerlendirici.Tip.Ad()} için iki değerlendirici verildi.");
             }
         }
+        if (sozluk.Count == 0)
+        {
+            throw new SutHatasi("Kural motoru en az bir değerlendiriciyle kurulmalı.");
+        }
         _degerlendiriciler = sozluk;
         _etkilesimler = etkilesimler ?? new EtkilesimDenetleyici();
     }

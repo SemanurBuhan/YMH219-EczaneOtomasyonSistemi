@@ -96,7 +96,7 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IGidenKutusuServisi, GidenKutusuServisi>();
         hizmetler.AddScoped<IReceteServisi, ReceteServisi>();
         hizmetler.AddScoped<ISutKuralRepository, SutKuralRepository>();
-        hizmetler.AddSingleton<ISutKuralMotoru, SutKuralMotoru>();
+        hizmetler.AddSingleton<ISutKuralMotoru>(_ => new SutKuralMotoru());
         hizmetler.AddScoped<ISutKontrolServisi, SutKontrolServisi>();
         hizmetler.AddScoped<IYarimSatisServisi, YarimSatisServisi>();
         hizmetler.AddScoped<IFiyatListesiServisi, FiyatListesiServisi>();

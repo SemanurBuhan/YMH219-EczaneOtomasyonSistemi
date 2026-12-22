@@ -247,6 +247,12 @@ public class SutKuralMotoruTestleri
     }
 
     [Fact]
+    public void Degerlendiricisiz_Motor_Kurulamaz()
+    {
+        Assert.Throws<SutHatasi>(() => new SutKuralMotoru([]));
+    }
+
+    [Fact]
     public void Ayni_Tip_Icin_Iki_Degerlendirici_Verilemez()
     {
         Assert.Throws<SutHatasi>(() => new SutKuralMotoru([new DozDegerlendirici(), new DozDegerlendirici()]));
