@@ -100,7 +100,7 @@ public sealed class KasaEkrani : UserControl
         _baslik.Location = new Point(32, 20);
         _altBaslik.Location = new Point(32, 56);
         _altBaslik.AutoSizeMode = LabelAutoSizeMode.None;
-        _altBaslik.Size = new Size(620, 22);
+        _altBaslik.Size = new Size(500, 22);
         _mesaj.AutoSizeMode = LabelAutoSizeMode.None;
         _mesaj.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
         _mesaj.Location = new Point(32, 92);
@@ -168,6 +168,7 @@ public sealed class KasaEkrani : UserControl
         _acikPanel.Controls.AddRange([hareketBasligi, _tablo, _ozet, kart]);
         Controls.AddRange([_baslik, _altBaslik, _masraf, _paraYatir, _paraCek, _mesaj, _kapaliPanel, _acikPanel]);
         _masraf.Anchor = _paraYatir.Anchor = _paraCek.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _mesaj.Anchor = _kapaliPanel.Anchor = _altBaslik.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         _acikPanel.Visible = false;
         _kapaliPanel.Visible = false;
         _masraf.Enabled = _paraYatir.Enabled = _paraCek.Enabled = false;
