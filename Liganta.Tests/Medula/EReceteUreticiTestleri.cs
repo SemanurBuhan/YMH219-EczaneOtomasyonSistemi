@@ -157,6 +157,7 @@ public class EReceteUreticiTestleri
                     }
                 }
                 Assert.Equal(bilgi.Ilaclar.Count, bilgi.Ilaclar.Select(i => i.IlacAdi).Distinct().Count());
+                Assert.Equal(bilgi.Ilaclar.Count, bilgi.Ilaclar.Select(i => EReceteUretici.IlacSinifi(i.AtcKodu)).Distinct().Count());
                 var dogum = Assert.IsType<DateOnly>(bilgi.HastaDogumTarihi);
                 var hasta = new UretimHastasi(Guid.Empty, bilgi.HastaAdSoyad, null, dogum);
                 var cocukBolumu = bilgi.DoktorBransi == "Çocuk sağlığı ve hastalıkları";
@@ -185,6 +186,18 @@ public class EReceteUreticiTestleri
         Assert.InRange(kayitliSayisi, 175, 325);
         Assert.InRange(kardesliSayisi, 60, 140);
         Assert.True(cocukSayisi > 0 && prostatSayisi > 0, $"{cocukSayisi} çocuk, {prostatSayisi} prostat reçetesi");
+    }
+
+    [Theory]
+    [InlineData("M01AE01", "M01AB05", true)]
+    [InlineData("J01CA04", "J01FA10", true)]
+    [InlineData("J01CR02", "J01MA02", true)]
+    [InlineData("C09AA05", "C10AA05", false)]
+    [InlineData("A10BA02", "A10BB09", false)]
+    [InlineData("C10AA05", "C10AX09", false)]
+    public void Ayni_Sinif_Ayni_Gruptan_Ilaci_Tanir(string a, string b, bool ayni)
+    {
+        Assert.Equal(ayni, EReceteUretici.IlacSinifi(a) == EReceteUretici.IlacSinifi(b));
     }
 
     [Theory]

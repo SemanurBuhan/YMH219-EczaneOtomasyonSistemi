@@ -242,7 +242,7 @@ public sealed partial class EReceteUretici
         {
             var grup = gruplar[zar.Next(gruplar.Count)];
             var adaylar = ilaclar
-                .Where(i => grup.Kapsar(i) && i.ReceteTuru == renk && secilenler.All(s => s.Ilac.UrunId != i.UrunId && !AyniEtkenMadde(s.Ilac, i)))
+                .Where(i => grup.Kapsar(i) && i.ReceteTuru == renk && secilenler.All(s => s.Ilac.UrunId != i.UrunId && !AyniEtkenMadde(s.Ilac, i) && IlacSinifi(s.Ilac.AtcKodu) != IlacSinifi(i.AtcKodu)))
                 .ToList();
             if (adaylar.Count > 0)
             {
@@ -290,6 +290,13 @@ public sealed partial class EReceteUretici
             : grup.Raporlu ? [30, 60, 90]
             : [10, 15, 30];
         return secenekler[zar.Next(secenekler.Length)];
+    }
+
+    public static string IlacSinifi(string? atcKodu)
+    {
+        var atc = (atcKodu ?? string.Empty).Trim().ToUpperInvariant();
+        string[] genisSiniflar = ["J01", "M01A", "N02A", "N06A", "N05B"];
+        return genisSiniflar.FirstOrDefault(atc.StartsWith) ?? atc[..Math.Min(5, atc.Length)];
     }
 
     private static bool AyniEtkenMadde(UretimIlaci a, UretimIlaci b) =>

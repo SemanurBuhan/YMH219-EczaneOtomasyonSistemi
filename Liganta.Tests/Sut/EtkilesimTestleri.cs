@@ -39,6 +39,33 @@ public class EtkilesimTestleri
     }
 
     [Fact]
+    public void E05_Elle_Girilen_Iki_NSAII_Risk_Olarak_Yakalanir()
+    {
+        var recete = Recete();
+        recete.KalemEkle("Dikloron 75 mg 20 tablet", "Diklofenak", "M01AB05", "2x1", 1, 10);
+        recete.KalemEkle("Brufen 400 mg 20 film tablet", "İbuprofen", "M01AE01", "2x1", 1, 10);
+
+        var sonuc = Kontrol(recete);
+
+        Assert.All(sonuc.Kalemler, k =>
+        {
+            var bulgu = Assert.Single(k.Etkilesimler);
+            Assert.Equal("NSAII-NSAII", bulgu.Kod);
+            Assert.Equal(KontrolDurumu.Risk, bulgu.Durum);
+        });
+    }
+
+    [Fact]
+    public void E05_Tek_NSAII_Etkilesim_Vermez()
+    {
+        var recete = Recete();
+        recete.KalemEkle("Brufen 400 mg 20 film tablet", "İbuprofen", "M01AE01", "2x1", 1, 10);
+        recete.KalemEkle("Parol 500 mg 20 tablet", "Parasetamol", "N02BE01", "3x1", 1, 6);
+
+        Assert.All(Kontrol(recete).Kalemler, k => Assert.Empty(k.Etkilesimler));
+    }
+
+    [Fact]
     public void E05_Son_90_Gunde_Verilen_Ilacla_Etkilesim_Tarihiyle_Yakalanir()
     {
         var recete = Recete();

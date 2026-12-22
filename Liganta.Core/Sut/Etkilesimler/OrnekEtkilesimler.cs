@@ -7,6 +7,7 @@ public static class OrnekEtkilesimler
     public static IReadOnlyList<EtkilesimKurali> IlacIlac { get; } =
     [
         new("VARFARIN-NSAII", ["B01AA"], ["M01A"], KontrolDurumu.Risk, "Varfarin ile ağrı kesici (NSAİİ) birlikte kanama riskini artırır."),
+        new("NSAII-NSAII", ["M01A"], ["M01A"], KontrolDurumu.Risk, "İki ağrı kesici (NSAİİ) birlikte mide kanaması ve böbrek hasarı riskini artırır; tek NSAİİ yeterlidir."),
         new("VARFARIN-ASA", ["B01AA"], ["B01AC06", "N02BA01"], KontrolDurumu.Risk, "Varfarin ile aspirin birlikte kanama riskini artırır."),
         new("KLOPIDOGREL-PPI", ["B01AC04"], ["A02BC01", "A02BC05"], KontrolDurumu.Uyari, "Omeprazol ve esomeprazol klopidogrelin etkisini azaltabilir; pantoprazol tercih edilebilir."),
         new("STATIN-MAKROLID", ["C10AA01", "C10AA05"], ["J01FA09", "J01FA01"], KontrolDurumu.Risk, "Simvastatin ve atorvastatin klaritromisin ya da eritromisinle kas hasarı (miyopati) riskini artırır."),
