@@ -24,6 +24,7 @@ YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. E
 - Kullanıcılar ve giriş: ilk kurulum, "Kim çalışıyor?" girişi, yol gösteren hata mesajları ve geçici kilit, rol yetkileri, kullanıcı ekleme ve pasifleştirme, parola sıfırlama ve değiştirme, işlem kaydı, demo paneli
 - Reçete karşılama: e-reçeteyi MEDULA'dan sorgulama (simülatörle), kutuları karekodla reçeteye eşleme, SUT'a göre katılım payı (reçete başı ve ilaç payı), MEDULA cevap vermezse reçetenin giden kutusunda beklemesi (girilen bilgi kaybolmaz, bağlantı dönünce sırayla gönderilir), aynı hastanın reçetelerini tek ödemede ve tek fişte toplama
 - Hastalar ve veresiye: hasta kaydı (TC kimlik numarası şifreli saklanır), düzenli kullanılan ilaçların bitiş listesi, SMS ile hatırlatma (simülatörle, hastanın izniyle, mesajda eczane adı yok), veresiye tahsilat ve hesap dökümü, tüm verinin ZIP olarak dışa aktarılması
+- Asistan: üst çubuktaki Asistan düğmesi ya da F1 ile açılan yan panel; "nasıl yaparım" sorularına programdaki hazır rehberden adım adım cevap ve "Beni oraya götür" düğmesi (internet yokken de çalışır), stok, satış, reçete ve hasta sayıları için hazır sorgular (sayıları yapay zeka uydurmaz), reçetedeki SUT uyarısının sade açıklaması (kararı kural motoru verir), genel sorulara kısa cevap; hasta adı, TC ve telefon yapay zekaya gönderilmez
 
 ## Hasta TC anahtarı
 
@@ -34,6 +35,17 @@ dotnet user-secrets set "Liganta:TcAnahtari" "<ANAHTAR>"
 ```
 
 Anahtar tanımlı değilse program yine açılır; yalnızca TC numaralı hasta kaydedilirken uyarı verir. Anahtar değişirse eski kayıtların TC'si çözülemez, o yüzden yedeğini güvenli yerde tut.
+
+## Asistan anahtarları
+
+Asistan önce Groq'taki modeli dener; sınır dolar, hata verir ya da geç cevap verirse Gemini'ye geçer. Anahtarlar koda ya da GitHub'a girmez; Liganta.UI klasöründe bir kez şunları çalıştırırsın:
+
+```
+dotnet user-secrets set "Liganta:GroqAnahtari" "<ANAHTAR>"
+dotnet user-secrets set "Liganta:GeminiAnahtari" "<ANAHTAR>"
+```
+
+Model adları `Liganta.UI/appsettings.json` içindeki `Liganta:Asistan` bölümünden değiştirilebilir. Anahtar yoksa ya da internet yoksa asistan yine açılır: hazır rehber ve hazır sorgular çalışır, yalnızca genel sorulara cevap veremez.
 
 ## Demo hesapları
 
