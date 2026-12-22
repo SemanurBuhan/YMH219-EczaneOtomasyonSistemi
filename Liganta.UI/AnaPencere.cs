@@ -1,9 +1,11 @@
 using DevExpress.XtraEditors;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Asistan;
 using Liganta.Core.Isler;
 using Liganta.Core.Kimlik;
 using Liganta.Data;
 using Liganta.Data.Repolar;
+using Liganta.UI.Asistan;
 using Liganta.UI.Ekranlar.Ayarlar;
 using Liganta.UI.Ekranlar.SiparisVeAlim;
 using Liganta.UI.Ekranlar.StokVeUrunler;
@@ -35,6 +37,8 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
     private bool _yarimSatisSoruldu;
     private bool _temaGeciyor;
     private readonly EventHandler _temaDegisti;
+    private AsistanPaneli? _asistan;
+    private AsistanSunucusu? _asistanSunucusu;
 
     private sealed record EtkinEkran(IsKapsami Kapsam, Control Kontrol, EkranKabi Kap);
 
@@ -59,7 +63,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         _cerceve = new PencereCercevesi(this, anaKap);
         _cerceve.GecirgenYap(menu);
         _cerceve.GecirgenYap(anaKap);
-        _cerceve.GecirgenYap(ustCubuk, TemaDugmesindeMi);
+        _cerceve.GecirgenYap(ustCubuk, UstCubukDugmesindeMi);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? Icon;
         KeyPreview = true;
         _pencereIsleri.HataOlustu += (_, bilgi) => HataYoneticisi.IsHatasiniIsle("Ana pencere", bilgi);
@@ -80,12 +84,12 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         }
     }
 
-    private bool TemaDugmesindeMi(Point nokta)
+    private bool UstCubukDugmesindeMi(Point nokta)
     {
         var bilgi = ustCubuk.CalcHitInfo(nokta);
         for (var eleman = bilgi.IsEmpty ? null : bilgi.Element; eleman is not null; eleman = eleman.ParentElement)
         {
-            if (eleman.Id == UstCubukSablonu.TemaDugmesiKimligi)
+            if (eleman.Id is UstCubukSablonu.TemaDugmesiKimligi or UstCubukSablonu.AsistanDugmesiKimligi)
             {
                 return true;
             }
@@ -132,6 +136,11 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             }
         }
         kimlik ??= e.ElementId;
+        if (kimlik == UstCubukSablonu.AsistanDugmesiKimligi)
+        {
+            BeginInvoke(AsistaniAcKapat);
+            return;
+        }
         if (kimlik != UstCubukSablonu.TemaDugmesiKimligi)
         {
             _ustCubuk?.ElemanTiklandi(kimlik);
@@ -344,7 +353,130 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         if (menu is not null && WindowState != FormWindowState.Minimized)
         {
             menu.Dar = ClientSize.Width < (int)Math.Round(DarMenuSiniri * DeviceDpi / 96f);
+            AsistaniYerlestir();
         }
+    }
+
+    public const Keys AsistanKisayolu = Keys.F1;
+
+    public const int AsistanYanYanaSiniri = 760;
+
+    public static readonly IReadOnlyDictionary<ProgramEkrani, string> EkranBasliklari = new Dictionary<ProgramEkrani, string>
+    {
+        [ProgramEkrani.AnaSayfa] = "Ana sayfa",
+        [ProgramEkrani.ReceteKarsila] = "Reçete karşıla",
+        [ProgramEkrani.PerakendeSatis] = "Perakende satış",
+        [ProgramEkrani.Kasa] = "Kasa",
+        [ProgramEkrani.StokVeUrunler] = "Stok ve ürünler",
+        [ProgramEkrani.SiparisVeAlim] = "Sipariş ve alım",
+        [ProgramEkrani.HastalarVeVeresiye] = "Hastalar ve veresiye",
+        [ProgramEkrani.Raporlar] = "Raporlar",
+        [ProgramEkrani.Ayarlar] = "Ayarlar"
+    };
+
+    public AsistanPaneli? AsistanPaneli => _asistan;
+
+    public bool AsistanAcikMi => _asistan is { Visible: true };
+
+    private int Olc(int piksel) => (int)Math.Round(piksel * DeviceDpi / 96f);
+
+    public void AsistaniAcKapat()
+    {
+        if (AsistanAcikMi)
+        {
+            AsistaniKapat();
+        }
+        else
+        {
+            AsistaniAc();
+        }
+    }
+
+    public void AsistaniAc()
+    {
+        if (_hizmetler is null || _tema is null || _kapaniyor)
+        {
+            return;
+        }
+        if (_asistan is null)
+        {
+            _asistan = new AsistanPaneli(_tema) { Visible = false };
+            var istemci = _hizmetler.GetRequiredService<YedekliSohbetIstemcisi>();
+            _asistanSunucusu = new AsistanSunucusu(_asistan, _hizmetler.GetRequiredService<IServiceScopeFactory>(), _pencereIsleri);
+            _asistan.SunucuBagla(_asistanSunucusu, istemci.AnaVarMi || istemci.YedekVarMi);
+            _asistan.KapatIstendi += (_, _) => AsistaniKapat();
+            _asistan.HedefIstendi += (_, hedef) => BeginInvoke(() => HedefeGit(hedef));
+            icerikAlani.Controls.Add(_asistan);
+        }
+        _asistan.Visible = true;
+        AsistaniYerlestir();
+        KaydirmaCubuklari.Uygula(_asistan, _tema.Etkin.KaranlikMi);
+        _asistan.SoruKutusunaOdaklan();
+    }
+
+    public void AsistaniKapat()
+    {
+        if (_asistan is null || !_asistan.Visible)
+        {
+            return;
+        }
+        _asistan.Visible = false;
+        AsistaniYerlestir();
+        _etkinEkran?.Kontrol.Focus();
+    }
+
+    private void AsistaniYerlestir()
+    {
+        if (_asistan is null || icerikAlani is null)
+        {
+            return;
+        }
+        if (!_asistan.Visible)
+        {
+            _asistan.Dock = DockStyle.None;
+            _etkinEkran?.Kap.BringToFront();
+            return;
+        }
+        var genislik = Math.Min(Olc(AsistanPaneli.VarsayilanGenislik), icerikAlani.ClientSize.Width);
+        if (icerikAlani.ClientSize.Width - genislik >= Olc(AsistanYanYanaSiniri))
+        {
+            _asistan.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            _asistan.Dock = DockStyle.Right;
+            _asistan.Width = genislik;
+            _etkinEkran?.Kap.BringToFront();
+        }
+        else
+        {
+            _asistan.Dock = DockStyle.None;
+            _asistan.Anchor = AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom;
+            _asistan.Bounds = new Rectangle(icerikAlani.ClientSize.Width - genislik, 0, genislik, icerikAlani.ClientSize.Height);
+            _asistan.BringToFront();
+        }
+    }
+
+    public bool AsistanYanYanaMi => _asistan is { Visible: true, Dock: DockStyle.Right };
+
+    private void HedefeGit(ProgramEkrani hedef)
+    {
+        var kayit = EkranBasliklari.TryGetValue(hedef, out var baslik)
+            ? _ekranlar.FirstOrDefault(e => e.Baslik == baslik)
+            : null;
+        if (kayit is null || !YetkisiVarMi(kayit))
+        {
+            _asistan?.BalonEkle(AsistanBalonu.Bilgi("Bu ekranı açma yetkiniz yok. Gerekirse eczacıdan isteyin."));
+            return;
+        }
+        if (!AsistanYanYanaMi)
+        {
+            AsistaniKapat();
+        }
+        EkraniAc(kayit);
+    }
+
+    private void UyariyiAcikla(UyariAciklamaIstegi istek)
+    {
+        AsistaniAc();
+        _asistanSunucusu?.Acikla(istek);
     }
 
     protected override void OnShown(EventArgs e)
@@ -444,12 +576,17 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         {
             yonlendirme.StokAcilmasiIstendi += (_, filtre) => BeginInvoke(() => StokEkraniniAc(filtre));
         }
+        if (ekranKontrolu is IAsistanaSoran soran)
+        {
+            soran.AciklamaIstendi += (_, istek) => BeginInvoke(() => UyariyiAcikla(istek));
+        }
         if (ekranKontrolu is IAltEkranIsteyen altEkranIsteyen)
         {
             var kayit = istek.MenudekiKayit;
             altEkranIsteyen.AltEkranIstendi += (_, tur) => BeginInvoke(() => AltEkraniAc(tur, kayit));
         }
         icerikAlani.Controls.Add(kap);
+        AsistaniYerlestir();
         KaydirmaCubuklari.Uygula(ekranKontrolu, _tema?.Etkin.KaranlikMi ?? false);
         ekranKontrolu.Focus();
         if (ekranKontrolu is SiparisVeAlimEkrani siparisVeAlim)
@@ -480,6 +617,16 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
 
     protected override bool ProcessCmdKey(ref Message mesaj, Keys tusKombinasyonu)
     {
+        if (tusKombinasyonu == AsistanKisayolu)
+        {
+            AsistaniAcKapat();
+            return true;
+        }
+        if (tusKombinasyonu == Keys.Escape && _asistan is { Visible: true } asistan && asistan.ContainsFocus)
+        {
+            AsistaniKapat();
+            return true;
+        }
         var ekran = _ekranlar.FirstOrDefault(e => e.Kisayol != Keys.None && e.Kisayol == tusKombinasyonu && YetkisiVarMi(e));
         if (ekran is not null)
         {

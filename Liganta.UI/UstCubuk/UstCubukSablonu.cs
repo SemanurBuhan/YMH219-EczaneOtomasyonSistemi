@@ -8,6 +8,10 @@ public static class UstCubukSablonu
 {
     public const string TemaDugmesiKimligi = "temaDugmesi";
 
+    public const string AsistanDugmesiKimligi = "asistanDugmesi";
+
+    public const string AsistanSimgesi = "asistan";
+
     public const int SagBosluk = 3 * 46 + 16;
 
     public const string AySimgesi = "ay";
@@ -27,6 +31,7 @@ public static class UstCubukSablonu
         }
         var simge = tema.KaranlikMi ? GunesSimgesi : AySimgesi;
         html.Append($"<div id=\"{TemaDugmesiKimligi}\" class=\"dugme\"><img src=\"{simge}\" /></div>");
+        html.Append($"<div id=\"{AsistanDugmesiKimligi}\" class=\"asistan\"><img src=\"{AsistanSimgesi}\" /><div>Asistan</div></div>");
         html.Append("</div>");
         return html.ToString();
     }
@@ -38,7 +43,8 @@ public static class UstCubukSablonu
         return new Dictionary<string, string>
         {
             [AySimgesi] = baslangic + "<path d=\"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z\"/></svg>",
-            [GunesSimgesi] = baslangic + "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg>"
+            [GunesSimgesi] = baslangic + "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/></svg>",
+            [AsistanSimgesi] = string.Format(SimgeBaslangic, Onaltilik(tema.Asistan)) + "<path d=\"M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z\"/><path d=\"M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z\"/></svg>"
         };
     }
 
@@ -48,6 +54,10 @@ public static class UstCubukSablonu
         var uyari = tema.Durum(DurumRengi.Uyari);
         var risk = tema.Durum(DurumRengi.Risk);
         var ustunde = tema.KaranlikMi ? "#2A3130" : "#F1F4F2";
+        var asistanZemin = tema.KaranlikMi ? tema.IkinciYuzey : tema.MenuZemini;
+        var asistanYazi = tema.KaranlikMi ? tema.Metin : Color.White;
+        var asistanCerceve = tema.KaranlikMi ? tema.Asistan : tema.MenuZemini;
+        var asistanUstunde = tema.KaranlikMi ? Color.FromArgb(0x2A, 0x31, 0x30) : SvgPaletiUretici.Karistir(tema.MenuZemini, Color.White, 0.14);
         return $$"""
             .cubuk { display: flex; align-items: center; height: 100%; padding: 0 {{SagBosluk}}px 0 32px; background-color: {{Onaltilik(tema.Yuzey)}}; border-bottom: 1px solid {{Onaltilik(tema.Cizgi)}}; }
             .bosluk { flex-grow: 1; }
@@ -63,6 +73,10 @@ public static class UstCubukSablonu
             .dugme { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: 16px; border-radius: 10px; background-color: {{Onaltilik(tema.Yuzey)}}; border: 1px solid {{Onaltilik(tema.Cizgi)}}; }
             .dugme:hover { background-color: {{ustunde}}; }
             .dugme img { width: 19px; height: 19px; }
+            .asistan { display: flex; align-items: center; flex-shrink: 0; white-space: nowrap; height: 44px; padding: 0 16px; margin-left: 12px; border-radius: 10px; font-weight: bold; background-color: {{Onaltilik(asistanZemin)}}; color: {{Onaltilik(asistanYazi)}}; border: 1px solid {{Onaltilik(asistanCerceve)}}; }
+            .asistan:hover { background-color: {{Onaltilik(asistanUstunde)}}; }
+            .asistan img { width: 17px; height: 17px; margin-right: 8px; }
+            .asistan div { white-space: nowrap; }
             """;
     }
 

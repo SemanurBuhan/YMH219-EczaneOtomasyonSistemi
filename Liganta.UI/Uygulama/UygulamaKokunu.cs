@@ -1,5 +1,6 @@
 using Liganta.Core.Zaman;
 using Liganta.Core.AnaSayfa;
+using Liganta.Core.Asistan;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.DisSistemler;
@@ -25,6 +26,7 @@ using Liganta.Data.Demo;
 using Liganta.Data.DisaAktarma;
 using Liganta.Data.Isler;
 using Liganta.Data.Repolar;
+using Liganta.UI.Asistan;
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Tema;
 using Liganta.UI.UstCubuk;
@@ -128,6 +130,17 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<ICariServisi>(sp => sp.GetRequiredService<CariServisi>());
         hizmetler.AddScoped<IVeresiyeDefteri>(sp => sp.GetRequiredService<CariServisi>());
         hizmetler.AddScoped<ISatisOlayDinleyicisi>(sp => sp.GetRequiredService<CariServisi>());
+        hizmetler.AddSingleton(sp => AsistanIstemciFabrikasi.Olustur(ayarlar, sp.GetRequiredService<TimeProvider>()));
+        hizmetler.AddScoped<IAsistanSorgulari, AsistanSorgulari>();
+        hizmetler.AddScoped<IAsistanServisi>(sp =>
+        {
+            var istemci = sp.GetRequiredService<YedekliSohbetIstemcisi>();
+            return new AsistanServisi(
+                istemci.AnaVarMi || istemci.YedekVarMi ? istemci : null,
+                sp.GetRequiredService<IAsistanSorgulari>(),
+                sp.GetRequiredService<TimeProvider>(),
+                sp.GetRequiredService<IYetkiDenetleyici>());
+        });
 
         return new UygulamaKokunu(hizmetler.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true }));
     }
