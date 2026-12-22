@@ -18,6 +18,20 @@ public class KisayolluDugme : SimpleButton
         }
     }
 
+    public int IstenenGenislik()
+    {
+        var yazi = Appearance.GetFont();
+        var metin = TextRenderer.MeasureText(Text ?? string.Empty, yazi, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width;
+        var bosluk = (int)Math.Round(16 * DeviceDpi / 96f);
+        if (_kisayol.Length == 0)
+        {
+            return (int)Math.Ceiling(metin * 1.08) + bosluk * 2;
+        }
+        using var kucuk = new Font(yazi.FontFamily, yazi.Size * 0.8f, yazi.Style & ~FontStyle.Bold);
+        var rozet = TextRenderer.MeasureText(_kisayol, kucuk, Size.Empty, TextFormatFlags.NoPadding).Width + 12 + 10;
+        return (int)Math.Ceiling(metin * 1.08) + (rozet + bosluk / 2) * 2 + bosluk;
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
