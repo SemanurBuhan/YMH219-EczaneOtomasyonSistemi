@@ -1,0 +1,137 @@
+using Liganta.Core.Arayuzler;
+using Liganta.Core.Denetim;
+using Liganta.Core.Kimlik;
+using Liganta.Core.Zaman;
+
+namespace Liganta.Core.Sut.Takip;
+
+public sealed class SutTakipServisi : ISutTakipServisi
+{
+    public const int SonKararSayisi = 8;
+
+    private readonly ISutDuyuruKaynagi _kaynak;
+    private readonly ISutTakipRepository _depo;
+    private readonly IYetkiDenetleyici _yetki;
+    private readonly IOturum _oturum;
+    private readonly TimeProvider _saat;
+    private readonly IDenetimKaydedici _denetim;
+
+    public SutTakipServisi(ISutDuyuruKaynagi kaynak, ISutTakipRepository depo, IYetkiDenetleyici yetki, IOturum oturum, TimeProvider saat, IDenetimKaydedici denetim)
+    {
+        ArgumentNullException.ThrowIfNull(kaynak);
+        ArgumentNullException.ThrowIfNull(depo);
+        ArgumentNullException.ThrowIfNull(yetki);
+        ArgumentNullException.ThrowIfNull(oturum);
+        ArgumentNullException.ThrowIfNull(saat);
+        ArgumentNullException.ThrowIfNull(denetim);
+        _kaynak = kaynak;
+        _depo = depo;
+        _yetki = yetki;
+        _oturum = oturum;
+        _saat = saat;
+        _denetim = denetim;
+    }
+
+    private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
+
+    private DateOnly Bugun => TurkiyeSaati.Bugun(_saat);
+
+    public async Task<SutTaramaSonucu> TaraAsync(CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.SutTakibi);
+        var simdi = Simdi;
+        var taslaklar = await _kaynak.DuyurulariGetirAsync(Bugun, iptal);
+        var yeni = 0;
+        foreach (var taslak in taslaklar)
+        {
+            if (await _depo.KaynakNoVarMiAsync(taslak.KaynakNo, iptal))
+            {
+                continue;
+            }
+            var kural = taslak.Kural.Olustur(taslak.YururlukTarihi);
+            var onceki = taslak.DegistirdigiKuralKodu is { } kod ? await _depo.SonKuraliGetirAsync(kod, iptal) : null;
+            if (onceki is not null && onceki.GecerlilikBaslangic >= kural.GecerlilikBaslangic)
+            {
+                onceki = null;
+            }
+            await _depo.EkleAsync(new SutDuyurusu(taslak, kural.Id, onceki?.Id, simdi), kural, iptal);
+            yeni++;
+        }
+        if (yeni > 0)
+        {
+            await _depo.KaydetAsync(iptal);
+        }
+        return new SutTaramaSonucu(yeni, simdi, _kaynak.OrnekMi);
+    }
+
+    public async Task<SutTakipOzeti> OzetGetirAsync(CancellationToken iptal = default)
+    {
+        HerhangiGerektir();
+        var bugun = Bugun;
+        var kurallar = await _depo.KurallariGetirAsync(iptal);
+        var gecerli = kurallar.Where(k => k.TarihteGecerliMi(bugun)).ToList();
+        var buAy = new DateOnly(bugun.Year, bugun.Month, 1);
+        var buAyDegisen = kurallar.Count(k => k.OnaylayanKullaniciId is not null && k.OnayZamani is { } onay && TurkiyeSaati.Gun(onay) >= buAy);
+        var riskli = gecerli.Where(k => k.RiskliGrup is not null).Select(k => k.RiskliGrup).Distinct().Count();
+        var bekleyenler = await _depo.BekleyenleriGetirAsync(iptal);
+        var kararlar = await _depo.SonKararlariGetirAsync(SonKararSayisi, iptal);
+        return new SutTakipOzeti(gecerli.Count, buAyDegisen, riskli, bekleyenler, kararlar, bugun);
+    }
+
+    public async Task<IReadOnlyList<SutKurali>> KurallariGetirAsync(CancellationToken iptal = default)
+    {
+        HerhangiGerektir();
+        return (await _depo.KurallariGetirAsync(iptal))
+            .OrderBy(k => k.Kod, StringComparer.Ordinal)
+            .ThenBy(k => k.GecerlilikBaslangic)
+            .ToList();
+    }
+
+    public async Task OnaylaAsync(Guid duyuruId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.SutTakibi);
+        var kullaniciId = KullaniciIdGerektir();
+        var duyuru = await DuyuruGerektirAsync(duyuruId, iptal);
+        var kural = await _depo.KuralGetirAsync(duyuru.KuralId, iptal)
+            ?? throw new SutHatasi("Bu değişikliğin kural taslağı bulunamadı. Ekranı yenileyip yeniden deneyin.");
+        var simdi = Simdi;
+        duyuru.Onayla(simdi, kullaniciId);
+        kural.Onayla(simdi, kullaniciId);
+        if (duyuru.OncekiKuralId is { } oncekiId && await _depo.KuralGetirAsync(oncekiId, iptal) is { } onceki)
+        {
+            var bitis = kural.GecerlilikBaslangic.AddDays(-1);
+            if (bitis >= onceki.GecerlilikBaslangic && (onceki.GecerlilikBitis is not { } mevcut || mevcut > bitis))
+            {
+                onceki.Sonlandir(bitis);
+            }
+        }
+        await _depo.KaydetAsync(iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.SutDegisikligiOnaylandi,
+            $"SUT değişikliği onaylandı: {duyuru.Baslik} ({duyuru.KaynakAdi}, {duyuru.KaynakNo}). Kural {kural.Kod}, {SutKuralMetni.Tarih(kural.GecerlilikBaslangic)} tarihinden itibaren.", iptal);
+    }
+
+    public async Task ReddetAsync(Guid duyuruId, string neden, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.SutTakibi);
+        var kullaniciId = KullaniciIdGerektir();
+        var duyuru = await DuyuruGerektirAsync(duyuruId, iptal);
+        duyuru.Reddet(Simdi, kullaniciId, neden);
+        await _depo.KaydetAsync(iptal);
+        await _denetim.KaydetAsync(DenetimIslemi.SutDegisikligiReddedildi,
+            $"SUT değişikliği reddedildi: {duyuru.Baslik} ({duyuru.KaynakNo}). Neden: {duyuru.RetNedeni}", iptal);
+    }
+
+    private async Task<SutDuyurusu> DuyuruGerektirAsync(Guid id, CancellationToken iptal) =>
+        await _depo.DuyuruGetirAsync(id, iptal)
+        ?? throw new SutHatasi("Bu değişiklik bulunamadı. Ekranı yenileyip yeniden deneyin.");
+
+    private void HerhangiGerektir()
+    {
+        if (!_yetki.YetkisiVarMi(Yetki.SutTakibi) && !_yetki.YetkisiVarMi(Yetki.FaturaVeKurumlar))
+        {
+            _yetki.Gerektir(Yetki.SutTakibi);
+        }
+    }
+
+    private Guid KullaniciIdGerektir() => _oturum.KullaniciId ?? throw new YetkisizIslemHatasi(Yetki.SutTakibi, false);
+}

@@ -19,5 +19,6 @@ public enum Yetki
     FiyatOnayi = 14,
     Ayarlar = 15,
     DemoPaneli = 16,
-    DenetimKaydi = 17
+    DenetimKaydi = 17,
+    SutTakibi = 18
 }

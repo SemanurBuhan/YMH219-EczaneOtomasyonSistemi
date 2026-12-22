@@ -43,5 +43,8 @@ public enum DenetimIslemi
     KronikIlacGuncellendi = 38,
     KronikEsikDegistirildi = 39,
     SmsGonderildi = 40,
-    TumVeriDisaAktarildi = 41
+    TumVeriDisaAktarildi = 41,
+    SutDegisikligiOnaylandi = 42,
+    SutDegisikligiReddedildi = 43,
+    KesintiKaydedildi = 44
 }
