@@ -78,7 +78,7 @@ public class RiskliGrupKurallariTestleri
     {
         var kurallar = RiskliGrupKurallari.Olustur(new DateOnly(2026, 1, 1), DateTime.UtcNow);
 
-        Assert.Equal(Enum.GetValues<RiskliIlacGrubu>().Order(), kurallar.Select(k => k.RiskliGrup!.Value).Order());
+        Assert.Equal(Enum.GetValues<RiskliIlacGrubu>().Order(), kurallar.Select(k => k.RiskliGrup!.Value).Distinct().Order());
         Assert.Equal(kurallar.Count, kurallar.Select(k => k.Kod).Distinct().Count());
         Assert.All(kurallar, k => Assert.True(k.TarihteGecerliMi(new DateOnly(2026, 12, 20))));
         Assert.All(kurallar, k => Assert.Contains("Örnek kural", k.Kaynak));

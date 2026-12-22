@@ -86,7 +86,8 @@ public class KontrolPaneliIcerigiTestleri
         var recete = Recete();
         recete.KalemEkle("Gabapentin 300 mg 50 kapsül", "Gabapentin", "N03AX12", "gerektikçe", 1, 30);
 
-        var sonuc = Kontrol(recete);
+        var kurallar = RiskliGrupKurallari.Olustur(new DateOnly(2026, 1, 1), DateTime.UtcNow).Where(k => k.Kod != RiskliGrupKurallari.GabapentinTaniKodu).ToList();
+        var sonuc = new SutKuralMotoru().KontrolEt(new SutKontrolBaglami(recete), kurallar);
         var icerik = KontrolPaneliIcerigi.Olustur(sonuc);
 
         Assert.Equal("Elle bakın", KontrolEtiketi.Etiket(sonuc.Kalemler[0]));

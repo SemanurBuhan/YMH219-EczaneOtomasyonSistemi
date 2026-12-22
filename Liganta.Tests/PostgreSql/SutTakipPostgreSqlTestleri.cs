@@ -65,7 +65,7 @@ public sealed class SutTakipPostgreSqlTestleri : IAsyncLifetime
         {
             var ocak = await new SutKuralRepository(okuma).TarihteGecerliKurallariGetirAsync(new DateOnly(2027, 1, 5));
             Assert.Equal("Statin için raporda ya da reçetede LDL kolesterol değeri bulunmalı", Assert.Single(ocak, k => k.Kod == "STATIN-LDL").Aciklama);
-            Assert.DoesNotContain(ocak, k => k.Kod == "GABAPENTIN-TANI");
+            Assert.DoesNotContain("G62.9", Assert.Single(ocak, k => k.Kod == "GABAPENTIN-TANI").Kosul);
         }
 
         await using (var baglam = _vt.YeniBaglam())

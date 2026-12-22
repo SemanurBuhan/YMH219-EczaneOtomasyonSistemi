@@ -1,5 +1,6 @@
 using Liganta.Core.Denetim;
 using Liganta.Core.DisSistemler;
+using Liganta.Core.DisSistemler.EReceteUretimi;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Sut;
 using Liganta.Core.Sut.Takip;
@@ -161,7 +162,7 @@ public class SutTakipServisiTestleri
         await servis.OnaylaAsync(Duyuru("Gabapentin").Id);
         var sonra = await servis.OzetGetirAsync();
 
-        Assert.Equal(11, once.ToplamKural);
+        Assert.Equal(12, once.ToplamKural);
         Assert.Equal(11, once.RiskliGrupSayisi);
         Assert.Equal(0, once.BuAyDegisen);
         Assert.Equal(3, once.Bekleyenler.Count);
@@ -196,5 +197,41 @@ public class SutTakipServisiTestleri
             SutKapsamTipi.Atc, "C10AA", "{}", SutKuralSonucu.Uyari, "Örnek kural: deneme").Olustur(OcakBiri);
 
         Assert.Equal("Statinler (ATC C10AA): Statin için LDL bulunmalı. Geçerlilik 1 Ocak 2027. Kod STATIN-LDL.", SutKuralMetni.KuralaDonusmusHali(kural));
+    }
+
+    private IReadOnlyList<SutKurali> BugunGecerliKurallar() =>
+        _depo.Kurallar.Where(k => k.OnayliMi && k.TarihteGecerliMi(new DateOnly(2026, 12, 22))).ToList();
+
+    [Theory]
+    [InlineData("GB4K7M2")]
+    [InlineData("ZXZC5KTS")]
+    [InlineData("7QK3M2X")]
+    public async Task E02_Gabapentin_Senaryosu_Onaydan_Once_Uyari_Onaydan_Sonra_Uygun_Verir(string no)
+    {
+        var uretici = new EReceteUretici(new SahteEReceteUretimKaynagi());
+        var bugun = new DateOnly(2026, 12, 22);
+        var recete = (await uretici.UretAsync(no, bugun, ReceteSenaryosu.SutDegisikligiGabapentin))!.Ana;
+        var kalem = Assert.Single(recete.Ilaclar);
+        Assert.Contains("Gabapentin", kalem.IlacAdi);
+        Assert.Contains(kalem.Rapor!.TaniKodu, EReceteUretici.GabapentinYeniTanilari.Select(t => t.Kod));
+
+        var servis = Servis();
+        await servis.TaraAsync();
+        var once = uretici.KontrolEt(recete, BugunGecerliKurallar(), []);
+        await servis.OnaylaAsync(Duyuru("Gabapentin").Id);
+        var sonra = uretici.KontrolEt(recete, BugunGecerliKurallar(), []);
+
+        Assert.True(EReceteUretici.SenaryoyaUyarMi(once, ReceteSenaryosu.SutUyarili, yalnizcaO: true));
+        Assert.Contains(once.Kalemler.Single().Bulgular, b => b.KuralKodu == RiskliGrupKurallari.GabapentinTaniKodu && b.Durum != KontrolDurumu.Uygun);
+        Assert.True(EReceteUretici.SenaryoyaUyarMi(sonra, ReceteSenaryosu.Uygun));
+    }
+
+    [Fact]
+    public async Task Gabapentin_Senaryosu_Stokta_Gabapentin_Yoksa_Uretmez()
+    {
+        var kaynak = new SahteEReceteUretimKaynagi();
+        kaynak.Ilaclar.RemoveAll(i => i.EtkenMadde.Contains("Gabapentin", StringComparison.OrdinalIgnoreCase));
+
+        Assert.Null(await new EReceteUretici(kaynak).UretAsync("GB4K7M2", new DateOnly(2026, 12, 22), ReceteSenaryosu.SutDegisikligiGabapentin));
     }
 }

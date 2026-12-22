@@ -92,6 +92,10 @@ public sealed partial class EReceteUretici
         var kurallar = await _kaynak.KurallarAsync(bugun, iptal);
 
         var zar = new TohumluZar(Tohum(no));
+        if (senaryo == ReceteSenaryosu.SutDegisikligiGabapentin)
+        {
+            return GabapentinDegisikligi(zar, no, bugun, ilaclar, hastalar);
+        }
         var hedef = senaryo switch
         {
             ReceteSenaryosu.Rastgele => RastgeleHedef(zar),
@@ -268,6 +272,31 @@ public sealed partial class EReceteUretici
         }
         var hekim = bolum.Hekimler[zar.Next(bolum.Hekimler.Count)];
         return new EReceteBilgisi(no, hasta.AdSoyad, hekim, bolum.Ad, bugun, renk, statu, kalemler, hasta.TcKimlikNo, hasta.DogumTarihi);
+    }
+
+    public static readonly IReadOnlyList<(string Kod, string Ad)> GabapentinYeniTanilari = [("G62.9", "Polinöropati"), ("B02.2", "Zona sonrası sinir ağrısı")];
+
+    private static UretilenEReceteler? GabapentinDegisikligi(TohumluZar zar, string no, DateOnly bugun, IReadOnlyList<UretimIlaci> ilaclar, IReadOnlyList<UretimHastasi> hastalar)
+    {
+        var adaylar = ilaclar.Where(i => i.ReceteTuru == ReceteTuru.Normal && TurkceArama.Katla(i.EtkenMadde).Contains("gabapentin", StringComparison.Ordinal)).ToList();
+        if (adaylar.Count == 0)
+        {
+            return null;
+        }
+        var ilac = adaylar[zar.Next(adaylar.Count)];
+        var yetiskinler = hastalar.Where(h => h.Yas(bugun) is null or >= ReceteBolumu.YetiskinYasi).ToList();
+        var hasta = yetiskinler.Count > 0 && zar.NextDouble() < 0.5
+            ? yetiskinler[zar.Next(yetiskinler.Count)]
+            : YeniHasta(zar, hastalar, bugun, ilaclar, cocukOlabilir: false);
+        var (kod, ad) = GabapentinYeniTanilari[zar.Next(GabapentinYeniTanilari.Count)];
+        var baslangic = bugun.AddDays(-zar.Next(1, 10));
+        var rapor = new EReceteRaporBilgisi($"RP{bugun.Year}-{zar.Next(1000, 10000)}", kod, ad, baslangic, baslangic.AddYears(1));
+        var bolum = EReceteBolumleri.Tumu.First(b => b.Gruplar.Any(g => g.AtcOneki == "N03AX" && g.TaniKodu == "G62.9"));
+        const string doz = "3x1";
+        var kalem = new EReceteIlacBilgisi(ilac.Ad, ilac.EtkenMadde, ilac.AtcKodu, doz, 1, KullanimSuresi(ilac.Ad, doz, 1) ?? 30, rapor);
+        var hekim = bolum.Hekimler[zar.Next(bolum.Hekimler.Count)];
+        var bilgi = new EReceteBilgisi(no, hasta.AdSoyad, hekim, bolum.Ad, bugun, ReceteTuru.Normal, Statu(zar, hasta, bugun), [kalem], hasta.TcKimlikNo, hasta.DogumTarihi);
+        return new UretilenEReceteler(bilgi, []);
     }
 
     public static int? KullanimSuresi(string ilacAdi, string doz, int kutuAdedi)

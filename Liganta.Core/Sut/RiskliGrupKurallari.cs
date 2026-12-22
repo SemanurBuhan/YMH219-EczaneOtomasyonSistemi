@@ -2,6 +2,8 @@ namespace Liganta.Core.Sut;
 
 public static class RiskliGrupKurallari
 {
+    public const string GabapentinTaniKodu = "GABAPENTIN-TANI";
+
     public const string OrnekKaynak = "Örnek kural: SUT'tan sadeleştirilmiş demo içeriği; gerçek kullanımdan önce güncel SUT metniyle doğrulanır";
 
     public static IReadOnlyList<SutKurali> Olustur(DateOnly baslangic, DateTime onayZamani)
@@ -22,6 +24,8 @@ public static class RiskliGrupKurallari
                 SutKuralTipi.SureVeAra, SutKapsamTipi.Atc, "R03DC", """{"enAzGunAraligi":25}""", SutKuralSonucu.Uyari, baslangic),
             Yeni("GABAPENTIN-DOZ", RiskliIlacGrubu.Gabapentin, "Gabapentin günlük doz üst sınırı aşılmamalı",
                 SutKuralTipi.Doz, SutKapsamTipi.EtkenMadde, "gabapentin", """{"gunlukEnFazlaMg":3600}""", SutKuralSonucu.Uyari, baslangic),
+            Yeni(GabapentinTaniKodu, RiskliIlacGrubu.Gabapentin, "Gabapentin raporunda kabul edilen tanı kodlarından biri bulunmalı",
+                SutKuralTipi.TaniEndikasyonEslesmesi, SutKapsamTipi.EtkenMadde, "gabapentin", """{"endikasyonGerekli":true,"taniKodlari":["G63.2","M79.2","G89.2"]}""", SutKuralSonucu.Uyari, baslangic),
             Yeni("DMAH-SURE", RiskliIlacGrubu.DmahHeparin, "DMAH tedavi süresi reçetedeki endikasyona uygun olmalı",
                 SutKuralTipi.TaniEndikasyonEslesmesi, SutKapsamTipi.Atc, "B01AB", """{"endikasyonGerekli":true}""", SutKuralSonucu.Uyari, baslangic),
             Yeni("5ARI-BRANS", RiskliIlacGrubu.FinasteridVeDutasterid, "Finasterid ve dutasterid uzman hekim reçetesiyle verilir",

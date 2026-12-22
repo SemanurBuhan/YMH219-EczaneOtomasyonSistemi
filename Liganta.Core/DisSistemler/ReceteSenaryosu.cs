@@ -6,7 +6,8 @@ public enum ReceteSenaryosu
     Uygun = 1,
     SutUyarili = 2,
     Etkilesimli = 3,
-    AyniHastayaBirdenCok = 4
+    AyniHastayaBirdenCok = 4,
+    SutDegisikligiGabapentin = 5
 }
 
 public static class ReceteSenaryosuAdlari
@@ -18,6 +19,7 @@ public static class ReceteSenaryosuAdlari
         ReceteSenaryosu.SutUyarili => "SUT uyarılı",
         ReceteSenaryosu.Etkilesimli => "Etkileşimli",
         ReceteSenaryosu.AyniHastayaBirdenCok => "Aynı hastaya birden çok",
+        ReceteSenaryosu.SutDegisikligiGabapentin => "SUT değişikliği (gabapentin)",
         _ => senaryo.ToString()
     };
 }
