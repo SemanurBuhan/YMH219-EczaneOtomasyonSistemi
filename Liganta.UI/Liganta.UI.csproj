@@ -34,6 +34,10 @@
     <EmbeddedResource Include="Kaynaklar\liganta-simge-kucuk.svg" LogicalName="liganta-simge-kucuk.svg" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(KuruluSurum)' == 'true'">
+    <AssemblyMetadata Include="Liganta.Kurulu" Value="true" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="System.IO" />
   </ItemGroup>
