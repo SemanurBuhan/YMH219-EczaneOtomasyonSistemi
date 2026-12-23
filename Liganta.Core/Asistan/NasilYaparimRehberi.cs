@@ -272,6 +272,16 @@ public static class NasilYaparimRehberi
                 "Soldan bir rapor seçin; tarih aralığını değiştirip Yenile'ye basın.",
                 "Excel'e aktar ile raporu kaydedebilirsiniz."
             ]),
+        new("its-karsilastirma", "Stok ile İTS'yi karşılaştırma",
+            "Program, karekodlu kutuları İTS kayıtlarıyla karşılaştırır ve tutmayan kutuları olası nedeniyle listeler.",
+            ProgramEkrani.ItsVeKarekod,
+            ["its karsilastir", "its ile", "its tutmuyor", "its fark", "its bildirim", "satis tusu"],
+            [
+                "Soldaki menüden Ürünler > İTS ve karekod'u açın; karşılaştırma kendiliğinden yapılır.",
+                "Tutmayan her kutunun yanında olası neden yazar, önce kutunun rafta olup olmadığına bakın.",
+                "Satış tuşuna basılmamışsa Stoktan düş, mal kabulde okutulmamışsa Stoğa al, bildirimi gitmemişse İTS'ye bildir yazısına basın.",
+                "İTS yanıt vermezse bildirimler sırada bekler, bağlantı dönünce kendiliğinden gider."
+            ]),
         new("sut-degisikligi", "SUT değişikliğini kurala geçirme",
             "Yayımlanan SUT değişikliği yürürlüktedir; SUT takibinde programın hazırladığı kuralı onaylar ya da kural hatalıysa bildirirsiniz.",
             ProgramEkrani.HastalarVeVeresiye,

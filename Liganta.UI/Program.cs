@@ -97,6 +97,12 @@ static class Program
                 HataYoneticisi.Gunluge,
                 kok.Hizmetler.GetRequiredService<ISimulatorAyarlari>());
             gidenKutusu.Baslat();
+            using var itsGorevlisi = new ItsGorevlisi(
+                kok.Hizmetler.GetRequiredService<IServiceScopeFactory>(),
+                TimeProvider.System,
+                HataYoneticisi.Gunluge,
+                kok.Hizmetler.GetRequiredService<ISimulatorAyarlari>());
+            itsGorevlisi.Baslat();
             bool yenidenGiris;
             string? girisMesaji = null;
             do

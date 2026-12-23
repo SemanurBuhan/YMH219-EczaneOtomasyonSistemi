@@ -310,6 +310,14 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
 
     public Control? EtkinEkranKontrolu => _etkinEkran?.Kontrol;
 
+    private void EkraniAdiylaAc(string baslik)
+    {
+        if (_ekranlar.FirstOrDefault(e => e.Baslik == baslik && YetkisiVarMi(e)) is { } ekran)
+        {
+            EkraniAc(ekran);
+        }
+    }
+
     private void StokEkraniniAc(StokFiltresi filtre)
     {
         var stok = _ekranlar.FirstOrDefault(e => e.Baslik == "Stok ve ürünler" && YetkisiVarMi(e));
@@ -369,6 +377,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         [ProgramEkrani.Kasa] = "Kasa",
         [ProgramEkrani.StokVeUrunler] = "Stok ve ürünler",
         [ProgramEkrani.SiparisVeAlim] = "Sipariş ve alım",
+        [ProgramEkrani.ItsVeKarekod] = "İTS ve karekod",
         [ProgramEkrani.HastalarVeVeresiye] = "Hastalar ve veresiye",
         [ProgramEkrani.Raporlar] = "Raporlar",
         [ProgramEkrani.Ayarlar] = "Ayarlar"
@@ -576,6 +585,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         if (ekranKontrolu is IYonlendirmeIsteyen yonlendirme)
         {
             yonlendirme.StokAcilmasiIstendi += (_, filtre) => BeginInvoke(() => StokEkraniniAc(filtre));
+            yonlendirme.EkranAcilmasiIstendi += (_, ad) => BeginInvoke(() => EkraniAdiylaAc(ad));
         }
         if (ekranKontrolu is IAsistanaSoran soran)
         {

@@ -2,6 +2,7 @@ using System.Globalization;
 using Liganta.Core.AnaSayfa;
 using Liganta.Core.Isler;
 using Liganta.Core.Urunler;
+using Liganta.UI.Ekranlar.ItsVeKarekod;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
@@ -40,6 +41,8 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
     }
 
     public event EventHandler<StokFiltresi>? StokAcilmasiIstendi;
+
+    public event EventHandler<string>? EkranAcilmasiIstendi;
 
     public void SunucuBagla(AnaSayfaSunucusu sunucu, IsTakipcisi isler)
     {
@@ -179,6 +182,11 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
 
     private void IsBaglantisiTiklandi(IlgilenilecekIs isBilgisi)
     {
+        if (isBilgisi.Tur == IlgilenilecekIsTuru.ItsFarki)
+        {
+            EkranAcilmasiIstendi?.Invoke(this, ItsEkrani.EkranBasligi);
+            return;
+        }
         var filtre = isBilgisi.Tur switch
         {
             IlgilenilecekIsTuru.KritikStok => StokFiltresi.Kritik,

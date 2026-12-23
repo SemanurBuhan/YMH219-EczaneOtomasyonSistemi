@@ -30,6 +30,9 @@ public static class MenuSimgeleri
     public static string StokKutusu { get; } = Baslangic +
         "<path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"M3 7.5 12 12l9-4.5\"/><path d=\"M12 12v9\"/>" + Bitis;
 
+    public static string Karekod { get; } = Baslangic +
+        "<path d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z\"/><path d=\"M14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2h-2z\"/>" + Bitis;
+
     public static string FiyatEtiketi { get; } = Baslangic +
         "<path d=\"M3 12.5V4h8.5L21 13.5 13.5 21z\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.2\"/>" + Bitis;
 

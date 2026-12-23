@@ -7,6 +7,7 @@ using Liganta.UI.Ekranlar.Ayarlar;
 using Liganta.UI.Ekranlar.AnaSayfa;
 using Liganta.UI.Ekranlar.FiyatOnayi;
 using Liganta.UI.Ekranlar.Hastalar;
+using Liganta.UI.Ekranlar.ItsVeKarekod;
 using Liganta.UI.Ekranlar.Kasa;
 using Liganta.UI.Ekranlar.MalKabul;
 using Liganta.UI.Ekranlar.PerakendeSatis;
@@ -33,6 +34,7 @@ public static class EkranKatalogu
         new EkranKaydi(EkranGrubu.GunIci, "Kasa", Keys.None, MenuSimgeleri.Kasa, KasaOlustur),
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
+        new EkranKaydi(EkranGrubu.Urunler, ItsEkrani.EkranBasligi, Keys.None, MenuSimgeleri.Karekod, ItsOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, "Hastalar ve veresiye", Keys.None, MenuSimgeleri.Hastalar, HastalarOlustur, Yetki.Hastalar, Yetki.CariVeVeresiye),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, "SUT takibi", Keys.None, MenuSimgeleri.SutTakibi, SutTakibiOlustur, Yetki.SutTakibi, Yetki.FaturaVeKurumlar),
         new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi),
@@ -89,6 +91,17 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<IYetkiDenetleyici>(),
             hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit,
             hizmetler.GetRequiredService<IsTakipcisi>());
+
+    private static Control ItsOlustur(IServiceProvider hizmetler)
+    {
+        var tema = hizmetler.GetRequiredService<TemaYoneticisi>();
+        var kilit = hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit;
+        var isler = hizmetler.GetRequiredService<IsTakipcisi>();
+        return new ItsEkrani(tema,
+        [
+            ("Stok karşılaştırma", () => new KarsilastirmaBolumu(tema, hizmetler.GetRequiredService<IItsKarsilastirmaServisi>(), kilit, isler))
+        ]);
+    }
 
     private static Control SutTakibiOlustur(IServiceProvider hizmetler) =>
         new SutTakibiEkrani(

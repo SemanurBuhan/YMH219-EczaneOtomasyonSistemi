@@ -17,6 +17,7 @@ public class NasilYaparimRehberiTestleri
     [InlineData("Stok sayımı nasıl yapılır?", "sayim")]
     [InlineData("SUT değişikliğini nasıl onaylarım?", "sut-degisikligi")]
     [InlineData("Kural hatalıysa nasıl bildiririm?", "sut-degisikligi")]
+    [InlineData("Stok İTS ile tutmuyor, nasıl düzeltirim?", "its-karsilastirma")]
     public void E18_Nasil_Sorusu_Dogru_Rehbere_Kesin_Eslesir(string soru, string beklenen)
     {
         var eslesme = NasilYaparimRehberi.Eslestir(soru);

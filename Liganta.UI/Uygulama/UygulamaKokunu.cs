@@ -7,6 +7,7 @@ using Liganta.Core.DisSistemler;
 using Liganta.Core.Fiyatlar;
 using Liganta.Core.GidenKutusu;
 using Liganta.Core.Isler;
+using Liganta.Core.Its;
 using Liganta.Core.Cariler;
 using Liganta.Core.DisaAktarma;
 using Liganta.Core.Hastalar;
@@ -26,6 +27,7 @@ using Liganta.Data;
 using Liganta.Data.Demo;
 using Liganta.Data.DisaAktarma;
 using Liganta.Data.Isler;
+using Liganta.Data.Its;
 using Liganta.Data.Repolar;
 using Liganta.UI.Asistan;
 using Liganta.UI.Ekranlar.MalKabul;
@@ -60,6 +62,10 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddSingleton<IPosServisi>(sp => new ZamanAsimliPosServisi(
             new PosSimulatoru(sp.GetRequiredService<ISimulatorAyarlari>(), sp.GetRequiredService<TimeProvider>()),
             sp.GetRequiredService<TimeProvider>()));
+        hizmetler.AddSingleton<IItsSimulatorDeposu, ItsSimulatorDeposu>();
+        hizmetler.AddSingleton<IItsServisi>(sp => new ZamanAsimliItsServisi(
+            new ItsSimulatoru(sp.GetRequiredService<IItsSimulatorDeposu>(), sp.GetRequiredService<ISimulatorAyarlari>(), sp.GetRequiredService<TimeProvider>()),
+            sp.GetRequiredService<TimeProvider>()));
         hizmetler.AddSingleton<IEReceteUretimKaynagi, EReceteUretimKaynagi>();
         hizmetler.AddSingleton(sp => new EReceteUretici(sp.GetRequiredService<IEReceteUretimKaynagi>(), sp.GetRequiredService<ISutKuralMotoru>()));
         hizmetler.AddSingleton(sp => new MedulaSimulatoru(sp.GetRequiredService<ISimulatorAyarlari>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<EReceteUretici>()));
@@ -93,6 +99,9 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IUrunRepository, UrunRepository>();
         hizmetler.AddScoped<IStokRepository, StokRepository>();
         hizmetler.AddScoped<IKarekodKutuRepository, KarekodKutuRepository>();
+        hizmetler.AddScoped<IItsRepository, ItsRepository>();
+        hizmetler.AddScoped<IItsBildirimKuyrugu, ItsBildirimKuyrugu>();
+        hizmetler.AddScoped<IItsKarsilastirmaServisi, ItsKarsilastirmaServisi>();
         hizmetler.AddScoped<IStokServisi, StokServisi>();
         hizmetler.AddScoped<ISatisRepository, SatisRepository>();
         hizmetler.AddScoped<IAskidakiKutuRepository, AskidakiKutuRepository>();
