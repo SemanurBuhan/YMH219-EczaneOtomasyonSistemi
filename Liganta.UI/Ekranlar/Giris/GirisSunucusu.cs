@@ -6,7 +6,7 @@ namespace Liganta.UI.Ekranlar.Giris;
 
 public sealed class GirisSunucusu
 {
-    public const string BeklenmeyenHataMesaji = "Giriş yapılamadı. Veritabanı bağlantısını kontrol edin (Docker'da liganta-postgres açık olmalı), sonra yeniden deneyin.";
+    public const string BeklenmeyenHataMesaji = "Giriş yapılamadı, veritabanı yanıt vermedi. Birkaç saniye bekleyip yeniden deneyin; düzelmezse Liganta'yı kapatıp açın.";
 
     private static readonly string[] KurulumAlanlari =
     [

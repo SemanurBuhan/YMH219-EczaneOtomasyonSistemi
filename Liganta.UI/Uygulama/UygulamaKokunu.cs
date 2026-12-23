@@ -151,14 +151,19 @@ public sealed class UygulamaKokunu : IDisposable
         return new UygulamaKokunu(hizmetler.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true }));
     }
 
-    public async Task VeritabaniniHazirlaAsync(CancellationToken iptal = default)
+    public const string IlerlemeTablolar = "Tablolar hazırlanıyor";
+
+    public async Task VeritabaniniHazirlaAsync(CancellationToken iptal = default, IProgress<string>? ilerleme = null)
     {
         await using var kapsam = _hizmetler.CreateAsyncScope();
         var baglam = kapsam.ServiceProvider.GetRequiredService<LigantaDbContext>();
         var saat = kapsam.ServiceProvider.GetRequiredService<TimeProvider>();
 
+        ilerleme?.Report(IlerlemeTablolar);
         await baglam.Database.MigrateAsync(iptal);
-        await new DemoVeriYukleyici().YukleAsync(baglam, TurkiyeSaati.SimdiUtc(saat), iptal);
+        await using var islem = await baglam.Database.BeginTransactionAsync(iptal);
+        await new DemoVeriYukleyici().YukleAsync(baglam, TurkiyeSaati.SimdiUtc(saat), iptal, ilerleme);
+        await islem.CommitAsync(iptal);
     }
 
     public void Dispose() => _hizmetler.Dispose();

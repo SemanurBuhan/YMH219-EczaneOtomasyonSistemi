@@ -9,8 +9,15 @@ public static class KullaniciHataMesaji
     public const string VeritabaniMesaji =
         "Liganta veritabanına ulaşamadı, son işlem kaydedilmemiş olabilir.\n\n" +
         "Yapılacaklar:\n" +
-        "1. Docker Desktop'ta liganta-postgres konteynerinin çalıştığını kontrol edin.\n" +
-        "2. Bağlantı dönünce aynı ekranı yeniden açıp işlemi tekrar deneyin.";
+        "1. Birkaç saniye bekleyip aynı ekranı yeniden açın ve işlemi tekrar deneyin.\n" +
+        "2. Düzelmezse Liganta'yı kapatıp yeniden açın; veritabanı programla birlikte yeniden başlar.";
+
+    public const string AcilisMesaji =
+        "Liganta veritabanını açamadı. Kayıtlarınız silinmedi.\n\n" +
+        "Yapılacaklar:\n" +
+        "1. \"Yeniden dene\" düğmesine basın.\n" +
+        "2. Düzelmezse bilgisayarı yeniden başlatıp Liganta'yı tekrar açın.\n" +
+        "3. Yine açılmazsa aşağıdaki ayrıntıyı ve günlük klasörünü destek kişisine iletin.";
 
     public const string VeritabaniReddettiMesaji =
         "Veritabanı bağlantısı çalışıyor ama işlemi kabul etmedi (hata kodu {0}); kayıtlar arasındaki bir bağ bozulacağı için olabilir.\n\n" +
@@ -18,7 +25,7 @@ public static class KullaniciHataMesaji
 
     public const string BaglantiMesaji =
         "Veritabanı bağlantısı işlem sırasında koptu, son işlem kaydedilmemiş olabilir.\n\n" +
-        "Ekranı menüden yeniden açıp işlemi tekrar deneyin. Sorun sürerse liganta-postgres konteynerini kontrol edin.";
+        "Ekranı menüden yeniden açıp işlemi tekrar deneyin. Sorun sürerse Liganta'yı kapatıp yeniden açın.";
 
     public const string EsZamanlilikMesaji =
         "Bu kaydı siz düzenlerken başka biri değiştirdi. Değişikliğiniz kaydedilmedi.\n\n" +

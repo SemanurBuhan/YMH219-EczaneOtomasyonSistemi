@@ -1,8 +1,9 @@
 using DevExpress.XtraEditors;
 using Liganta.Core.Arayuzler;
-using Liganta.Core.Gunluk;
 using System.Globalization;
+using Liganta.UI.Ekranlar.Acilis;
 using Liganta.UI.Ekranlar.Giris;
+using Liganta.UI.Kurulum;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,7 @@ namespace Liganta.UI;
 static class Program
 {
     [STAThread]
-    static void Main()
+    static void Main(string[] argumanlar)
     {
         var turkce = new CultureInfo("tr-TR");
         CultureInfo.CurrentCulture = turkce;
@@ -23,10 +24,60 @@ static class Program
         ApplicationConfiguration.Initialize();
         HataYoneticisi.Kur();
         WindowsFormsSettings.EnableFormSkins();
-        using var tema = new TemaYoneticisi(new KullaniciAyarDeposu());
-        tema.Baslat();
+        var ortam = CalismaOrtami.Simdiki;
+        using var tekKopya = ortam.KuruluMu ? new Mutex(false, CalismaOrtami.TekKopyaAdi) : null;
+        if (!SirayiAl(tekKopya))
+        {
+            XtraMessageBox.Show("Liganta zaten açık. Görev çubuğundaki pencereye geçin.", "Liganta", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        try
+        {
+            if (argumanlar.Contains(CalismaOrtami.SunucuyuDurdurArgumani))
+            {
+                return;
+            }
+            using var tema = new TemaYoneticisi(new KullaniciAyarDeposu());
+            tema.Baslat();
+            Calistir(ortam, tema);
+        }
+        finally
+        {
+            SunucuyuDurdur(ortam);
+            tekKopya?.ReleaseMutex();
+        }
+    }
 
-        var kok = VeritabaninaBaglan(tema);
+    private static bool SirayiAl(Mutex? tekKopya)
+    {
+        try
+        {
+            return tekKopya?.WaitOne(TimeSpan.FromSeconds(3)) ?? true;
+        }
+        catch (AbandonedMutexException)
+        {
+            return true;
+        }
+    }
+
+    private static void SunucuyuDurdur(CalismaOrtami ortam)
+    {
+        try
+        {
+            if (ortam.Sunucu is { } sunucu)
+            {
+                Task.Run(() => sunucu.DurdurAsync()).GetAwaiter().GetResult();
+            }
+        }
+        catch (Exception hata)
+        {
+            HataYoneticisi.Gunluge("Veritabanı kapanışı", hata);
+        }
+    }
+
+    private static void Calistir(CalismaOrtami ortam, TemaYoneticisi tema)
+    {
+        var kok = VeritabaninaBaglan(ortam, tema);
         if (kok is null)
         {
             return;
@@ -63,36 +114,23 @@ static class Program
         }
     }
 
-    private static UygulamaKokunu? VeritabaninaBaglan(TemaYoneticisi tema)
+    private static UygulamaKokunu? VeritabaninaBaglan(CalismaOrtami ortam, TemaYoneticisi tema)
     {
-        while (true)
+        UygulamaKokunu? kok = null;
+        using var acilis = new AcilisEkrani(tema.Etkin, async (ilerleme, iptal) =>
         {
-            UygulamaKokunu? kok = null;
+            var yeni = UygulamaKokunu.Olustur(await ortam.AyarlariHazirlaAsync(ilerleme, iptal), tema);
             try
             {
-                kok = UygulamaKokunu.Olustur(new Ayarlar(), tema);
-                kok.VeritabaniniHazirlaAsync().GetAwaiter().GetResult();
-                return kok;
+                await yeni.VeritabaniniHazirlaAsync(iptal, ilerleme);
+                kok = yeni;
             }
-            catch (Exception hata)
+            catch
             {
-                kok?.Dispose();
-                HataYoneticisi.Gunluge("Açılış", hata);
-                var cevap = XtraMessageBox.Show(
-                    "Liganta veritabanına bağlanamadı.\n\n" +
-                    "Yapılacaklar:\n" +
-                    "1. Docker Desktop'ta liganta-postgres konteynerinin açık olduğunu kontrol edin (localhost:5433).\n" +
-                    "2. Bağlantı cümlesinin User Secrets'ta tanımlı olduğunu kontrol edin: dotnet user-secrets set \"ConnectionStrings:Liganta\" \"<bağlantı cümlesi>\"\n" +
-                    "3. Konteyner açıldıktan sonra \"Yeniden dene\" düğmesine basın.\n\n" +
-                    "Ayrıntı: " + HassasBilgiTemizleyici.Temizle(hata.GetBaseException().Message),
-                    "Liganta",
-                    MessageBoxButtons.RetryCancel,
-                    MessageBoxIcon.Error);
-                if (cevap != DialogResult.Retry)
-                {
-                    return null;
-                }
+                yeni.Dispose();
+                throw;
             }
-        }
+        });
+        return acilis.ShowDialog() == DialogResult.OK ? kok : null;
     }
 }

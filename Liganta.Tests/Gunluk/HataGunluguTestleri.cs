@@ -122,8 +122,20 @@ public sealed class HataGunluguTestleri : IDisposable
         var mesaj = KullaniciHataMesaji.Olustur(new SahteVeritabaniHatasi());
 
         Assert.Contains("veritabanına", mesaj, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("liganta-postgres", mesaj);
+        Assert.Contains("yeniden açın", mesaj);
         Assert.Contains("tekrar deneyin", mesaj);
+    }
+
+    [Theory]
+    [InlineData(KullaniciHataMesaji.VeritabaniMesaji)]
+    [InlineData(KullaniciHataMesaji.BaglantiMesaji)]
+    [InlineData(KullaniciHataMesaji.AcilisMesaji)]
+    public void E20_Hata_Mesajlarinda_Gelistirici_Terimi_Gecmez(string mesaj)
+    {
+        Assert.DoesNotContain("Docker", mesaj, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("postgres", mesaj, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("konteyner", mesaj, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Secrets", mesaj, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
