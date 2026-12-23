@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using Liganta.Core.DisSistemler;
 using Liganta.Core.Urunler;
 using Liganta.Data.Demo;
 
@@ -24,6 +26,24 @@ public sealed class DemoUrunKataloguTestleri
 
         Assert.NotEmpty(urunler);
         Assert.All(urunler, u => Assert.True(u.Fiyat >= enAz && u.Fiyat <= enCok, $"{u.Ad}: {u.Fiyat}"));
+    }
+
+    [Fact]
+    public void Ilac_Adlari_Buyuk_Harfle_Baslar_Ve_Bicimi_Duzgun()
+    {
+        var bozuk = new Regex(@"^\p{Ll}|^\S*-\p{Ll}|yumusak|kapsul|\bi\.u|\s/|/\s|\d(mg|ml|mcg|gr|g)\b|\(\s|\s\)|\s\s|\s\.|\d\.\d{1,2}(?!\d)", RegexOptions.CultureInvariant);
+        var ihlaller = DemoUrunKatalogu.Ilaclar.Select(i => i.Ad).Where(ad => bozuk.IsMatch(ad)).ToList();
+
+        Assert.True(ihlaller.Count == 0, string.Join("\n", ihlaller));
+        Assert.Equal(DemoUrunKatalogu.Ilaclar.Count, DemoUrunKatalogu.Ilaclar.Select(i => i.Ad).Distinct().Count());
+    }
+
+    [Fact]
+    public void Demo_Recetelerindeki_Ilac_Adlari_Katalogdaki_Adlarla_Ayni()
+    {
+        var adlar = DemoUrunKatalogu.Ilaclar.Select(i => i.Ad).ToHashSet();
+
+        Assert.All(DemoEReceteleri.IlacAdlari, ad => Assert.Contains(ad, adlar));
     }
 
     [Fact]

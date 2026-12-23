@@ -217,7 +217,7 @@ public sealed class DemoVeriYukleyici
         new("Mehmet Kaya", "5321234567", 1959, true, [new("Ator 20 mg 30 film tablet", -30, 30, 42), new("Glifor 1000 mg 100 film tablet", -28, 30, 42)]),
         new("Fatma Şahin", "5332345678", 1964, false, [new("Coversyl 5 mg 30 film tablet", -20, 30, null)]),
         new("Ali Demir", "5343456789", 1971, true, [new("Euthyrox 100 mcg 50 tablet", -27, 30, 4)]),
-        new("Zeynep Arslan", "5354567890", 1980, false, [new("Lantus Solostar 100 U/ml 3 ml .lik kartuş içeren enj. kalemi", -5, 30, null)]),
+        new("Zeynep Arslan", "5354567890", 1980, false, [new("Lantus Solostar 100 U/ml 3 ml'lik kartuş içeren enjeksiyon kalemi", -5, 30, null)]),
         new("Hasan Çelik", "5365678901", 1948, false, []),
         new("Elif Yıldırım", "5376789012", 1992, false, [new("Diamicron MR 60 mg 30 tablet", -35, 30, null)])
     ];

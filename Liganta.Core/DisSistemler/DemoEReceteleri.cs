@@ -18,7 +18,7 @@ public static class DemoEReceteleri
         ]),
         new("1MK2603", "Mehmet Kaya", "Dr. Nur Güler", "Kulak burun boğaz", ReceteTuru.Normal, KatilimStatusu.Emekli,
         [
-            new("Croxilex-bid 875 mg / 125 mg film kaplı tablet (10 adet)", "Amoksisilin ve enzim inhibitor", "J01CR02", "2x1", 1, 5)
+            new("Croxilex-BID 875 mg/125 mg film kaplı tablet (10 adet)", "Amoksisilin ve enzim inhibitor", "J01CR02", "2x1", 1, 5)
         ]),
         new("2FS2601", "Fatma Şahin", "Dr. Kemal Aydın", "Kardiyoloji", ReceteTuru.Normal, KatilimStatusu.Emekli,
         [
@@ -32,7 +32,7 @@ public static class DemoEReceteleri
         new("4ZA2601", "Zeynep Arslan", "Dr. Burak Şen", "Aile hekimliği", ReceteTuru.Normal, KatilimStatusu.Calisan,
         [
             new("Azitro 250 mg 6 film tablet", "Azitromisin", "J01FA10", "1x2", 1, 3),
-            new("Aria-des 5 mg film kaplı tablet (20 film kaplı tablet)", "Desloratadin", "R06AX27", "1x1", 1, 20)
+            new("Aria-Des 5 mg film kaplı tablet (20 film kaplı tablet)", "Desloratadin", "R06AX27", "1x1", 1, 20)
         ]),
         new("5HC2601", "Hasan Çelik", "Dr. Kemal Aydın", "Kardiyoloji", ReceteTuru.Normal, KatilimStatusu.Muaf,
         [
