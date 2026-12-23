@@ -69,6 +69,17 @@ public sealed class YerelSunucuTestleri
     }
 
     [Fact]
+    public void Surec_Yalnizca_Kendi_Dosya_Yoluyla_Eslesir()
+    {
+        var yol = SurecBulucu.DosyaYolu(Environment.ProcessId);
+
+        Assert.Equal(Environment.ProcessPath, yol, ignoreCase: true);
+        Assert.True(SurecBulucu.ProgramMi(Environment.ProcessId, yol!));
+        Assert.False(SurecBulucu.ProgramMi(Environment.ProcessId, @"C:\Baska\pgsql\bin\postgres.exe"));
+        Assert.Equal(0, SurecBulucu.Sonlandir(Path.Combine(Path.GetTempPath(), Path.GetFileName(yol!))));
+    }
+
+    [Fact]
     public async Task Veritabani_Dosyalari_Eksikse_Baslatma_Hata_Verir()
     {
         var klasor = Path.Combine(Path.GetTempPath(), "liganta-yok-" + Guid.NewGuid().ToString("N"));

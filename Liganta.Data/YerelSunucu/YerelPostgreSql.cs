@@ -16,6 +16,8 @@ public sealed class YerelPostgreSql
 
     private const int DurdurmaSaniyesi = 30;
 
+    private static readonly TimeSpan YanitBeklemesi = TimeSpan.FromSeconds(30);
+
     private const int BaslatmaDenemesi = 4;
 
     private const long GunlukSiniri = 5 * 1024 * 1024;
@@ -46,7 +48,7 @@ public sealed class YerelPostgreSql
         }
         SurumuDenetle();
         ilerleme?.Report(IlerlemeBaslatma);
-        var port = CalisanPort() ?? await SunucuyuBaslatAsync(iptal);
+        var port = await YanitVerenPortAsync(parola, iptal) ?? await SunucuyuBaslatAsync(iptal);
         await VeritabaniniOlusturAsync(port, parola, iptal);
         return BaglantiCumlesi(port, parola, YerelSunucuAyarlari.VeritabaniAdi);
     }
@@ -55,6 +57,7 @@ public sealed class YerelPostgreSql
     {
         if (CalisanPort() is null)
         {
+            KalintilariTemizle();
             return;
         }
         NpgsqlConnection.ClearAllPools();
@@ -63,6 +66,7 @@ public sealed class YerelPostgreSql
         {
             throw new YerelSunucuHatasi($"Veritabanı düzgün kapatılamadı (kod {kod}).");
         }
+        KalintilariTemizle();
     }
 
     public static string BaglantiCumlesi(int port, string parola, string veritabani) => new NpgsqlConnectionStringBuilder
@@ -136,8 +140,38 @@ public sealed class YerelPostgreSql
         {
             return null;
         }
-        return SunucuKilidi.Oku(KilidiOku()) is { } kilit && BizimSunucuMu(kilit.IslemNo) ? kilit.Port : null;
+        return SunucuKilidi.Oku(KilidiOku()) is { } kilit && SurecBulucu.ProgramMi(kilit.IslemNo, _ayarlar.Program("postgres")) ? kilit.Port : null;
     }
+
+    private async Task<int?> YanitVerenPortAsync(string parola, CancellationToken iptal)
+    {
+        var baslangic = Stopwatch.GetTimestamp();
+        while (CalisanPort() is { } port)
+        {
+            try
+            {
+                await using var baglanti = new NpgsqlConnection(YonetimBaglantisi(port, parola));
+                await baglanti.OpenAsync(iptal);
+                return port;
+            }
+            catch (PostgresException hata) when (hata.SqlState != PostgresErrorCodes.CannotConnectNow)
+            {
+                return port;
+            }
+            catch (NpgsqlException) when (Stopwatch.GetElapsedTime(baslangic) < YanitBeklemesi)
+            {
+                await Task.Delay(200, iptal);
+            }
+            catch (NpgsqlException)
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static string YonetimBaglantisi(int port, string parola) =>
+        new NpgsqlConnectionStringBuilder(BaglantiCumlesi(port, parola, "postgres")) { Pooling = false, Timeout = 3 }.ConnectionString;
 
     private string[] KilidiOku()
     {
@@ -146,21 +180,11 @@ public sealed class YerelPostgreSql
         return okuyucu.ReadToEnd().Split('\n');
     }
 
-    private bool BizimSunucuMu(int islemNo)
-    {
-        try
-        {
-            using var islem = Process.GetProcessById(islemNo);
-            return string.Equals(islem.MainModule?.FileName, Path.GetFullPath(_ayarlar.Program("postgres")), StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception hata) when (hata is ArgumentException or InvalidOperationException or Win32Exception)
-        {
-            return false;
-        }
-    }
+    private void KalintilariTemizle() => SurecBulucu.Sonlandir(_ayarlar.Program("postgres"));
 
     private async Task<int> SunucuyuBaslatAsync(CancellationToken iptal)
     {
+        KalintilariTemizle();
         File.Delete(KilitDosyasi);
         if (new FileInfo(_ayarlar.GunlukDosyasi) is { Exists: true, Length: > GunlukSiniri })
         {
@@ -188,7 +212,7 @@ public sealed class YerelPostgreSql
     {
         try
         {
-            await using var baglanti = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(BaglantiCumlesi(port, parola, "postgres")) { Pooling = false }.ConnectionString);
+            await using var baglanti = new NpgsqlConnection(YonetimBaglantisi(port, parola));
             await baglanti.OpenAsync(iptal);
             await using var ara = new NpgsqlCommand("SELECT count(*) FROM pg_database WHERE datname = $1", baglanti);
             ara.Parameters.AddWithValue(YerelSunucuAyarlari.VeritabaniAdi);
