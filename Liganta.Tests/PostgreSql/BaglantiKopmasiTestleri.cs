@@ -41,7 +41,7 @@ public sealed class BaglantiKopmasiTestleri : IAsyncLifetime
     private Task<int> StokAsync() => _vt.TekDegerAsync<int>("SELECT miktar FROM stok.partiler");
 
     private async Task<int> DigerBaglantilariKesAsync() =>
-        (int)await _vt.TekDegerAsync<long>("SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = '{_vt.VeritabaniAdi}' AND pid <> pg_backend_pid()");
+        (int)await _vt.TekDegerAsync<long>($"SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = '{_vt.VeritabaniAdi}' AND pid <> pg_backend_pid()");
 
     [Fact]
     public async Task Satis_Kilit_Beklerken_Baglanti_Koparsa_Stok_Dusmez_Mesaj_Yol_Gosterir_Ve_Sonraki_Satis_Calisir()
@@ -86,7 +86,7 @@ public sealed class BaglantiKopmasiTestleri : IAsyncLifetime
         await kasa.GirisAsync("kasa", Parola);
         await kasa.CalistirAsync<IStokServisi, IReadOnlyList<StokDusumu>>(s => s.StokDusAsync(_urunId, 1));
 
-        Assert.True(await DigerBaglantilariKesAsync() >= 0);
+        Assert.True(await DigerBaglantilariKesAsync() > 0);
 
         try
         {
