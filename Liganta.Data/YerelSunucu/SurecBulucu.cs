@@ -11,7 +11,23 @@ public static class SurecBulucu
 
     private const int EnUzunYol = 32768;
 
-    public static string? DosyaYolu(int islemNo)
+    public static string? DosyaYolu(int islemNo) =>
+        OperatingSystem.IsWindows() ? WindowsDosyaYolu(islemNo) : GenelDosyaYolu(islemNo);
+
+    private static string? GenelDosyaYolu(int islemNo)
+    {
+        try
+        {
+            using var islem = Process.GetProcessById(islemNo);
+            return islem.MainModule?.FileName;
+        }
+        catch (Exception hata) when (hata is ArgumentException or InvalidOperationException or Win32Exception)
+        {
+            return null;
+        }
+    }
+
+    private static string? WindowsDosyaYolu(int islemNo)
     {
         var tutamac = OpenProcess(SinirliBilgi, false, islemNo);
         if (tutamac == IntPtr.Zero)

@@ -75,7 +75,7 @@ public sealed class YerelSunucuTestleri
 
         Assert.Equal(Environment.ProcessPath, yol, ignoreCase: true);
         Assert.True(SurecBulucu.ProgramMi(Environment.ProcessId, yol!));
-        Assert.False(SurecBulucu.ProgramMi(Environment.ProcessId, @"C:\Baska\pgsql\bin\postgres.exe"));
+        Assert.False(SurecBulucu.ProgramMi(Environment.ProcessId, Path.Combine(Path.GetTempPath(), "baska", "postgres.exe")));
         Assert.Equal(0, SurecBulucu.Sonlandir(Path.Combine(Path.GetTempPath(), Path.GetFileName(yol!))));
     }
 
