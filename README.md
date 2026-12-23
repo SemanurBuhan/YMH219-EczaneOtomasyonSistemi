@@ -18,6 +18,21 @@ YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. E
 | Liganta.UI | Programın ekranları |
 | Liganta.Tests | Testler |
 
+## Kurulum
+
+Programı kullanmak için Docker, .NET ya da PostgreSQL kurmak gerekmez; hepsi kurulum dosyasının içinde gelir. `Liganta-Kurulum-0.1.0.exe` dosyasına çift tıklarsın, yönetici izni istemez, masaüstüne ve Başlat menüsüne simge koyar. Dosyada yayıncı imzası olmadığı için Windows "bilinmeyen yayıncı" uyarısı gösterebilir.
+
+- İlk açılışta program kendi veritabanını kurar ve demo verisini yükler (yaklaşık 15 saniye). Sonraki açılışlar birkaç saniye sürer.
+- Kayıtlar `%LOCALAPPDATA%\Liganta` klasöründe durur ve yalnızca bu bilgisayardan erişilir. Veritabanı parolası ve TC şifreleme anahtarı ilk açılışta üretilir, Windows kullanıcısına özel şifreli dosyada saklanır.
+- Program kaldırılırken kayıtların kalıp kalmayacağı sorulur. "Evet" denirse yeniden kurulunca kaldığı yerden açılır.
+- Asistanın genel sorulara cevap vermesi için eczacı Ayarlar > Asistan bölümünden Groq anahtarını girer.
+
+Kurulum dosyasını üretmek için Windows'ta .NET 10 SDK, DevExpress, Inno Setup 6, Visual Studio'nun C++ bileşeni ve açılmış PostgreSQL 17 Windows paketi gerekir:
+
+```
+powershell -ExecutionPolicy Bypass -File kurulum\kurulum-uret.ps1 -PostgreSql "<pgsql klasörü>"
+```
+
 ## Özellikler
 
 - Ürün ve stok: ürün kartı, karekodla mal kabul, ilk biten ilk çıkar, miad ve kritik stok listeleri, depo fiyat listesi onayı, stok sayımı, Excel ve PDF'e aktarma
@@ -25,9 +40,12 @@ YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. E
 - Reçete karşılama: e-reçeteyi MEDULA'dan sorgulama (simülatörle), kutuları karekodla reçeteye eşleme, SUT'a göre katılım payı (reçete başı ve ilaç payı), MEDULA cevap vermezse reçetenin giden kutusunda beklemesi (girilen bilgi kaybolmaz, bağlantı dönünce sırayla gönderilir), aynı hastanın reçetelerini tek ödemede ve tek fişte toplama
 - Hastalar ve veresiye: hasta kaydı (TC kimlik numarası şifreli saklanır), düzenli kullanılan ilaçların bitiş listesi, SMS ile hatırlatma (simülatörle, hastanın izniyle, mesajda eczane adı yok), veresiye tahsilat ve hesap dökümü, tüm verinin ZIP olarak dışa aktarılması
 - Asistan: üst çubuktaki Asistan düğmesi ya da F1 ile açılan yan panel; "nasıl yaparım" sorularına programdaki hazır rehberden adım adım cevap ve "Beni oraya götür" düğmesi (internet yokken de çalışır), stok, satış, reçete ve hasta sayıları için hazır sorgular (sayıları yapay zeka uydurmaz), reçetedeki SUT uyarısının sade açıklaması (kararı kural motoru verir), genel sorulara kısa cevap; kayıtlı hasta adı, TC ve telefon yapay zekaya gönderilmez
+- Masaüstü kurulumu: tek dosyayla yönetici izni istemeden kurulum, programla gelen veritabanı, ilerlemeyi gösteren açılış ekranı, beklenmedik kapanmadan sonra kendini toparlama
 - SUT takibi: örnek SGK duyurusu ve Resmî Gazete ilanlarını tarayıp programın hazırladığı kuralı eczacı onayına sunma (yayımlanan değişiklik zaten yürürlüktedir; eczacı kuralı onaylar ya da kural hatalıysa bildirir ve düzeltilene kadar elle kontrol eder; onaylanmayan kural reçete kontrolüne girmez, eski reçeteler eski kurala göre kontrol edilir), yürürlükteki örnek kurallar listesi, SGK kesintilerini gerekçesiyle kaydetme ve aynı gerekçe tekrar edince kural önerisi
 
 ## Hasta TC anahtarı
+
+Bu bölüm ve sonraki bölüm programı kaynak koddan çalıştıranlar içindir; kurulu program anahtarı kendisi üretir.
 
 Hastaların TC kimlik numaraları veritabanında şifreli saklanır. Şifreleme anahtarını bilgisayarında bir kez User Secrets'a eklersin (anahtar koda ya da GitHub'a girmez). Önce 32 baytlık rastgele bir anahtar üretip base64 olarak yaz, sonra Liganta.UI klasöründe şunu çalıştır:
 
@@ -65,5 +83,3 @@ Demo stoğunda 1.000 ilaç ve 200 ilaç dışı ürün var. İlaç adları, bark
 ## Not
 
 Projede gerçek hasta bilgisi yok, bütün veriler deneme amaçlı. MEDULA, İTS ve yazarkasa gerçek sistemlere bağlanmıyor; yerlerine onları taklit eden sınıflar kullanılıyor.
-
-Kurulum ve çalıştırma adımları ilk sürümle birlikte eklenecek.
