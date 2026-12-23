@@ -4,6 +4,7 @@ using Liganta.Core.Hastalar;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
 using Liganta.Data;
+using Liganta.Data.Demo;
 using Liganta.Data.Repolar;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,7 +26,7 @@ public sealed class EReceteUretimPostgreSqlTestleri : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _vt.TemizleAsync();
-        await _vt.DemoYukleAsync();
+        await _vt.DemoYukleAsync(boyut: DemoVeriBoyutu.Tam);
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

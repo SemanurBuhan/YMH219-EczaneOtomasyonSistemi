@@ -4,22 +4,23 @@ using Liganta.Core.Isler;
 using Liganta.Core.Karekod;
 using Liganta.Core.Stok;
 using Liganta.Data;
-using Liganta.Data.Demo;
 using Liganta.Data.Repolar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Liganta.Tests.PostgreSql;
 
-[Collection(PostgreSqlKoleksiyonu.Ad)]
+[Collection(EkranKapanisiKoleksiyonu.Ad)]
 [Trait("Kategori", "PostgreSql")]
 public sealed class EkranKapanisiTestleri : IAsyncLifetime
 {
+    private const int IptalBeklemeMs = 200;
     private static readonly TimeSpan Bekleme = TimeSpan.FromSeconds(20);
     private readonly PostgreSqlVeritabani _vt;
     private ServiceProvider? _hizmetler;
 
-    public EkranKapanisiTestleri(PostgreSqlVeritabani vt)
+    public EkranKapanisiTestleri(EkranKapanisiVeritabani vt)
     {
         _vt = vt;
     }
@@ -27,17 +28,17 @@ public sealed class EkranKapanisiTestleri : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _vt.TemizleAsync();
+        var baglantiCumlesi = new NpgsqlConnectionStringBuilder(_vt.BaglantiCumlesi) { CancellationTimeout = IptalBeklemeMs }.ConnectionString;
         var hizmetler = new ServiceCollection();
         hizmetler.AddSingleton(TimeProvider.System);
         hizmetler.AddSingleton<IKarekodCozucu, KarekodCozucu>();
-        hizmetler.AddDbContext<LigantaDbContext>(s => s.UseNpgsql(_vt.BaglantiCumlesi));
+        hizmetler.AddDbContext<LigantaDbContext>(s => s.UseNpgsql(baglantiCumlesi));
         hizmetler.AddScoped<IUrunRepository, UrunRepository>();
         hizmetler.AddScoped<IStokRepository, StokRepository>();
         hizmetler.AddScoped<IStokServisi, StokServisi>();
         hizmetler.AddScoped<IAnaSayfaOzetServisi, AnaSayfaOzetServisi>();
         _hizmetler = hizmetler.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
-        await using var baglam = _vt.YeniBaglam();
-        await new DemoVeriYukleyici().YukleAsync(baglam, DateTime.UtcNow);
+        await _vt.DemoYukleAsync();
     }
 
     public async Task DisposeAsync()

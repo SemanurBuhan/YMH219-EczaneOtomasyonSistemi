@@ -164,7 +164,7 @@ public sealed class YetkiVeOturumTestleri : IAsyncLifetime
 
         await using (var baglam = _vt.YeniBaglam())
         {
-            await new DemoVeriYukleyici(new Pbkdf2ParolaOzetleyici(Bilgisayar.TestParolaTekrari)).SifirlaAsync(baglam, DateTime.UtcNow, "eczaci");
+            await new DemoVeriYukleyici(new Pbkdf2ParolaOzetleyici(Bilgisayar.TestParolaTekrari), DemoVeriBoyutu.Kucuk).SifirlaAsync(baglam, DateTime.UtcNow, "eczaci");
         }
         var sonrakiStok = await _vt.TekDegerAsync<long>("SELECT sum(miktar) FROM stok.partiler");
 
@@ -203,7 +203,7 @@ public sealed class YetkiVeOturumTestleri : IAsyncLifetime
         });
         await using (var baglam = _vt.YeniBaglam())
         {
-            await new DemoVeriYukleyici(new Pbkdf2ParolaOzetleyici(Bilgisayar.TestParolaTekrari)).SifirlaAsync(baglam, DateTime.UtcNow, "eczaci");
+            await new DemoVeriYukleyici(new Pbkdf2ParolaOzetleyici(Bilgisayar.TestParolaTekrari), DemoVeriBoyutu.Kucuk).SifirlaAsync(baglam, DateTime.UtcNow, "eczaci");
         }
         var satisHatalari = await satislar;
 

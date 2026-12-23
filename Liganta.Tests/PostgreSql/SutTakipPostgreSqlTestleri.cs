@@ -179,7 +179,7 @@ public sealed class SutTakipPostgreSqlTestleri : IAsyncLifetime
         await using (var baglam = _vt.YeniBaglam())
         {
             await (await TakipAsync(baglam)).TaraAsync();
-            await new DemoVeriYukleyici(new Pbkdf2ParolaOzetleyici(Pbkdf2ParolaOzetleyici.EnAzTekrar)).SifirlaAsync(baglam, Simdi, null);
+            await PostgreSqlVeritabani.DemoYukleyici().SifirlaAsync(baglam, Simdi, null);
         }
 
         Assert.Equal(0L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM kural.sut_duyurulari"));

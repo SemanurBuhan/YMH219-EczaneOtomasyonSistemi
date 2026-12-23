@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
@@ -26,12 +25,12 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private static DemoVeriYukleyici Yukleyici() => new(new Pbkdf2ParolaOzetleyici(Pbkdf2ParolaOzetleyici.EnAzTekrar));
+    private static DemoVeriYukleyici Yukleyici() => PostgreSqlVeritabani.DemoYukleyici(DemoVeriBoyutu.Tam);
 
     [Fact]
     public async Task Demo_Stogu_Bin_Ilac_Iki_Yuz_Ilac_Disi_Urun_Ve_Gercekci_Dagilimla_Yuklenir()
     {
-        await _vt.DemoYukleAsync(Simdi);
+        await _vt.DemoYukleAsync(Simdi, DemoVeriBoyutu.Tam);
 
         await using var baglam = _vt.YeniBaglam();
         var ilaclar = await baglam.Urunler.OfType<Ilac>().ToListAsync();
@@ -57,7 +56,7 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
     [Fact]
     public async Task Satis_Gecmisi_Doksan_Gune_Yayilir_Hafta_Ici_Pazardan_Yogun_Bugun_Satis_Yok()
     {
-        await _vt.DemoYukleAsync(Simdi);
+        await _vt.DemoYukleAsync(Simdi, DemoVeriBoyutu.Tam);
 
         await using var baglam = _vt.YeniBaglam();
         var satislar = await baglam.Satislar.Include(s => s.Kalemler).Include(s => s.Odemeler).AsNoTracking().ToListAsync();
@@ -87,7 +86,7 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
     [Fact]
     public async Task Satislar_Stoktan_Dusulmus_Parti_Miktari_Hareketlerle_Ve_Kutularla_Tutarli()
     {
-        await _vt.DemoYukleAsync(Simdi);
+        await _vt.DemoYukleAsync(Simdi, DemoVeriBoyutu.Tam);
 
         await using var baglam = _vt.YeniBaglam();
         var hareketler = await baglam.StokHareketleri.AsNoTracking().ToListAsync();
@@ -111,7 +110,7 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
     [Fact]
     public async Task Sifirlama_Otuz_Saniyeyi_Gecmez_Ve_Adimlari_Sirayla_Bildirir()
     {
-        await _vt.DemoYukleAsync(Simdi);
+        await _vt.DemoYukleAsync(Simdi, DemoVeriBoyutu.Tam);
         var adimlar = new List<string>();
 
         var sure = Stopwatch.StartNew();
@@ -129,7 +128,7 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
     [Fact]
     public async Task Sifirlama_Yarida_Iptal_Edilirse_Eski_Veri_Oldugu_Gibi_Kalir()
     {
-        await _vt.DemoYukleAsync(Simdi);
+        await _vt.DemoYukleAsync(Simdi, DemoVeriBoyutu.Tam);
         var satisSayisi = await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar");
         var urunSayisi = await _vt.TekDegerAsync<long>("SELECT count(*) FROM katalog.urunler");
         using var iptal = new CancellationTokenSource();

@@ -114,14 +114,14 @@ public class DemoKullaniciYukleyiciTestleri : IDisposable
     {
         await using (var baglam = _veri.YeniBaglam())
         {
-            Assert.True(await new DemoVeriYukleyici(KimlikYardimcisi.HizliOzetleyici).YukleAsync(baglam, Simdi));
+            Assert.True(await new DemoVeriYukleyici(KimlikYardimcisi.HizliOzetleyici, DemoVeriBoyutu.Kucuk).YukleAsync(baglam, Simdi));
         }
 
         await using (var baglam = _veri.YeniBaglam())
         {
             Assert.Equal(3, await baglam.Kullanicilar.CountAsync());
             Assert.True(await baglam.Urunler.AnyAsync());
-            Assert.False(await new DemoVeriYukleyici(KimlikYardimcisi.HizliOzetleyici).YukleAsync(baglam, Simdi));
+            Assert.False(await new DemoVeriYukleyici(KimlikYardimcisi.HizliOzetleyici, DemoVeriBoyutu.Kucuk).YukleAsync(baglam, Simdi));
         }
     }
 
@@ -131,7 +131,7 @@ public class DemoKullaniciYukleyiciTestleri : IDisposable
         await KullanicilariYukleAsync();
 
         await using var baglam = _veri.YeniBaglam();
-        var sonuc = await new DemoVeriYukleyici(KimlikYardimcisi.HizliOzetleyici).YukleAsync(baglam, Simdi);
+        var sonuc = await new DemoVeriYukleyici(KimlikYardimcisi.HizliOzetleyici, DemoVeriBoyutu.Kucuk).YukleAsync(baglam, Simdi);
 
         Assert.True(sonuc);
         Assert.Equal(3, await baglam.Kullanicilar.CountAsync());

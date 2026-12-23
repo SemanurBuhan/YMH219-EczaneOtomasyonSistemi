@@ -47,6 +47,8 @@ public static class DemoEReceteleri
 
     public static IReadOnlyList<string> Numaralar { get; } = Tanimlar.Select(t => t.EReceteNo).ToList();
 
+    public static IReadOnlyList<string> IlacAdlari { get; } = Tanimlar.SelectMany(t => t.Ilaclar).Select(i => i.IlacAdi).Distinct().ToList();
+
     public static IReadOnlyList<string> HastaninNumaralari(string hastaAdSoyad)
     {
         var aranan = Metin.TurkceArama.Katla((hastaAdSoyad ?? string.Empty).Trim());

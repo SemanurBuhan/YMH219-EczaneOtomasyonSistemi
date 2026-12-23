@@ -7,18 +7,23 @@ using Npgsql;
 
 namespace Liganta.Tests.PostgreSql;
 
-public sealed class PostgreSqlVeritabani : IAsyncLifetime
+public class PostgreSqlVeritabani : IAsyncLifetime
 {
     public const string TestVeritabaniOnEki = "liganta_test";
-    public static readonly string TestVeritabaniAdi = $"{TestVeritabaniOnEki}_{Environment.ProcessId}";
     public const string OrtamDegiskeni = "LIGANTA_TEST_BAGLANTI";
     private const string ArayuzUserSecretsId = "116ccdee-dcf6-4389-88d5-e7fd8b589be8";
 
     public PostgreSqlVeritabani()
+        : this(string.Empty)
     {
+    }
+
+    protected PostgreSqlVeritabani(string adEki)
+    {
+        VeritabaniAdi = $"{TestVeritabaniOnEki}_{Environment.ProcessId}{adEki}";
         var temel = TemelBaglantiCumlesi();
-        var test = new NpgsqlConnectionStringBuilder(temel) { Database = TestVeritabaniAdi, IncludeErrorDetail = false };
-        if (!string.Equals(test.Database, TestVeritabaniAdi, StringComparison.Ordinal))
+        var test = new NpgsqlConnectionStringBuilder(temel) { Database = VeritabaniAdi, IncludeErrorDetail = false };
+        if (!test.Database.StartsWith(TestVeritabaniOnEki, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("Testler yalnızca liganta_test ile başlayan veritabanında çalışır.");
         }
@@ -26,7 +31,7 @@ public sealed class PostgreSqlVeritabani : IAsyncLifetime
         YonetimBaglantiCumlesi = new NpgsqlConnectionStringBuilder(temel) { Database = "postgres", Pooling = false }.ConnectionString;
     }
 
-    public string VeritabaniAdi => TestVeritabaniAdi;
+    public string VeritabaniAdi { get; }
 
     public string BaglantiCumlesi { get; }
 
@@ -35,14 +40,17 @@ public sealed class PostgreSqlVeritabani : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await VeritabaniniSilAsync();
-        await KomutCalistirAsync(YonetimBaglantiCumlesi, $"CREATE DATABASE {TestVeritabaniAdi}");
+        await KomutCalistirAsync(YonetimBaglantiCumlesi, $"CREATE DATABASE {VeritabaniAdi}");
         await using var baglam = YeniBaglam();
         await baglam.Database.MigrateAsync();
     }
 
     public async Task DisposeAsync()
     {
-        NpgsqlConnection.ClearAllPools();
+        await using (var baglanti = new NpgsqlConnection(BaglantiCumlesi))
+        {
+            NpgsqlConnection.ClearPool(baglanti);
+        }
         await VeritabaniniSilAsync();
     }
 
@@ -78,11 +86,14 @@ public sealed class PostgreSqlVeritabani : IAsyncLifetime
         }
     }
 
-    public async Task DemoYukleAsync(DateTime? simdi = null)
+    public async Task DemoYukleAsync(DateTime? simdi = null, DemoVeriBoyutu boyut = DemoVeriBoyutu.Kucuk)
     {
         await using var baglam = YeniBaglam();
-        await new DemoVeriYukleyici(new Pbkdf2ParolaOzetleyici(Pbkdf2ParolaOzetleyici.EnAzTekrar)).YukleAsync(baglam, simdi ?? DateTime.UtcNow);
+        await DemoYukleyici(boyut).YukleAsync(baglam, simdi ?? DateTime.UtcNow);
     }
+
+    public static DemoVeriYukleyici DemoYukleyici(DemoVeriBoyutu boyut = DemoVeriBoyutu.Kucuk) =>
+        new(new Pbkdf2ParolaOzetleyici(Pbkdf2ParolaOzetleyici.EnAzTekrar), boyut);
 
     public async Task<T?> TekDegerAsync<T>(string sql)
     {
@@ -117,7 +128,7 @@ public sealed class PostgreSqlVeritabani : IAsyncLifetime
     public Task KomutAsync(string sql, TimeSpan zamanAsimi) => KomutCalistirAsync(BaglantiCumlesi, sql, zamanAsimi);
 
     private async Task VeritabaniniSilAsync() =>
-        await KomutCalistirAsync(YonetimBaglantiCumlesi, $"DROP DATABASE IF EXISTS {TestVeritabaniAdi} WITH (FORCE)");
+        await KomutCalistirAsync(YonetimBaglantiCumlesi, $"DROP DATABASE IF EXISTS {VeritabaniAdi} WITH (FORCE)");
 
     private static async Task KomutCalistirAsync(string baglantiCumlesi, string sql, TimeSpan? zamanAsimi = null)
     {

@@ -1,6 +1,7 @@
 using Bogus;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
+using Liganta.Core.DisSistemler;
 using Liganta.Core.Eczane;
 using Liganta.Core.Hastalar;
 using Liganta.Core.Kimlik;
@@ -17,6 +18,10 @@ namespace Liganta.Data.Demo;
 public sealed class DemoVeriYukleyici
 {
     public const int Tohum = 20261216;
+
+    public const int KucukGecmisGunSayisi = 7;
+
+    private const int KucukSecimAraligi = 20;
 
     private const string BarkodOneki = "869";
 
@@ -49,6 +54,8 @@ public sealed class DemoVeriYukleyici
 
     private readonly IParolaOzetleyici _parolaOzetleyici;
 
+    private readonly DemoVeriBoyutu _boyut;
+
     private Randomizer _rastgele = new(Tohum);
 
     public DemoVeriYukleyici()
@@ -56,10 +63,11 @@ public sealed class DemoVeriYukleyici
     {
     }
 
-    public DemoVeriYukleyici(IParolaOzetleyici parolaOzetleyici)
+    public DemoVeriYukleyici(IParolaOzetleyici parolaOzetleyici, DemoVeriBoyutu boyut = DemoVeriBoyutu.Tam)
     {
         ArgumentNullException.ThrowIfNull(parolaOzetleyici);
         _parolaOzetleyici = parolaOzetleyici;
+        _boyut = boyut;
     }
 
     public async Task<bool> YukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default, IProgress<string>? ilerleme = null)
@@ -342,12 +350,12 @@ public sealed class DemoVeriYukleyici
     {
         var bugun = TurkiyeSaati.Gun(simdi);
         var urunler = new List<(Urun Urun, double Populerlik)>();
-        foreach (var tanim in DemoUrunKatalogu.Ilaclar)
+        foreach (var tanim in SecilenIlaclar())
         {
             var ilac = new Ilac(tanim.Ad, new Barkod(tanim.Barkod), tanim.Fiyat, 10, 2, tanim.EtkenMadde, tanim.ReceteTuru, tanim.AtcKodu, tanim.Receteli);
             urunler.Add((ilac, DemoStokPlani.Populerlik(tanim)));
         }
-        foreach (var tanim in DemoUrunKatalogu.IlacDisiUrunler)
+        foreach (var tanim in SecilenIlacDisiUrunler())
         {
             var urun = new IlacDisiUrun(tanim.Ad, new Barkod(tanim.Barkod), tanim.Fiyat, tanim.KdvOrani, 2, tanim.Kategori, tanim.Marka);
             urunler.Add((urun, DemoStokPlani.Populerlik(tanim)));
@@ -369,7 +377,7 @@ public sealed class DemoVeriYukleyici
 
         var satislar = new List<PlanliSatis>();
         var satilan = new int[urunler.Count];
-        for (var gun = bugun.AddDays(-DemoStokPlani.GecmisGunSayisi); gun < bugun; gun = gun.AddDays(1))
+        for (var gun = bugun.AddDays(-GecmisGunSayisi); gun < bugun; gun = gun.AddDays(1))
         {
             var adet = DemoStokPlani.GunlukSatisSayisi(gun, _rastgele);
             var zamanlar = Enumerable.Range(0, adet).Select(_ => DemoStokPlani.SatisSaati(_rastgele)).Order().ToList();
@@ -409,6 +417,22 @@ public sealed class DemoVeriYukleyici
             .Select(s => new HazirSatis(s, s.Kalemler.Select(k => (urunler[k.Sira].Urun, eskiPartiler[k.Sira]!.Value, k.Miktar)).ToList()))
             .ToList();
     }
+
+    private int GecmisGunSayisi => _boyut == DemoVeriBoyutu.Tam ? DemoStokPlani.GecmisGunSayisi : KucukGecmisGunSayisi;
+
+    private IEnumerable<DemoIlacSatiri> SecilenIlaclar()
+    {
+        if (_boyut == DemoVeriBoyutu.Tam)
+        {
+            return DemoUrunKatalogu.Ilaclar;
+        }
+        var gerekenler = DemoEReceteleri.IlacAdlari.Concat(DemoHastalar.SelectMany(h => h.Ilaclar).Select(i => i.Ad)).ToHashSet();
+        return DemoUrunKatalogu.Ilaclar.Where((ilac, sira) => sira % KucukSecimAraligi == 0 || gerekenler.Contains(ilac.Ad));
+    }
+
+    private IEnumerable<DemoIlacDisiSatiri> SecilenIlacDisiUrunler() => _boyut == DemoVeriBoyutu.Tam
+        ? DemoUrunKatalogu.IlacDisiUrunler
+        : DemoUrunKatalogu.IlacDisiUrunler.Where((_, sira) => sira % KucukSecimAraligi == 0);
 
     private int KalanMiktar(Urun urun, double aylik)
     {
