@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Liganta.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -445,6 +445,110 @@ namespace Liganta.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_kronik_ilaclar_kullanim_suresi", "kullanim_suresi_gun BETWEEN 1 AND 365");
                         });
+                });
+
+            modelBuilder.Entity("Liganta.Core.Its.ItsBildirimi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DenemeSayisi")
+                        .HasColumnType("integer")
+                        .HasColumnName("deneme_sayisi");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("durum");
+
+                    b.Property<string>("Gtin")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("gtin");
+
+                    b.Property<Guid>("KarekodKutuId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("karekod_kutu_id");
+
+                    b.Property<DateTime>("OlusturmaZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("olusturma_zamani");
+
+                    b.Property<string>("PartiNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("parti_no");
+
+                    b.Property<string>("SeriNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("seri_no");
+
+                    b.Property<DateTime?>("SonDenemeZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("son_deneme_zamani");
+
+                    b.Property<string>("SonHata")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("son_hata");
+
+                    b.Property<DateOnly>("SonKullanmaTarihi")
+                        .HasColumnType("date")
+                        .HasColumnName("son_kullanma_tarihi");
+
+                    b.Property<string>("Tur")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tur");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bildirimler");
+
+                    b.HasIndex("KarekodKutuId")
+                        .HasDatabaseName("ix_bildirimler_karekod_kutu_id");
+
+                    b.HasIndex("Durum", "OlusturmaZamani")
+                        .HasDatabaseName("ix_bildirimler_durum_olusturma_zamani");
+
+                    b.ToTable("bildirimler", "its");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Its.ItsKarsilastirmaKaydi", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("FarkSayisi")
+                        .HasColumnType("integer")
+                        .HasColumnName("fark_sayisi");
+
+                    b.Property<int>("KutuSayisi")
+                        .HasColumnType("integer")
+                        .HasColumnName("kutu_sayisi");
+
+                    b.Property<bool>("Otomatik")
+                        .HasColumnType("boolean")
+                        .HasColumnName("otomatik");
+
+                    b.Property<DateTime>("Zaman")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("zaman");
+
+                    b.HasKey("Id")
+                        .HasName("pk_karsilastirmalar");
+
+                    b.HasIndex("Zaman")
+                        .HasDatabaseName("ix_karsilastirmalar_zaman");
+
+                    b.ToTable("karsilastirmalar", "its");
                 });
 
             modelBuilder.Entity("Liganta.Core.Kasalar.KasaHareketi", b =>
@@ -1767,6 +1871,40 @@ namespace Liganta.Data.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("Liganta.Data.Its.ItsSimulatorKutusu", b =>
+                {
+                    b.Property<string>("Gtin")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("gtin");
+
+                    b.Property<string>("SeriNo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("seri_no");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("durum");
+
+                    b.Property<string>("PartiNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("parti_no");
+
+                    b.Property<DateOnly>("SonKullanmaTarihi")
+                        .HasColumnType("date")
+                        .HasColumnName("son_kullanma_tarihi");
+
+                    b.HasKey("Gtin", "SeriNo")
+                        .HasName("pk_simulator_kutulari");
+
+                    b.ToTable("simulator_kutulari", "its");
+                });
+
             modelBuilder.Entity("Liganta.Core.Urunler.Ilac", b =>
                 {
                     b.HasBaseType("Liganta.Core.Urunler.Urun");
@@ -1873,6 +2011,16 @@ namespace Liganta.Data.Migrations
                         .HasForeignKey("UrunId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_kronik_ilaclar_urunler_urun_id");
+                });
+
+            modelBuilder.Entity("Liganta.Core.Its.ItsBildirimi", b =>
+                {
+                    b.HasOne("Liganta.Core.Stok.KarekodKutu", null)
+                        .WithMany()
+                        .HasForeignKey("KarekodKutuId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bildirimler_karekod_kutulari_karekod_kutu_id");
                 });
 
             modelBuilder.Entity("Liganta.Core.Kasalar.KasaHareketi", b =>

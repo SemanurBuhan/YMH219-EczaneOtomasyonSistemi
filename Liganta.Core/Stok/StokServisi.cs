@@ -1,6 +1,7 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Isler;
+using Liganta.Core.Its;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Stok.Hatalar;
@@ -20,13 +21,14 @@ public sealed class StokServisi : IStokServisi
     private readonly TimeProvider _saat;
     private readonly ISiraliIslem _sira;
     private readonly IYetkiDenetleyici _yetki;
+    private readonly IItsBildirimKuyrugu? _its;
 
     public StokServisi(IUrunRepository urunler, IStokRepository stok, IKarekodCozucu cozucu, TimeProvider saat)
         : this(urunler, stok, cozucu, saat, DogrudanSiraliIslem.Ornek, HerkeseIzinVerenYetkiDenetleyici.Ornek)
     {
     }
 
-    public StokServisi(IUrunRepository urunler, IStokRepository stok, IKarekodCozucu cozucu, TimeProvider saat, ISiraliIslem sira, IYetkiDenetleyici yetki)
+    public StokServisi(IUrunRepository urunler, IStokRepository stok, IKarekodCozucu cozucu, TimeProvider saat, ISiraliIslem sira, IYetkiDenetleyici yetki, IItsBildirimKuyrugu? itsKuyrugu = null)
     {
         ArgumentNullException.ThrowIfNull(yetki);
         _yetki = yetki;
@@ -40,6 +42,7 @@ public sealed class StokServisi : IStokServisi
         _cozucu = cozucu;
         _saat = saat;
         _sira = sira;
+        _its = itsKuyrugu;
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
@@ -97,6 +100,10 @@ public sealed class StokServisi : IStokServisi
 
         var hareket = new StokHareketi(urunId, parti.Id, StokHareketTuru.MalKabul, 1, simdi, $"Karekod {bilgi.Gtin.Gtin14} / {bilgi.SeriNo}");
         await _stok.HareketEkleAsync(hareket, iptal);
+        if (_its is not null)
+        {
+            await _its.EkleAsync(kutu, ItsBildirimTuru.Alim, iptal);
+        }
 
         await _stok.KaydetAsync(iptal);
 

@@ -47,5 +47,6 @@ public enum DenetimIslemi
     SutDegisikligiOnaylandi = 42,
     SutKuraliHataliBulundu = 43,
     KesintiKaydedildi = 44,
-    SutKuraliYenidenIncelemeyeAlindi = 45
+    SutKuraliYenidenIncelemeyeAlindi = 45,
+    ItsFarkiGiderildi = 46
 }

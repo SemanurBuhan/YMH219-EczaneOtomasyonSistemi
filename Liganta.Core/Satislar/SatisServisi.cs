@@ -2,6 +2,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.Denetim;
 using Liganta.Core.Isler;
 using Liganta.Core.DisSistemler;
+using Liganta.Core.Its;
 using Liganta.Core.Kalicilik;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
@@ -30,6 +31,7 @@ public sealed class SatisServisi : ISatisServisi
     private readonly IReadOnlyList<ISatisOlayDinleyicisi> _dinleyiciler;
     private readonly IVeresiyeDefteri? _veresiye;
     private readonly ISiraliIslem _sira;
+    private readonly IItsBildirimKuyrugu? _its;
 
     public SatisServisi(
         ISatisRepository satislar,
@@ -45,7 +47,8 @@ public sealed class SatisServisi : ISatisServisi
         IDenetimKaydedici denetim,
         IEnumerable<ISatisOlayDinleyicisi>? dinleyiciler = null,
         IVeresiyeDefteri? veresiyeDefteri = null,
-        ISiraliIslem? siraliIslem = null)
+        ISiraliIslem? siraliIslem = null,
+        IItsBildirimKuyrugu? itsKuyrugu = null)
     {
         ArgumentNullException.ThrowIfNull(satislar);
         ArgumentNullException.ThrowIfNull(urunler);
@@ -72,6 +75,7 @@ public sealed class SatisServisi : ISatisServisi
         _dinleyiciler = dinleyiciler?.ToList() ?? [];
         _veresiye = veresiyeDefteri;
         _sira = siraliIslem ?? DogrudanSiraliIslem.Ornek;
+        _its = itsKuyrugu;
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
@@ -325,6 +329,10 @@ public sealed class SatisServisi : ISatisServisi
             await _stok.KutuGuncelleAsync(kutu, iptal);
             await _stok.PartiGuncelleAsync(parti, iptal);
             await _stok.HareketEkleAsync(new StokHareketi(kalem.UrunId, parti.Id, StokHareketTuru.Satis, 1, simdi, $"{aciklama}, karekod"), iptal);
+            if (_its is not null)
+            {
+                await _its.EkleAsync(kutu, ItsBildirimTuru.Satis, iptal);
+            }
         }
 
         foreach (var grup in satis.Kalemler.Where(k => !k.KarekodluMu).GroupBy(k => k.UrunId))

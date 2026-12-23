@@ -3,6 +3,7 @@ using Liganta.Core.Denetim;
 using Liganta.Core.Eczane;
 using Liganta.Core.GidenKutusu;
 using Liganta.Core.Hastalar;
+using Liganta.Core.Its;
 using Liganta.Core.Kasalar;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Receteler;
@@ -13,6 +14,7 @@ using Liganta.Core.Sut;
 using Liganta.Core.Sut.Takip;
 using Liganta.Core.Urunler;
 using Liganta.Data.Eslemeler;
+using Liganta.Data.Its;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
@@ -79,6 +81,12 @@ public class LigantaDbContext : DbContext
     public DbSet<Rapor> Raporlar => Set<Rapor>();
 
     public DbSet<GidenMesaj> GidenMesajlar => Set<GidenMesaj>();
+
+    public DbSet<ItsBildirimi> ItsBildirimleri => Set<ItsBildirimi>();
+
+    public DbSet<ItsKarsilastirmaKaydi> ItsKarsilastirmalari => Set<ItsKarsilastirmaKaydi>();
+
+    public DbSet<ItsSimulatorKutusu> ItsSimulatorKutulari => Set<ItsSimulatorKutusu>();
 
     public static string TurkceKatla(string metin) => throw new NotSupportedException("TurkceKatla yalnızca veritabanı sorgusunda kullanılır.");
 

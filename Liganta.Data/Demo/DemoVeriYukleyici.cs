@@ -4,6 +4,7 @@ using Liganta.Core.Denetim;
 using Liganta.Core.DisSistemler;
 using Liganta.Core.Eczane;
 using Liganta.Core.Hastalar;
+using Liganta.Core.Its;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
 using Liganta.Core.Stok;
@@ -11,6 +12,7 @@ using Liganta.Core.Sut;
 using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
 using Liganta.Data.Isler;
+using Liganta.Data.Its;
 using Microsoft.EntityFrameworkCore;
 
 namespace Liganta.Data.Demo;
@@ -49,6 +51,8 @@ public sealed class DemoVeriYukleyici
     private readonly HashSet<string> _kullanilanSeriNolar = [];
 
     private readonly HashSet<(Guid, string)> _kullanilanPartiNolar = [];
+
+    private readonly List<KarekodKutu> _kutular = [];
 
     private List<HazirSatis>? _satisPlani;
 
@@ -193,6 +197,9 @@ public sealed class DemoVeriYukleyici
             return;
         }
 
+        await baglam.ItsBildirimleri.ExecuteDeleteAsync(iptal);
+        await baglam.ItsKarsilastirmalari.ExecuteDeleteAsync(iptal);
+        await baglam.ItsSimulatorKutulari.ExecuteDeleteAsync(iptal);
         await baglam.KesintiKayitlari.ExecuteDeleteAsync(iptal);
         await baglam.SutDuyurulari.ExecuteDeleteAsync(iptal);
         await baglam.GidenMesajlar.ExecuteDeleteAsync(iptal);
@@ -317,8 +324,10 @@ public sealed class DemoVeriYukleyici
         _kullanilanBarkodlar.Clear();
         _kullanilanSeriNolar.Clear();
         _kullanilanPartiNolar.Clear();
+        _kutular.Clear();
 
         Doldur(baglam, simdi);
+        ItsKayitlariniEkle(baglam);
         await baglam.SaveChangesAsync(iptal);
         return true;
     }
@@ -418,6 +427,43 @@ public sealed class DemoVeriYukleyici
             .ToList();
     }
 
+    public static readonly IReadOnlyList<ItsFarkTuru> DemoItsFarklari =
+    [
+        ItsFarkTuru.SatisTusunaBasilmamis,
+        ItsFarkTuru.StokKaydiYok,
+        ItsFarkTuru.SatisTusunaBasilmamis,
+        ItsFarkTuru.AlimBildirilmemis,
+        ItsFarkTuru.SatisTusunaBasilmamis,
+        ItsFarkTuru.StokKaydiYok,
+        ItsFarkTuru.DeaktifKutuStokta
+    ];
+
+    private void ItsKayitlariniEkle(LigantaDbContext baglam)
+    {
+        var aralik = Math.Max(1, _kutular.Count / (DemoItsFarklari.Count + 1));
+        for (var i = 0; i < _kutular.Count; i++)
+        {
+            var kutu = _kutular[i];
+            ItsFarkTuru? fark = i > 0 && i % aralik == 0 && i / aralik <= DemoItsFarklari.Count ? DemoItsFarklari[i / aralik - 1] : null;
+            if (fark != ItsFarkTuru.AlimBildirilmemis)
+            {
+                ItsKaydiEkle(baglam, kutu, kutu.SeriNo, fark switch
+                {
+                    ItsFarkTuru.SatisTusunaBasilmamis => ItsKutuDurumu.Satildi,
+                    ItsFarkTuru.DeaktifKutuStokta => ItsKutuDurumu.Deaktif,
+                    _ => ItsKutuDurumu.Eczanede
+                });
+            }
+            if (fark == ItsFarkTuru.StokKaydiYok)
+            {
+                ItsKaydiEkle(baglam, kutu, YeniSeriNo(), ItsKutuDurumu.Eczanede);
+            }
+        }
+    }
+
+    private static void ItsKaydiEkle(LigantaDbContext baglam, KarekodKutu kutu, string seriNo, ItsKutuDurumu durum) =>
+        baglam.ItsSimulatorKutulari.Add(new ItsSimulatorKutusu(new ItsKutuKaydi(kutu.Gtin.Gtin14, seriNo, kutu.PartiNo, kutu.SonKullanmaTarihi, durum)));
+
     private int GecmisGunSayisi => _boyut == DemoVeriBoyutu.Tam ? DemoStokPlani.GecmisGunSayisi : KucukGecmisGunSayisi;
 
     private IEnumerable<DemoIlacSatiri> SecilenIlaclar()
@@ -485,7 +531,9 @@ public sealed class DemoVeriYukleyici
             var gtin = new Barkod(urun.Barkod.Gtin14);
             for (var adet = 0; adet < kalan; adet++)
             {
-                baglam.KarekodKutulari.Add(new KarekodKutu(gtin, YeniSeriNo(), partiNo, sonKullanma, parti.Id));
+                var kutu = new KarekodKutu(gtin, YeniSeriNo(), partiNo, sonKullanma, parti.Id);
+                baglam.KarekodKutulari.Add(kutu);
+                _kutular.Add(kutu);
             }
         }
         if (gelen > 0)

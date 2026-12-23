@@ -1,4 +1,5 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Kimlik;
 using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
 
@@ -15,8 +16,10 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
     private readonly IStokServisi _stok;
     private readonly IUrunRepository _urunler;
     private readonly TimeProvider _saat;
+    private readonly IItsRepository? _its;
+    private readonly IYetkiDenetleyici? _yetki;
 
-    public AnaSayfaOzetServisi(IStokServisi stok, IUrunRepository urunler, TimeProvider saat)
+    public AnaSayfaOzetServisi(IStokServisi stok, IUrunRepository urunler, TimeProvider saat, IItsRepository? its = null, IYetkiDenetleyici? yetki = null)
     {
         ArgumentNullException.ThrowIfNull(stok);
         ArgumentNullException.ThrowIfNull(urunler);
@@ -24,6 +27,8 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
         _stok = stok;
         _urunler = urunler;
         _saat = saat;
+        _its = its;
+        _yetki = yetki;
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiYerel(_saat);
@@ -71,6 +76,17 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
         if (tukenenler.Count > 0)
         {
             isler.Add(TukenenStokIsi(tukenenler));
+        }
+        if (_its is not null && (_yetki is null || _yetki.YetkisiVarMi(Yetki.MalKabul))
+            && await _its.SonKarsilastirmaAsync(iptal) is { FarkSayisi: > 0 } karsilastirma)
+        {
+            isler.Add(new IlgilenilecekIs(
+                IlgilenilecekIsTuru.ItsFarki,
+                IsOnemi.Orta,
+                karsilastirma.FarkSayisi,
+                $"{karsilastirma.FarkSayisi} kutu İTS ile tutmuyor",
+                "Satış tuşuna basılmamış ya da mal kabulde okutulmamış kutular olabilir. Tek tek bakıp düzeltebilirsiniz.",
+                ListeyiAcMetni));
         }
 
         return (ozet, isler.OrderBy(i => i.Onem).ThenBy(i => i.Tur).ToList());

@@ -108,6 +108,7 @@ public class DenetimKaydi
         DenetimIslemi.SutKuraliHataliBulundu => "SUT kuralı hatalı bulundu",
         DenetimIslemi.SutKuraliYenidenIncelemeyeAlindi => "SUT kuralı yeniden incelemeye alındı",
         DenetimIslemi.KesintiKaydedildi => "SGK kesintisi kaydedildi",
+        DenetimIslemi.ItsFarkiGiderildi => "İTS farkı giderildi",
         _ => islem.ToString()
     };
 

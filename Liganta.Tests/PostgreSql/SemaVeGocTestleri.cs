@@ -205,6 +205,6 @@ public sealed class SemaVeGocTestleri
     private async Task SemalariSilAsync()
     {
         Npgsql.NpgsqlConnection.ClearAllPools();
-        await _vt.KomutAsync("DROP SCHEMA IF EXISTS kimlik, katalog, stok, satis, cari, mesaj, kural, recete CASCADE; DROP TABLE IF EXISTS public.\"__EFMigrationsHistory\";");
+        await _vt.KomutAsync("DROP SCHEMA IF EXISTS kimlik, katalog, stok, satis, cari, mesaj, kural, recete, its CASCADE; DROP TABLE IF EXISTS public.\"__EFMigrationsHistory\";");
     }
 }
