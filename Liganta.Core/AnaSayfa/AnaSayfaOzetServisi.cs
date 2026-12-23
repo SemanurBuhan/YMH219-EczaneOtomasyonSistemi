@@ -43,7 +43,8 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
     {
         var urunler = await _urunler.ListeleAsync(false, iptal);
         var miadiYaklasanlar = await _stok.MiadiYaklasanlarAsync(MiadGunu, iptal);
-        var kritikler = await _stok.KritikStoktakilerAsync(iptal);
+        var kritikler = (await _stok.KritikStoktakilerAsync(iptal)).Where(k => k.MevcutMiktar > 0).ToList();
+        var tukenenler = await _stok.TukenenlerAsync(iptal);
 
         var fiyatlar = urunler.ToDictionary(u => u.Id, u => u.SatisFiyati);
         var kutuSayisi = miadiYaklasanlar.Sum(m => m.Miktar);
@@ -52,6 +53,7 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
         var ozet = new StokOzeti(
             urunler.Count(u => u.Aktif),
             kritikler.Count,
+            tukenenler.Count,
             kutuSayisi,
             miadiYaklasanlar.Count,
             toplamDeger,
@@ -65,6 +67,10 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
         if (kritikler.Count > 0)
         {
             isler.Add(KritikStokIsi(kritikler));
+        }
+        if (tukenenler.Count > 0)
+        {
+            isler.Add(TukenenStokIsi(tukenenler));
         }
 
         return (ozet, isler.OrderBy(i => i.Onem).ThenBy(i => i.Tur).ToList());
@@ -89,13 +95,24 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
     private static IlgilenilecekIs KritikStokIsi(IReadOnlyList<KritikStokBilgisi> kritikler)
     {
         var enEksik = kritikler.MaxBy(k => k.Eksik)!;
-        var onem = kritikler.Any(k => k.MevcutMiktar <= 0) ? IsOnemi.Yuksek : IsOnemi.Orta;
         return new IlgilenilecekIs(
             IlgilenilecekIsTuru.KritikStok,
-            onem,
+            IsOnemi.Orta,
             kritikler.Count,
             $"{kritikler.Count} ürün kritik stok seviyesinin altında",
             $"En çok eksik olan {enEksik.UrunAdi}: {enEksik.MevcutMiktar} kutu var, en az {enEksik.KritikStokSeviyesi} olmalı. Sipariş verirken bu listeye bakın.",
+            ListeyiAcMetni);
+    }
+
+    private static IlgilenilecekIs TukenenStokIsi(IReadOnlyList<KritikStokBilgisi> tukenenler)
+    {
+        var enEksik = tukenenler.MaxBy(k => k.KritikStokSeviyesi)!;
+        return new IlgilenilecekIs(
+            IlgilenilecekIsTuru.TukenenStok,
+            IsOnemi.Yuksek,
+            tukenenler.Count,
+            $"{tukenenler.Count} ürün tükendi",
+            $"Rafta hiç kalmadı, isteyen hastaya verilemez. İlk sipariş verilecek ürün {enEksik.UrunAdi}.",
             ListeyiAcMetni);
     }
 }

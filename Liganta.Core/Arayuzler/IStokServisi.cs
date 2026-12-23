@@ -9,4 +9,6 @@ public interface IStokServisi
     Task<IReadOnlyList<MiadiYaklasanParti>> MiadiYaklasanlarAsync(int gun, CancellationToken iptal = default);
 
     Task<IReadOnlyList<KritikStokBilgisi>> KritikStoktakilerAsync(CancellationToken iptal = default);
+
+    Task<IReadOnlyList<KritikStokBilgisi>> TukenenlerAsync(CancellationToken iptal = default);
 }

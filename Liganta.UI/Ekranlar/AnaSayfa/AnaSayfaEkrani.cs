@@ -27,7 +27,7 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         _tema = tema;
         InitializeComponent();
         BaslikPaneliYerlesimi.Bagla(baslikPaneli);
-        foreach (var alt in new[] { toplamAlt, kritikAlt, miatAlt })
+        foreach (var alt in new[] { toplamAlt, kritikAlt, miatAlt, toplamDeger, kritikDeger, miatDeger })
         {
             alt.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
             alt.Appearance.Options.UseTextOptions = true;
@@ -67,8 +67,8 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         }
         toplamDeger.Text = stok.ToplamUrunSayisi.ToString("N0", Turkce);
         toplamAlt.Text = "Stok kartı açık ürünler";
-        kritikDeger.Text = stok.KritikStokUrunSayisi.ToString("N0", Turkce);
-        kritikAlt.Text = "Siparişe ihtiyaç duyan ürün";
+        kritikDeger.Text = stok.KritikVeTukenenMetni;
+        kritikAlt.Text = "Sipariş verilmesi gereken ürünler";
         miatDeger.Text = $"{stok.MiadiYaklasanKutuSayisi.ToString("N0", Turkce)} kutu";
         miatAlt.Text = $"{stok.MiadiYaklasanPartiSayisi} parti, satış değeri {Para.Metin(stok.MiadiYaklasanToplamDeger)}";
         KartlariYerlestir();
@@ -161,7 +161,7 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         var kartGen = Math.Max(Olcu.Ol(this, 80), (ClientSize.Width - Padding.Horizontal) / 3 - toplamKarti.Margin.Horizontal - toplamKarti.Padding.Horizontal);
         var altYuk = new[] { toplamAlt, kritikAlt, miatAlt }.Max(a => Olcu.Yukseklik(a, kartGen));
         var baslikYuk = Olcu.SatirYuksekligi(Olcu.Yazi(toplamBaslik)) + Olcu.Ol(this, 4);
-        var degerYuk = Olcu.SatirYuksekligi(Olcu.Yazi(toplamDeger)) + Olcu.Ol(this, 2);
+        var degerYuk = new[] { toplamDeger, kritikDeger, miatDeger }.Max(d => Olcu.Yukseklik(d, kartGen)) + Olcu.Ol(this, 2);
         foreach (var baslik in new[] { toplamBaslik, kritikBaslik, miatBaslik })
         {
             baslik.Height = baslikYuk;
@@ -179,7 +179,12 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
 
     private void IsBaglantisiTiklandi(IlgilenilecekIs isBilgisi)
     {
-        var filtre = isBilgisi.Tur == IlgilenilecekIsTuru.KritikStok ? StokFiltresi.Kritik : StokFiltresi.MiadiYaklasan;
+        var filtre = isBilgisi.Tur switch
+        {
+            IlgilenilecekIsTuru.KritikStok => StokFiltresi.Kritik,
+            IlgilenilecekIsTuru.TukenenStok => StokFiltresi.Tukenen,
+            _ => StokFiltresi.MiadiYaklasan
+        };
         StokAcilmasiIstendi?.Invoke(this, filtre);
     }
 

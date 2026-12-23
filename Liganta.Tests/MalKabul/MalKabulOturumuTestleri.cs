@@ -49,6 +49,9 @@ public class MalKabulOturumuTestleri
 
         public Task<IReadOnlyList<KritikStokBilgisi>> KritikStoktakilerAsync(CancellationToken iptal = default)
             => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<KritikStokBilgisi>> TukenenlerAsync(CancellationToken iptal = default)
+            => throw new NotSupportedException();
     }
 
     private static string Karekod(string seri, string gtin = Gtin14, string parti = "LOT1")

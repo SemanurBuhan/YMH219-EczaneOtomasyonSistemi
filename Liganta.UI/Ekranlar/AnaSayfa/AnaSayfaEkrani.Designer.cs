@@ -109,7 +109,7 @@ partial class AnaSayfaEkrani
         kritikBaslik.Name = "kritikBaslik";
         kritikBaslik.Size = new System.Drawing.Size(200, 24);
         kritikBaslik.TabIndex = 2;
-        kritikBaslik.Text = "Kritik seviyede";
+        kritikBaslik.Text = "Kritik ve tükenen";
         kritikDeger.Appearance.Font = new System.Drawing.Font("Segoe UI Variable Display", 19.5F, System.Drawing.FontStyle.Bold);
         kritikDeger.Appearance.Options.UseFont = true;
         kritikDeger.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;

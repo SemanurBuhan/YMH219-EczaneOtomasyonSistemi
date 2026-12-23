@@ -76,7 +76,7 @@ public class AnaSayfaOzetServisiTestleri
     }
 
     [Fact]
-    public async Task F30_Kritik_Stok_Sayisi_Esigin_Altindaki_Urunleri_Sayar()
+    public async Task F30_Kritik_Ve_Tukenen_Sayilari_Stok_Ekranindaki_Gibi_Ayri_Sayilir()
     {
         var altinda = UrunEkle("Altında", kritik: 5);
         PartiEkle(altinda, 4, 400);
@@ -87,7 +87,9 @@ public class AnaSayfaOzetServisiTestleri
 
         var ozet = await _servis.StokOzetiGetirAsync();
 
-        Assert.Equal(2, ozet.KritikStokUrunSayisi);
+        Assert.Equal(1, ozet.KritikStokUrunSayisi);
+        Assert.Equal(2, ozet.TukenenUrunSayisi);
+        Assert.Equal("1 kritik, 2 tükenmiş", ozet.KritikVeTukenenMetni);
         Assert.Equal(4, ozet.ToplamUrunSayisi);
     }
 
@@ -171,16 +173,16 @@ public class AnaSayfaOzetServisiTestleri
     }
 
     [Fact]
-    public async Task F30_Stoksuz_Kritik_Urun_Yuksek_Onemlidir()
+    public async Task F30_Tukenen_Urun_Ayri_Ve_Yuksek_Onemli_Istir()
     {
         UrunEkle("Biten Ürün", kritik: 4);
 
         var isler = await _servis.IlgilenilecekIsleriGetirAsync();
 
         var is1 = Assert.Single(isler);
-        Assert.Equal(IlgilenilecekIsTuru.KritikStok, is1.Tur);
+        Assert.Equal(IlgilenilecekIsTuru.TukenenStok, is1.Tur);
         Assert.Equal(IsOnemi.Yuksek, is1.Onem);
-        Assert.Contains("1 ürün kritik stok seviyesinin altında", is1.Baslik);
+        Assert.Equal("1 ürün tükendi", is1.Baslik);
     }
 
     [Fact]
@@ -199,7 +201,8 @@ public class AnaSayfaOzetServisiTestleri
     {
         var az = UrunEkle("Az Eksik", kritik: 5);
         PartiEkle(az, 4, 400);
-        UrunEkle("Çok Eksik", kritik: 10);
+        var cok = UrunEkle("Çok Eksik", kritik: 10);
+        PartiEkle(cok, 1, 400);
 
         var isler = await _servis.IlgilenilecekIsleriGetirAsync();
 
@@ -216,7 +219,7 @@ public class AnaSayfaOzetServisiTestleri
         var isler = await _servis.IlgilenilecekIsleriGetirAsync();
 
         Assert.Equal(2, isler.Count);
-        Assert.Equal(IlgilenilecekIsTuru.KritikStok, isler[0].Tur);
+        Assert.Equal(IlgilenilecekIsTuru.TukenenStok, isler[0].Tur);
         Assert.Equal(IsOnemi.Yuksek, isler[0].Onem);
         Assert.Equal(IlgilenilecekIsTuru.MiadiYaklasan, isler[1].Tur);
         Assert.Equal(IsOnemi.Orta, isler[1].Onem);
@@ -232,7 +235,7 @@ public class AnaSayfaOzetServisiTestleri
         var isler = await _servis.IlgilenilecekIsleriGetirAsync();
 
         Assert.Equal(IlgilenilecekIsTuru.MiadiYaklasan, isler[0].Tur);
-        Assert.Equal(IlgilenilecekIsTuru.KritikStok, isler[1].Tur);
+        Assert.Equal(IlgilenilecekIsTuru.TukenenStok, isler[1].Tur);
     }
 
     [Fact]

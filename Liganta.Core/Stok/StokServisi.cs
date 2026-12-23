@@ -190,19 +190,24 @@ public sealed class StokServisi : IStokServisi
             .ToList();
     }
 
-    public async Task<IReadOnlyList<KritikStokBilgisi>> KritikStoktakilerAsync(CancellationToken iptal = default)
+    public async Task<IReadOnlyList<KritikStokBilgisi>> KritikStoktakilerAsync(CancellationToken iptal = default) =>
+        await StokBilgileriAsync(k => k.KritikStokSeviyesi > 0 && k.MevcutMiktar < k.KritikStokSeviyesi, iptal);
+
+    public async Task<IReadOnlyList<KritikStokBilgisi>> TukenenlerAsync(CancellationToken iptal = default) =>
+        await StokBilgileriAsync(k => k.MevcutMiktar <= 0, iptal);
+
+    private async Task<IReadOnlyList<KritikStokBilgisi>> StokBilgileriAsync(Func<KritikStokBilgisi, bool> kosul, CancellationToken iptal)
     {
         var urunler = await _urunler.ListeleAsync(true, iptal);
         var miktarlar = await _stok.UrunlerinToplamMiktarlariniGetirAsync(iptal);
 
         return urunler
-            .Where(u => u.KritikStokSeviyesi > 0)
             .Select(u => new KritikStokBilgisi(
                 u.Id,
                 u.Ad,
                 miktarlar.TryGetValue(u.Id, out var miktar) ? miktar : 0,
                 u.KritikStokSeviyesi))
-            .Where(k => k.MevcutMiktar < k.KritikStokSeviyesi)
+            .Where(kosul)
             .OrderByDescending(k => k.Eksik)
             .ThenBy(k => k.UrunAdi, AdKarsilastirici)
             .ToList();

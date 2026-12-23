@@ -25,6 +25,9 @@ public sealed class IslemBasinaKapsamliStokServisi : IStokServisi
     public Task<IReadOnlyList<KritikStokBilgisi>> KritikStoktakilerAsync(CancellationToken iptal = default) =>
         KapsamdaCalistirAsync(servis => servis.KritikStoktakilerAsync(iptal));
 
+    public Task<IReadOnlyList<KritikStokBilgisi>> TukenenlerAsync(CancellationToken iptal = default) =>
+        KapsamdaCalistirAsync(servis => servis.TukenenlerAsync(iptal));
+
     private async Task<T> KapsamdaCalistirAsync<T>(Func<IStokServisi, Task<T>> islem)
     {
         await using var kapsam = _kapsamUretici.CreateAsyncScope();
