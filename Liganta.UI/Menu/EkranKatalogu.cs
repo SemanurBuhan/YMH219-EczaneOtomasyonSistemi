@@ -135,6 +135,7 @@ public static class EkranKatalogu
     [
         new AyarBolumu("Kullanıcılar ve yetkiler", KullanicilarBolumuOlustur, Yetki.KullaniciYonetimi),
         new AyarBolumu("Görünüm", h => new GorunumBolumu(h.GetRequiredService<TemaYoneticisi>()), Yetki.Ayarlar),
+        new AyarBolumu("Asistan", h => new AsistanAnahtarBolumu(h.GetRequiredService<TemaYoneticisi>(), h.GetService<IAsistanAnahtarServisi>()), Yetki.Ayarlar),
         new AyarBolumu("Verilerim", VeriDisaAktarmaOlustur, Yetki.DisaAktarma),
         new AyarBolumu("Demo paneli", DemoPaneliOlustur, Yetki.DemoPaneli)
     ];

@@ -137,6 +137,14 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IVeresiyeDefteri>(sp => sp.GetRequiredService<CariServisi>());
         hizmetler.AddScoped<ISatisOlayDinleyicisi>(sp => sp.GetRequiredService<CariServisi>());
         hizmetler.AddSingleton(sp => AsistanIstemciFabrikasi.Olustur(ayarlar, sp.GetRequiredService<TimeProvider>()));
+        if (ayarlar.Sirlar is { } sirlar)
+        {
+            hizmetler.AddScoped<IAsistanAnahtarServisi>(sp =>
+            {
+                var istemci = sp.GetRequiredService<YedekliSohbetIstemcisi>();
+                return new AsistanAnahtarServisi(sirlar, sp.GetRequiredService<IYetkiDenetleyici>(), () => AsistanIstemciFabrikasi.Yenile(istemci, ayarlar));
+            });
+        }
         hizmetler.AddScoped<IAsistanSorgulari, AsistanSorgulari>();
         hizmetler.AddScoped<IAsistanServisi>(sp =>
         {

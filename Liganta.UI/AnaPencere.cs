@@ -398,10 +398,10 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         {
             return;
         }
+        var istemci = _hizmetler.GetRequiredService<YedekliSohbetIstemcisi>();
         if (_asistan is null)
         {
             _asistan = new AsistanPaneli(_tema) { Visible = false };
-            var istemci = _hizmetler.GetRequiredService<YedekliSohbetIstemcisi>();
             _asistanSunucusu = new AsistanSunucusu(_asistan, _hizmetler.GetRequiredService<IServiceScopeFactory>(), _pencereIsleri);
             _asistan.SunucuBagla(_asistanSunucusu, istemci.AnaVarMi || istemci.YedekVarMi);
             _asistan.KapatIstendi += (_, _) => AsistaniKapat();
@@ -409,6 +409,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             icerikAlani.Controls.Add(_asistan);
         }
         _asistan.Visible = true;
+        _asistan.YapayZekaDurumunuAyarla(istemci.AnaVarMi || istemci.YedekVarMi);
         AsistaniYerlestir();
         KaydirmaCubuklari.Uygula(_asistan, _tema.Etkin.KaranlikMi);
         _asistan.SoruKutusunaOdaklan();

@@ -6,8 +6,8 @@ namespace Liganta.Core.Asistan;
 
 public sealed class YedekliSohbetIstemcisi : IChatClient
 {
-    private readonly IChatClient? _ana;
-    private readonly IChatClient? _yedek;
+    private volatile IChatClient? _ana;
+    private volatile IChatClient? _yedek;
     private readonly AsistanModelAyarlari _ayarlar;
     private readonly TimeProvider _saat;
     private readonly Queue<DateTimeOffset> _sonDakika = new();
@@ -24,6 +24,17 @@ public sealed class YedekliSohbetIstemcisi : IChatClient
         _yedek = yedek;
         _ayarlar = ayarlar;
         _saat = saat;
+    }
+
+    public void IstemcileriDegistir(IChatClient? ana, IChatClient? yedek)
+    {
+        lock (_kilit)
+        {
+            _ana = ana;
+            _yedek = yedek;
+            _anaBeklemeSonu = DateTimeOffset.MinValue;
+            SonAnaHatasi = null;
+        }
     }
 
     public bool AnaVarMi => _ana is not null;
@@ -54,12 +65,14 @@ public sealed class YedekliSohbetIstemcisi : IChatClient
     {
         ArgumentNullException.ThrowIfNull(messages);
         var mesajlar = messages as IList<ChatMessage> ?? messages.ToList();
-        if (_ana is not null && AnaKullanilabilirMi())
+        var ana = _ana;
+        var yedek = _yedek;
+        if (ana is not null && AnaKullanilabilirMi())
         {
             Say();
             try
             {
-                var yanit = await Dene(_ana, mesajlar, options, _ayarlar.AnaZamanAsimi, cancellationToken);
+                var yanit = await Dene(ana, mesajlar, options, _ayarlar.AnaZamanAsimi, cancellationToken);
                 SonKaynak = YanitKaynagi.AnaModel;
                 SonAnaHatasi = null;
                 return yanit;
@@ -73,15 +86,15 @@ public sealed class YedekliSohbetIstemcisi : IChatClient
                 Beklet(SinirHatasiMi(hata) ? _ayarlar.SinirBeklemesi : _ayarlar.HataBeklemesi, hata.GetType().Name);
             }
         }
-        if (_yedek is null)
+        if (yedek is null)
         {
-            throw new AsistanUlasilamadiHatasi(_ana is null
+            throw new AsistanUlasilamadiHatasi(ana is null
                 ? "Yapay zekâ anahtarı tanımlı değil."
                 : "Ana model yanıt vermedi ve yedek model tanımlı değil.");
         }
         try
         {
-            var yanit = await Dene(_yedek, mesajlar, options, _ayarlar.YedekZamanAsimi, cancellationToken);
+            var yanit = await Dene(yedek, mesajlar, options, _ayarlar.YedekZamanAsimi, cancellationToken);
             SonKaynak = YanitKaynagi.YedekModel;
             return yanit;
         }

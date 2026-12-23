@@ -14,11 +14,19 @@ public static class AsistanIstemciFabrikasi
         ArgumentNullException.ThrowIfNull(ayarlar);
         ArgumentNullException.ThrowIfNull(saat);
         var model = ayarlar.AsistanModelAyarlari;
-        return new YedekliSohbetIstemcisi(
+        var istemci = new YedekliSohbetIstemcisi(null, null, model, saat);
+        Yenile(istemci, ayarlar);
+        return istemci;
+    }
+
+    public static void Yenile(YedekliSohbetIstemcisi istemci, Ayarlar ayarlar)
+    {
+        ArgumentNullException.ThrowIfNull(istemci);
+        ArgumentNullException.ThrowIfNull(ayarlar);
+        var model = ayarlar.AsistanModelAyarlari;
+        istemci.IstemcileriDegistir(
             IstemciOlustur(ayarlar.GroqAnahtari, model.AnaModel, ayarlar.AsistanAnaAdresi, model.AnaZamanAsimi),
-            IstemciOlustur(ayarlar.GeminiAnahtari, model.YedekModel, ayarlar.AsistanYedekAdresi, model.YedekZamanAsimi),
-            model,
-            saat);
+            IstemciOlustur(ayarlar.GeminiAnahtari, model.YedekModel, ayarlar.AsistanYedekAdresi, model.YedekZamanAsimi));
     }
 
     public static IChatClient? IstemciOlustur(string? anahtar, string model, Uri adres, TimeSpan zamanAsimi)

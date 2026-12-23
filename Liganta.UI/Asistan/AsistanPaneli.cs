@@ -16,7 +16,7 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
 
     public const string GizlilikNotu = "Sayılar programın kayıtlarından gelir. Kayıtlı hasta adı, TC ve telefon yapay zekâya gönderilmez.";
 
-    public const string AnahtarsizNotu = "Yapay zekâ anahtarı tanımlı değil; hazır rehber ve hazır sorgular çalışır.";
+    public const string AnahtarsizNotu = "Yapay zekâ anahtarı tanımlı değil; hazır rehber ve hazır sorgular çalışır. Eczacı anahtarı Ayarlar > Asistan'dan ekler.";
 
     public static IReadOnlyList<string> Oneriler { get; } =
     [
@@ -115,6 +115,11 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
     {
         ArgumentNullException.ThrowIfNull(sunucu);
         _sunucu = sunucu;
+        YapayZekaDurumunuAyarla(yapayZekaVar);
+    }
+
+    public void YapayZekaDurumunuAyarla(bool yapayZekaVar)
+    {
         _durum.Visible = !yapayZekaVar;
         IcerigiYerlestir(false);
     }
