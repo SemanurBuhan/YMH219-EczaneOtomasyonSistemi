@@ -36,6 +36,7 @@ internal sealed class DemoReceteGecmisi
     private readonly Dictionary<Guid, KatilimStatusu> _statuler = [];
     private readonly Dictionary<(Guid HastaId, string Sinif), DateOnly> _sonAlimlar = [];
     private int _raporSirasi = 5000;
+    private int _provizyonSirasi;
 
     public DemoReceteGecmisi(IReadOnlyList<(Urun Urun, double Populerlik)> urunler, int tohum, bool cocukVar)
     {
@@ -128,7 +129,7 @@ internal sealed class DemoReceteGecmisi
         var raporlar = _raporlar.Values.Where(r => r.HastaId == hasta.Id).ToList();
         recete.KatilimPayiAta(KatilimPayiHesaplayici.Hesapla(recete, raporlar));
         recete.GidenKutusunaAl(kayit.AddMinutes(2));
-        recete.ProvizyonAl($"P{gun:yyMMdd}{_zar.ReplaceNumbers("######")}", kayit.AddMinutes(2));
+        recete.ProvizyonAl($"PRV{gun:yyMMdd}{++_provizyonSirasi:0000}", kayit.AddMinutes(2));
         return new DemoReceteSonucu(recete, yeniRaporlar);
     }
 
