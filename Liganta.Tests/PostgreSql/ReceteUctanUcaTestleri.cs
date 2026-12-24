@@ -28,6 +28,7 @@ public sealed class ReceteUctanUcaTestleri : IAsyncLifetime
     private readonly SimulatorAyarlari _ayarlar = new() { YanitGecikmesi = TimeSpan.Zero };
     private ServiceProvider _hizmetler = null!;
     private readonly List<string> _karekodlar = [];
+    private Func<Task>? _medulaCevabindanOnce;
 
     public ReceteUctanUcaTestleri(PostgreSqlVeritabani vt)
     {
@@ -63,7 +64,7 @@ public sealed class ReceteUctanUcaTestleri : IAsyncLifetime
         hizmetler.AddSingleton(TimeProvider.System);
         hizmetler.AddSingleton<ISimulatorAyarlari>(_ayarlar);
         hizmetler.AddSingleton<MedulaSimulatoru>();
-        hizmetler.AddSingleton<IMedulaServisi>(sp => new ZamanAsimliMedulaServisi(sp.GetRequiredService<MedulaSimulatoru>(), sp.GetRequiredService<TimeProvider>()));
+        hizmetler.AddSingleton<IMedulaServisi>(sp => new AradaIsYapanMedula(new ZamanAsimliMedulaServisi(sp.GetRequiredService<MedulaSimulatoru>(), sp.GetRequiredService<TimeProvider>()), this));
         hizmetler.AddSingleton<GidenKutusuKilidi>();
         hizmetler.AddSingleton<IKarekodCozucu, KarekodCozucu>();
         hizmetler.AddSingleton<ITcKoruyucu, AnahtarsizTcKoruyucu>();
@@ -96,6 +97,32 @@ public sealed class ReceteUctanUcaTestleri : IAsyncLifetime
     {
         await using var kapsam = _hizmetler.CreateAsyncScope();
         return await is_(kapsam.ServiceProvider);
+    }
+
+    [Theory]
+    [InlineData("2FS2601")]
+    [InlineData("5HC2601")]
+    public async Task E09_Ayni_Recete_Iki_Bilgisayarda_Ayni_Anda_Acilirsa_Sade_Mesajla_Ayni_Kayit_Acilir(string numara)
+    {
+        Guid ilkAcilan = Guid.Empty;
+        _medulaCevabindanOnce = async () =>
+            ilkAcilan = await KapsamdaAsync(async sp => (await sp.GetRequiredService<IReceteServisi>().EReceteSorgulaAsync(numara)).Recete!.Id);
+
+        var sonuc = await KapsamdaAsync(async sp =>
+        {
+            var servis = sp.GetRequiredService<IReceteServisi>();
+            var ikinci = await servis.EReceteSorgulaAsync(numara);
+            if (ikinci.Recete is null)
+            {
+                ikinci = await servis.EReceteSorgulaAsync(numara);
+            }
+            await servis.KatilimPayiHesaplaAsync(ikinci.Recete!.Id);
+            return ikinci;
+        });
+
+        Assert.Equal(ilkAcilan, sonuc.Recete!.Id);
+        Assert.Contains("başka bir bilgisayarda", sonuc.Mesaj);
+        Assert.Equal(1L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM recete.receteler"));
     }
 
     [Fact]
@@ -165,5 +192,24 @@ public sealed class ReceteUctanUcaTestleri : IAsyncLifetime
         Assert.False(toplu.Satis.AcikMi);
         Assert.Equal(toplu.Satis.Id, await _vt.TekDegerAsync<Guid>($"SELECT satis_id FROM recete.receteler WHERE id = '{receteId}'"));
         Assert.Equal(2L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM stok.karekod_kutulari WHERE durum = 'Satildi'"));
+    }
+
+    private sealed class AradaIsYapanMedula(IMedulaServisi ic, ReceteUctanUcaTestleri test) : IMedulaServisi
+    {
+        public string SistemAdi => ic.SistemAdi;
+
+        public async Task<MedulaSonucu> EReceteSorgulaAsync(string eReceteNo, CancellationToken iptal = default)
+        {
+            if (Interlocked.Exchange(ref test._medulaCevabindanOnce, null) is { } is_)
+            {
+                await is_();
+            }
+            return await ic.EReceteSorgulaAsync(eReceteNo, iptal);
+        }
+
+        public Task<MedulaSonucu> HastaninEReceteleriniSorgulaAsync(string hastaAdSoyad, string? tcKimlikNo, string acikEReceteNo, CancellationToken iptal = default) =>
+            ic.HastaninEReceteleriniSorgulaAsync(hastaAdSoyad, tcKimlikNo, acikEReceteNo, iptal);
+
+        public Task<MedulaSonucu> ReceteKaydetAsync(MedulaReceteIstegi istek, CancellationToken iptal = default) => ic.ReceteKaydetAsync(istek, iptal);
     }
 }

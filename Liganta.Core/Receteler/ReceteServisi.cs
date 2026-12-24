@@ -2,6 +2,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.DisSistemler;
 using Liganta.Core.GidenKutusu;
 using Liganta.Core.Hastalar;
+using Liganta.Core.Kalicilik;
 using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Metin;
@@ -117,7 +118,16 @@ public sealed class ReceteServisi : IReceteServisi
             recete.KalemEkle(ilac.IlacAdi, ilac.EtkenMadde, ilac.AtcKodu, ilac.Doz, ilac.KutuAdedi, ilac.KullanimSuresiGun, raporId);
         }
         await _receteler.EkleAsync(recete, iptal);
-        await _receteler.KaydetAsync(iptal);
+        try
+        {
+            await _receteler.KaydetAsync(iptal);
+        }
+        catch (BenzersizlikHatasi hata)
+        {
+            var acilan = await _receteler.EReceteNoIleBulAsync(no, iptal)
+                ?? throw new ReceteHatasi($"{hasta.AdSoyad} için aynı anda başka bir bilgisayarda kayıt açıldı. {no} numaralı reçeteyi yeniden sorgulayın.", hata);
+            return new ReceteSorguSonucu(acilan, MedulaSonucTuru.Onaylandi, $"{no} numaralı reçete az önce başka bir bilgisayarda da açıldı. Aynı reçeteyi iki kişi karşılamasın; kimin devam edeceğine karar verin.");
+        }
         return new ReceteSorguSonucu(recete, sonuc.Tur, $"{recete.EReceteNo} numaralı reçete geldi: {hasta.AdSoyad}, {recete.Kalemler.Count} ilaç. Kutuların karekodunu okutun.");
     }
 
@@ -214,7 +224,14 @@ public sealed class ReceteServisi : IReceteServisi
             recete.KalemEkle(kalem.IlacAdi, kalem.EtkenMadde, kalem.AtcKodu, kalem.Doz, kalem.KutuAdedi, kalem.KullanimSuresiGun);
         }
         await _receteler.EkleAsync(recete, iptal);
-        await _receteler.KaydetAsync(iptal);
+        try
+        {
+            await _receteler.KaydetAsync(iptal);
+        }
+        catch (BenzersizlikHatasi hata)
+        {
+            throw new ReceteHatasi($"{no} numaralı reçete az önce başka bir bilgisayarda girildi; numarayı sorgulayıp oradan devam edin.", hata);
+        }
         return recete;
     }
 

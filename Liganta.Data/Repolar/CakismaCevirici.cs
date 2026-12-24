@@ -1,5 +1,7 @@
+using Liganta.Core.Hastalar;
 using Liganta.Core.Kalicilik;
 using Liganta.Core.Kasalar;
+using Liganta.Core.Receteler;
 using Liganta.Core.Satislar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -23,6 +25,7 @@ internal static class CakismaCevirici
         catch (DbUpdateException hata) when (BenzersizlikIhlali(hata) is { } pg)
         {
             KayitlariBirak(baglam, hata.Entries);
+            ReceteEklemesiniBirak(baglam, hata.Entries);
             throw new BenzersizlikHatasi(pg.ConstraintName, hata);
         }
     }
@@ -38,6 +41,20 @@ internal static class CakismaCevirici
         }
         return null;
     }
+
+    private static void ReceteEklemesiniBirak(LigantaDbContext baglam, IReadOnlyList<EntityEntry> hataliKayitlar)
+    {
+        if (!hataliKayitlar.Any(k => ReceteKaydiMi(k.Entity)))
+        {
+            return;
+        }
+        foreach (var kayit in baglam.ChangeTracker.Entries().Where(k => k.State == EntityState.Added && ReceteKaydiMi(k.Entity)).ToList())
+        {
+            kayit.State = EntityState.Detached;
+        }
+    }
+
+    private static bool ReceteKaydiMi(object varlik) => varlik is Recete or ReceteKalemi or EslenenKutu or Rapor or Hasta;
 
     private static void KayitlariBirak(LigantaDbContext baglam, IReadOnlyList<EntityEntry> hataliKayitlar)
     {
