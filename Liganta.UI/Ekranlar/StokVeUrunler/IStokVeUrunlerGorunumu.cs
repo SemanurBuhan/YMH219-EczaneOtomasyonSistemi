@@ -1,3 +1,5 @@
+using Liganta.Core.StokDosyasi;
+
 namespace Liganta.UI.Ekranlar.StokVeUrunler;
 
 public interface IStokVeUrunlerGorunumu
@@ -22,7 +24,9 @@ public interface IStokVeUrunlerGorunumu
 
     void UrunKartiDugmeleriniAyarla(bool yetkiVar, string yetkiYokMesaji);
 
-    void AltEkranDugmeleriniAyarla(bool sayimVar, bool fiyatOnayiVar);
+    void AltEkranDugmeleriniAyarla(bool sayimVar, bool fiyatOnayiVar, bool dosyaVar);
+
+    StokDosyasiSonucu? DosyadanYukle();
 
     void BilgiGoster(string mesaj);
 }

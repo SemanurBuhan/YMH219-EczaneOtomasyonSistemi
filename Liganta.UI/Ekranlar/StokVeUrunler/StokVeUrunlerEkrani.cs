@@ -3,6 +3,8 @@ using DevExpress.Utils;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.Isler;
+using Liganta.Core.StokDosyasi;
+using Liganta.UI.Ekranlar.StokDosyasi;
 using Liganta.UI.Ekranlar.UrunKarti;
 using DevExpress.XtraLayout.Utils;
 using Liganta.UI.Menu;
@@ -15,6 +17,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
 {
     public const int YanYanaSiniri = 1100;
     public const int CipSatiriSiniri = 1140;
+    public const int BaslikEnAzGenisligi = 260;
 
     private bool _ikiSatirFiltre;
     private bool _yerlesiyor;
@@ -22,6 +25,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
     private IsTakipcisi? _isler;
     private StokVeUrunlerSunucusu? _sunucu;
     private IUrunKartiPenceresi? _urunKartiPenceresi;
+    private IStokDosyasiPenceresi? _dosyaPenceresi;
 
     private readonly ToolTipController _adIpucu = new();
 
@@ -65,6 +69,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         _yerlesiyor = true;
         try
         {
+            BasligiYerlestir();
             var turGen = turSecimi.Properties.Items.Cast<object>().Max(o => Olcu.Genislik(o.ToString(), Olcu.Yazi(turSecimi))) + Ol(48);
             if (turOgesi.MinSize.Width != turGen)
             {
@@ -100,7 +105,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
             }
             if (bilgiSeridi.Visible)
             {
-                var metinGen = Math.Max(Ol(120), bilgiSeridi.Width - bilgiSeridi.Padding.Horizontal - fiyatGozdenGecirDugmesi.Width - bilgiEtiketi.Padding.Horizontal);
+                var metinGen = Math.Max(Ol(120), ClientSize.Width - bilgiSeridi.Padding.Horizontal - fiyatGozdenGecirDugmesi.Width - bilgiEtiketi.Padding.Horizontal);
                 var seritYuk = Math.Max(Olcu.DugmeYuksekligi(fiyatGozdenGecirDugmesi), Olcu.Yukseklik(bilgiEtiketi, metinGen)) + bilgiSeridi.Padding.Vertical;
                 if (bilgiSeridi.Height != seritYuk)
                 {
@@ -121,6 +126,39 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         finally
         {
             _yerlesiyor = false;
+        }
+    }
+
+    private void BasligiYerlestir()
+    {
+        var x = 0;
+        foreach (var dugme in new[] { dosyaDugmesi, sayimDugmesi, yeniUrunDugmesi }.Where(d => d.Visible || !IsHandleCreated))
+        {
+            if (dugme.Left != x)
+            {
+                dugme.Left = x;
+            }
+            x = dugme.Right + Ol(12);
+        }
+        var genislik = Math.Max(1, x - Ol(12));
+        var altta = baslikPaneli.Width - baslikPaneli.Padding.Horizontal - genislik < Ol(BaslikEnAzGenisligi);
+        var yer = altta ? DockStyle.Bottom : DockStyle.Right;
+        if (eylemPaneli.Dock != yer)
+        {
+            eylemPaneli.Dock = yer;
+        }
+        if (altta)
+        {
+            eylemPaneli.Height = Ol(56);
+        }
+        else if (eylemPaneli.Width != genislik)
+        {
+            eylemPaneli.Width = genislik;
+        }
+        var yukseklik = Ol(altta ? 88 + 60 : 88);
+        if (baslikPaneli.Height != yukseklik)
+        {
+            baslikPaneli.Height = yukseklik;
         }
     }
 
@@ -147,6 +185,14 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         ArgumentNullException.ThrowIfNull(pencere);
         _urunKartiPenceresi = pencere;
     }
+
+    public void DosyaPenceresiBagla(IStokDosyasiPenceresi pencere)
+    {
+        ArgumentNullException.ThrowIfNull(pencere);
+        _dosyaPenceresi = pencere;
+    }
+
+    public StokDosyasiSonucu? DosyadanYukle() => _isler is null ? null : _dosyaPenceresi?.Goster(FindForm(), _isler);
 
     public Guid? UrunKartiAc(Guid? urunId) => _urunKartiPenceresi?.Goster(FindForm(), urunId);
 
@@ -176,16 +222,19 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         }
         yeniUrunDugmesi.Visible = yetkiVar;
         urunKartiDugmesi.Visible = yetkiVar;
+        PerformLayout();
     }
 
-    public void AltEkranDugmeleriniAyarla(bool sayimVar, bool fiyatOnayiVar)
+    public void AltEkranDugmeleriniAyarla(bool sayimVar, bool fiyatOnayiVar, bool dosyaVar)
     {
         if (IsDisposed)
         {
             return;
         }
         sayimDugmesi.Visible = sayimVar;
+        dosyaDugmesi.Visible = dosyaVar;
         bilgiSeridi.Visible = fiyatOnayiVar;
+        PerformLayout();
     }
 
     public void FiltreSec(StokFiltresi filtre)
@@ -414,6 +463,9 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
             : StokFiltresi.Tumu;
         _sunucu?.FiltreDegistir(filtre);
     }
+
+    private void DosyaDugmesiTiklandi(object? gonderen, EventArgs e) =>
+        IsBaslat((sunucu, iptal) => sunucu.DosyadanYukleAsync(iptal), "stok-dosyasi");
 
     private void SayimDugmesiTiklandi(object? gonderen, EventArgs e) => AltEkranIstendi?.Invoke(this, AltEkranTuru.StokSayimi);
 

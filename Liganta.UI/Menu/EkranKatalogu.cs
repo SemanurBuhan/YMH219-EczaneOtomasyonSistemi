@@ -15,6 +15,7 @@ using Liganta.UI.Ekranlar.Raporlar;
 using Liganta.UI.Ekranlar.ReceteKarsilama;
 using Liganta.UI.Ekranlar.Sayim;
 using Liganta.UI.Ekranlar.SiparisVeAlim;
+using Liganta.UI.Ekranlar.StokDosyasi;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Ekranlar.SutTakibi;
 using Liganta.UI.Ekranlar.UrunKarti;
@@ -29,19 +30,23 @@ public static class EkranKatalogu
 {
     public const string ItsBasligi = "İTS ve karekod";
 
+    public const string KasaBasligi = "Kasa";
+
+    public const string AyarlarBasligi = "Ayarlar";
+
     public static IReadOnlyList<EkranKaydi> Ekranlar { get; } =
     [
         new EkranKaydi(EkranGrubu.GunIci, "Ana sayfa", Keys.None, MenuSimgeleri.AnaSayfa, AnaSayfaOlustur),
         new EkranKaydi(EkranGrubu.GunIci, "Reçete karşıla", Keys.F4, MenuSimgeleri.Recete, ReceteKarsilamaOlustur, Yetki.ReceteKarsilama),
         new EkranKaydi(EkranGrubu.GunIci, "Perakende satış", Keys.F5, MenuSimgeleri.SatisCantasi, h => SatisOlustur(h), Yetki.Satis),
-        new EkranKaydi(EkranGrubu.GunIci, "Kasa", Keys.None, MenuSimgeleri.Kasa, KasaOlustur),
+        new EkranKaydi(EkranGrubu.GunIci, KasaBasligi, Keys.None, MenuSimgeleri.Kasa, KasaOlustur),
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.Urunler, ItsBasligi, Keys.None, MenuSimgeleri.Karekod, ItsOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, "Hastalar ve veresiye", Keys.None, MenuSimgeleri.Hastalar, HastalarOlustur, Yetki.Hastalar, Yetki.CariVeVeresiye),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, "SUT takibi", Keys.None, MenuSimgeleri.SutTakibi, SutTakibiOlustur, Yetki.SutTakibi, Yetki.FaturaVeKurumlar),
         new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi),
-        new EkranKaydi(EkranGrubu.Yonetim, "Ayarlar", Keys.None, MenuSimgeleri.Ayarlar, AyarlarOlustur, Yetki.Ayarlar, Yetki.DisaAktarma)
+        new EkranKaydi(EkranGrubu.Yonetim, AyarlarBasligi, Keys.None, MenuSimgeleri.Ayarlar, AyarlarOlustur, Yetki.Ayarlar, Yetki.DisaAktarma)
     ];
 
     public static Control AltEkranOlustur(AltEkranTuru tur, IServiceProvider hizmetler) => tur switch
@@ -144,10 +149,12 @@ public static class EkranKatalogu
     private static Control AnaSayfaOlustur(IServiceProvider hizmetler)
     {
         var ekran = new AnaSayfaEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        ekran.DosyaPenceresiBagla(hizmetler.GetRequiredService<IStokDosyasiPenceresi>());
         ekran.SunucuBagla(new AnaSayfaSunucusu(
             ekran,
             hizmetler.GetRequiredService<IAnaSayfaOzetServisi>(),
-            hizmetler.GetRequiredService<IOturum>()),
+            hizmetler.GetRequiredService<IOturum>(),
+            hizmetler.GetRequiredService<IBaslangicServisi>()),
             hizmetler.GetRequiredService<IsTakipcisi>());
         return ekran;
     }
@@ -242,6 +249,7 @@ public static class EkranKatalogu
         var kilit = hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit;
         var ekran = new StokVeUrunlerEkrani(tema);
         ekran.UrunKartiPenceresiBagla(new UrunKartiPenceresi(tema, hizmetler.GetRequiredService<IUrunKartiServisi>(), yetki, kilit));
+        ekran.DosyaPenceresiBagla(hizmetler.GetRequiredService<IStokDosyasiPenceresi>());
         ekran.SunucuBagla(new StokVeUrunlerSunucusu(
             ekran,
             hizmetler.GetRequiredService<IUrunRepository>(),

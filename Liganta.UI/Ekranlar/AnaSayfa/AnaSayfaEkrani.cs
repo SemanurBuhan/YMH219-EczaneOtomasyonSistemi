@@ -3,6 +3,7 @@ using Liganta.Core.AnaSayfa;
 using Liganta.Core.Isler;
 using Liganta.Core.Urunler;
 using Liganta.UI.Ekranlar.ItsVeKarekod;
+using Liganta.UI.Ekranlar.StokDosyasi;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Menu;
 using Liganta.UI.Tema;
@@ -17,6 +18,8 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
     private readonly TemaYoneticisi? _tema;
     private IsTakipcisi? _isler;
     private AnaSayfaSunucusu? _sunucu;
+    private IStokDosyasiPenceresi? _dosyaPenceresi;
+    private IReadOnlyList<BaslangicAdimi> _adimlar = [];
 
     public AnaSayfaEkrani()
         : this(null)
@@ -50,6 +53,18 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         ArgumentNullException.ThrowIfNull(isler);
         _sunucu = sunucu;
         _isler = isler;
+    }
+
+    public void DosyaPenceresiBagla(IStokDosyasiPenceresi pencere)
+    {
+        ArgumentNullException.ThrowIfNull(pencere);
+        _dosyaPenceresi = pencere;
+    }
+
+    public void BaslangiciGoster(IReadOnlyList<BaslangicAdimi> adimlar)
+    {
+        ArgumentNullException.ThrowIfNull(adimlar);
+        _adimlar = adimlar;
     }
 
     public void SelamGoster(string selam, string tarihMetni)
@@ -88,7 +103,18 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
             islerListesi.Controls.Remove(eski);
             eski.Dispose();
         }
-        islerAciklamasi.Text = isler.Count == 0 ? "Şu an ilgilenmeniz gereken bir iş yok." : "Önem sırasına göre";
+        islerBasligi.Text = _adimlar.Count > 0 ? "Eczanenizi hazırlayın" : "Şimdi ilgilenmeniz gerekenler";
+        islerAciklamasi.Text = _adimlar.Count > 0
+            ? $"{_adimlar.Count} adımdan {_adimlar.Count(a => a.Tamam)} tanesi tamam. İlk satıştan sonra bu liste kaybolur."
+            : isler.Count == 0 ? "Şu an ilgilenmeniz gereken bir iş yok." : "Önem sırasına göre";
+        foreach (var adim in _adimlar)
+        {
+            var satir = new IsSatiriKontrolu { Margin = new Padding(0, 0, 0, 8) };
+            satir.Doldur(adim, _tema?.Etkin ?? TemaPaleti.Aydinlik);
+            satir.GenisligiAyarla(SatirGenisligi());
+            satir.BaglantiTikladi += (_, _) => AdimTiklandi(adim);
+            islerListesi.Controls.Add(satir);
+        }
         foreach (var isBilgisi in isler)
         {
             var satir = new IsSatiriKontrolu { Margin = new Padding(0, 0, 0, 8) };
@@ -177,6 +203,22 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         if (kartDuzeni.Height != yukseklik)
         {
             kartDuzeni.Height = yukseklik;
+        }
+    }
+
+    private void AdimTiklandi(BaslangicAdimi adim)
+    {
+        switch (adim.Tur)
+        {
+            case BaslangicAdimiTuru.CalisanEkle:
+                EkranAcilmasiIstendi?.Invoke(this, EkranKatalogu.AyarlarBasligi);
+                break;
+            case BaslangicAdimiTuru.KasaAc:
+                EkranAcilmasiIstendi?.Invoke(this, EkranKatalogu.KasaBasligi);
+                break;
+            case BaslangicAdimiTuru.StokYukle when _isler is { } isler && _dosyaPenceresi?.Goster(FindForm(), isler) is not null && _sunucu is { } sunucu:
+                isler.Baslat(sunucu.YukleAsync, "yukle");
+                break;
         }
     }
 

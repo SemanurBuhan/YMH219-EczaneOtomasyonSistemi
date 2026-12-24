@@ -8,6 +8,8 @@ public interface IAnaSayfaGorunumu
 
     void KartlariGoster(StokOzeti stok);
 
+    void BaslangiciGoster(IReadOnlyList<BaslangicAdimi> adimlar);
+
     void IsleriGoster(IReadOnlyList<IlgilenilecekIs> isler);
 
     void HataGoster(string mesaj);

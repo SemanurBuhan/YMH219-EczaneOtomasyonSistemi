@@ -35,6 +35,20 @@ public partial class IsSatiriKontrolu : UserControl
         baglantiEtiketi.Appearance.Options.UseForeColor = true;
     }
 
+    public void Doldur(BaslangicAdimi adim, TemaPaleti palet)
+    {
+        ArgumentNullException.ThrowIfNull(adim);
+        ArgumentNullException.ThrowIfNull(palet);
+        baslikEtiketi.Text = adim.Baslik;
+        aciklamaEtiketi.Text = adim.Aciklama;
+        baglantiEtiketi.Text = adim.Tamam ? "Tamam" : adim.BaglantiMetni;
+        baglantiEtiketi.Enabled = !adim.Tamam;
+        onemSeridi.Appearance.BackColor = palet.Durum(adim.Tamam ? DurumRengi.Uygun : DurumRengi.Bilgi).Yazi;
+        onemSeridi.Appearance.Options.UseBackColor = true;
+        baglantiEtiketi.Appearance.ForeColor = adim.Tamam ? palet.Durum(DurumRengi.Uygun).Yazi : palet.Baglanti;
+        baglantiEtiketi.Appearance.Options.UseForeColor = true;
+    }
+
     public void GenisligiAyarla(int genislik)
     {
         var baglantiGen = Olcu.Genislik(baglantiEtiketi) + Olcu.Ol(this, 24);

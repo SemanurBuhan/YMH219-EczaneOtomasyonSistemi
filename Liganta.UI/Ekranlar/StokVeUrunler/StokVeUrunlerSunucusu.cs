@@ -55,7 +55,7 @@ public sealed class StokVeUrunlerSunucusu
     public async Task YukleAsync(CancellationToken iptal = default)
     {
         _gorunum.UrunKartiDugmeleriniAyarla(_yetki.YetkisiVarMi(Yetki.UrunKarti), UrunKartiYetkiYokMesaji);
-        _gorunum.AltEkranDugmeleriniAyarla(_yetki.YetkisiVarMi(Yetki.StokSayimi), _yetki.YetkisiVarMi(Yetki.FiyatOnayi));
+        _gorunum.AltEkranDugmeleriniAyarla(_yetki.YetkisiVarMi(Yetki.StokSayimi), _yetki.YetkisiVarMi(Yetki.FiyatOnayi), _yetki.YetkisiVarMi(Yetki.StokYukleme));
         _gorunum.YukleniyorGoster(true);
         try
         {
@@ -125,6 +125,17 @@ public sealed class StokVeUrunlerSunucusu
         _gorunum.UrunuSec(id);
         var ad = _tumSatirlar.FirstOrDefault(u => u.Id == id)?.Ad ?? "Ürün";
         _gorunum.BilgiGoster($"{ad} kaydedildi.");
+    }
+
+    public async Task DosyadanYukleAsync(CancellationToken iptal = default)
+    {
+        if (!_yetki.YetkisiVarMi(Yetki.StokYukleme) || _gorunum.DosyadanYukle() is not { } sonuc)
+        {
+            return;
+        }
+        _seciliUrunId = null;
+        await YukleAsync(iptal);
+        _gorunum.BilgiGoster($"Dosya yüklendi: {sonuc.UrunSayisi:N0} yeni ürün, {sonuc.KutuSayisi:N0} kutu.");
     }
 
     public void AramaDegistir(string? metin)

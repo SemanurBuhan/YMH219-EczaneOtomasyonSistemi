@@ -190,6 +190,16 @@ public static class NasilYaparimRehberi
                 "Saydığınız adetleri yazın; eksik, fazla ve tutar farkı altta görünür.",
                 "Sayımı uygula ile stok düzeltilir."
             ]),
+        new("stok-dosyasi", "Dosyadan stok yükleme",
+            "Eczacı, ürünleri ve kutuları Excel ya da CSV dosyasından toplu ekler.",
+            ProgramEkrani.StokVeUrunler,
+            ["dosyadan yukle", "stok yukle", "stok dosya", "excelden", "excel dosya", "csv", "sablon", "toplu ekle", "toplu urun"],
+            [
+                "Stok ve ürünler ekranında Dosyadan yükle'ye basın.",
+                "Boş şablon indir ile şablonu alıp Excel'de doldurun.",
+                "Dosya seç ile dosyayı seçin; hatalı satırlar nedeniyle listelenir.",
+                "Hata yoksa Stoğa yükle'ye basın. Aynı dosya ikinci kez yüklenirse stok artmaz."
+            ]),
         new("urun-ekle", "Yeni ürün ekleme",
             "Stokta olmayan bir ürünü Stok ve ürünler ekranından eklersiniz.",
             ProgramEkrani.StokVeUrunler,
@@ -261,7 +271,7 @@ public static class NasilYaparimRehberi
                 "Ayarlar > Demo paneli'ni açın.",
                 "MEDULA, İTS ve POS için onay, ret, çöküş ya da kilitlenme durumunu seçin.",
                 "Sıradaki reçete ile bir sonraki e-reçetenin senaryosunu seçin.",
-                "Demo verisini sıfırla demo kayıtlarını baştan kurar."
+                "Hazır demo verisine geç bütün kayıtları silip demo eczanesini baştan kurar."
             ]),
         new("rapor", "Raporlar ve işlem kaydı",
             "Hazır raporları ve kimin hangi işlemi yaptığını Raporlar ekranında görürsünüz.",

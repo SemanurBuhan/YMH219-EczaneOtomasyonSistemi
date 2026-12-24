@@ -7,6 +7,7 @@ using Liganta.Core.Kimlik;
 using Liganta.Core.Receteler;
 using Liganta.Core.Satislar;
 using Liganta.Core.Stok.Hatalar;
+using Liganta.Core.StokDosyasi;
 
 namespace Liganta.UI.Ortak;
 
@@ -14,5 +15,5 @@ public static class BilinenHatalar
 {
     public static bool KullaniciyaAitMi(Exception hata) => hata is
         ItsHatasi or StokHatasi or CariHatasi or HastaHatasi or KasaHatasi or SatisHatasi or ReceteHatasi or
-        YetkisizIslemHatasi or OturumGecersizHatasi or KayitCakismasiHatasi or ArgumentException;
+        StokDosyasiOkunamadiHatasi or YetkisizIslemHatasi or OturumGecersizHatasi or KayitCakismasiHatasi or ArgumentException;
 }
