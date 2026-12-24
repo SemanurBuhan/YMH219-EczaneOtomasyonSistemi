@@ -275,6 +275,7 @@ public sealed class KasaEkrani : UserControl
             sutun.Caption = sutun.FieldName switch { "Saat" => "Saat", "Tur" => "İşlem", "Tutar" => "Tutar", _ => "Açıklama" };
             sutun.Width = sutun.FieldName switch { "Saat" => 60, "Tur" => 150, "Tutar" => 110, _ => 260 };
         }
+        ParaSutunlari.Sigdir(_gorunum);
         _ozet.Text = $"Nakit satış {Para.Metin(oturum.NakitSatisToplami)}, kartlı toplam {Para.Metin(oturum.KartToplami)}, masraf {Para.Metin(oturum.MasrafToplami)}.";
         _beklenen.Text = $"Kasada olması gereken nakit: {Para.Metin(oturum.BeklenenNakit)}";
         _gunSonu.Enabled = gunSonuYetkisi;

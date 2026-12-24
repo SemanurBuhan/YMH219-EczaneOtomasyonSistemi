@@ -70,6 +70,7 @@ public partial class FiyatOnayiEkrani : UserControl, IFiyatOnayiGorunumu, IEkran
             return;
         }
         degisenTablosu.DataSource = satirlar;
+        ParaSutunlari.Sigdir((DevExpress.XtraGrid.Views.Grid.GridView)degisenTablosu.MainView);
         _tumuSecili = satirlar.Count > 0;
         TumunuSecDugmesiniAyarla();
     }
@@ -81,6 +82,7 @@ public partial class FiyatOnayiEkrani : UserControl, IFiyatOnayiGorunumu, IEkran
             return;
         }
         bulunamayanTablosu.DataSource = satirlar;
+        ParaSutunlari.Sigdir((DevExpress.XtraGrid.Views.Grid.GridView)bulunamayanTablosu.MainView);
         bulunamayanSayfasi.Caption = $"Listede bulunamayan ürünler ({satirlar.Count})";
     }
 

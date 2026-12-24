@@ -306,7 +306,7 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
             (sutunSeriNo, dar ? "WWWWWWWW" : "WWWWWWWWWWWW"),
             (sutunPartiNo, "WWWWWWW"),
             (sutunSonKullanma, "31.12.2028"),
-            (sutunAlisFiyati, "₺9.999,99")
+            (sutunAlisFiyati, ParaSutunlari.UzunFiyatOrnegi)
         })
         {
             var enAz = Math.Max(Olcu.Genislik(sutun.GetCaption(), baslikYazisi), Olcu.Genislik(ornek, hucreYazisi)) + Ol(24);

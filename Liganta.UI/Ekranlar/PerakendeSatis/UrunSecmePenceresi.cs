@@ -1,6 +1,7 @@
 using DevExpress.XtraEditors;
 using Liganta.UI.Pencere;
 using Liganta.UI.Tema;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.PerakendeSatis;
 
@@ -28,6 +29,7 @@ public partial class UrunSecmePenceresi : XtraForm
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
+        ParaSutunlari.Sigdir(gorunum);
         tablo.Focus();
     }
 

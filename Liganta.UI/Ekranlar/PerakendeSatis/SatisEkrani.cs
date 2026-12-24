@@ -38,6 +38,7 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
     {
         _tema = tema;
         InitializeComponent();
+        UrunAdiniSar();
         okutmaKutusu.SizeChanged += (_, _) => IpucunuSigdir();
         if (_tema is not null)
         {
@@ -71,6 +72,7 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
         {
             sepetGorunumu.CloseEditor();
             sepetTablosu.DataSource = sepet.Satirlar.ToList();
+            SutunlariSigdir();
             if (sepet.Satirlar.Count > oncekiAdet || oncekiKalem is null)
             {
                 sepetGorunumu.MoveLast();
@@ -313,11 +315,19 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
         }
     }
 
+    private void UrunAdiniSar()
+    {
+        var sarilanMetin = new DevExpress.XtraEditors.Repository.RepositoryItemMemoEdit { WordWrap = true };
+        sepetTablosu.RepositoryItems.Add(sarilanMetin);
+        sutunUrun.ColumnEdit = sarilanMetin;
+        sepetGorunumu.OptionsView.RowAutoHeight = true;
+    }
+
     private void SutunlariSigdir()
     {
         var baslikYazisi = sepetGorunumu.Appearance.HeaderPanel.GetFont();
         var hucreYazisi = sepetGorunumu.Appearance.Row.GetFont();
-        foreach (var (sutun, ornek) in new[] { (sutunMiktar, "999"), (sutunBirimFiyat, "₺9.999,99"), (sutunTutar, "₺99.999,99") })
+        foreach (var (sutun, ornek) in new[] { (sutunMiktar, "999"), (sutunBirimFiyat, ParaSutunlari.EnUzunTutar(sepetGorunumu, sutunBirimFiyat) is { Length: > 9 } fiyat ? fiyat : "₺9.999,99"), (sutunTutar, ParaSutunlari.EnUzunTutar(sepetGorunumu, sutunTutar) is { Length: > 10 } tutar ? tutar : "₺99.999,99") })
         {
             var enAz = Math.Max(Olcu.Genislik(sutun.GetCaption(), baslikYazisi), Olcu.Genislik(ornek, hucreYazisi)) + Ol(28);
             if (sutun.MinWidth != enAz)

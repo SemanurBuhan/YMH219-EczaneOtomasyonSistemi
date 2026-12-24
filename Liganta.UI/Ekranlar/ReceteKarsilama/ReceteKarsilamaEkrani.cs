@@ -824,6 +824,13 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         {
             return;
         }
+        foreach (var sutun in paraSutunlari)
+        {
+            if (ParaSutunlari.EnUzunTutar(_gorunum, sutun) is { } tutar)
+            {
+                ParaSutunlari.Genislet(_gorunum, sutun, tutar);
+            }
+        }
         var kalan = tabloGenisligi - Ol(4) - _gorunum.Columns.Where(c => !paraSutunlari.Contains(c)).Sum(c => c.MinWidth);
         _gorunum.BeginUpdate();
         try

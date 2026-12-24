@@ -2,6 +2,7 @@ using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
+using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.Hastalar;
 
@@ -43,6 +44,7 @@ public sealed class TabloPenceresi : XtraForm
                 sutun.Visible = false;
             }
         }
+        Load += (_, _) => ParaSutunlari.Sigdir(gorunum);
         tablo.SetBounds(16, 44, 788, 380);
         tablo.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
 

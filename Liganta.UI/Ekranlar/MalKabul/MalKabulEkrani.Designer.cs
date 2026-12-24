@@ -200,6 +200,7 @@ partial class MalKabulEkrani
         sutunSira.Width = 80;
         sutunSira.AppearanceCell.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
         sutunSira.AppearanceHeader.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Far;
+        sutunSira.OptionsFilter.AllowFilter = false;
         sutunSira.SortOrder = DevExpress.Data.ColumnSortOrder.Descending;
         sutunDurum.Caption = "Durum";
         sutunDurum.FieldName = "DurumAdi";
