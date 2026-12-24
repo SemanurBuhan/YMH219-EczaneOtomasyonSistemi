@@ -187,7 +187,7 @@ partial class DemoPaneliBolumu
         sifirlaDugmesi.Name = "sifirlaDugmesi";
         sifirlaDugmesi.Size = new System.Drawing.Size(220, 44);
         sifirlaDugmesi.TabIndex = 4;
-        sifirlaDugmesi.Text = "Demo verisini sıfırla";
+        sifirlaDugmesi.Text = "Hazır demo verisine geç";
         sifirlaDugmesi.Click += SifirlaTiklandi;
         sifirlaAciklamasi.Appearance.Options.UseTextOptions = true;
         sifirlaAciklamasi.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
@@ -196,7 +196,7 @@ partial class DemoPaneliBolumu
         sifirlaAciklamasi.Name = "sifirlaAciklamasi";
         sifirlaAciklamasi.Size = new System.Drawing.Size(640, 72);
         sifirlaAciklamasi.TabIndex = 5;
-        sifirlaAciklamasi.Text = "Satış dışı tüm kayıtlar, eklenen kullanıcılar ve denetim kayıtları silinir; demo başlangıç verisi yüklenir ve giriş ekranına dönülür.";
+        sifirlaAciklamasi.Text = "Programdaki bütün kayıtlar silinir, yerine hazır demo eczanesi yüklenir ve giriş ekranına dönülür. Önce onayınız istenir.";
         Controls.Add(numaralarEtiketi);
         Controls.Add(sifirlaAciklamasi);
         Controls.Add(sifirlaDugmesi);

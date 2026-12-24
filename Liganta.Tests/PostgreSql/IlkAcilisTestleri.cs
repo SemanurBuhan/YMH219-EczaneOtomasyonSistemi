@@ -1,6 +1,10 @@
+using Liganta.Core.AnaSayfa;
 using Liganta.Core.Denetim;
+using Liganta.Core.Eczane;
 using Liganta.Core.Kimlik;
+using Liganta.Core.Urunler;
 using Liganta.Data.Demo;
+using Liganta.Data.Repolar;
 using Liganta.Tests.Sahteler;
 using Microsoft.EntityFrameworkCore;
 
@@ -52,6 +56,38 @@ public sealed class IlkAcilisTestleri : IAsyncLifetime
         Assert.True(await baglam.SutKurallari.AnyAsync());
         var kayit = await baglam.DenetimKayitlari.SingleAsync(k => k.Islem == DenetimIslemi.DemoVerisiSifirlandi);
         Assert.Equal(DemoVeriYukleyici.OrnekVeriAciklamasi, kayit.Aciklama);
+    }
+
+    [Fact]
+    public async Task Baslangic_Durumu_Bos_Eczanede_Eksik_Ornek_Veride_Tamam_Okunur()
+    {
+        await using var baglam = _vt.YeniBaglam();
+        var depo = new BaslangicDurumuRepository(baglam);
+
+        Assert.Equal(new BaslangicDurumu(false, false, false, false), await depo.DurumGetirAsync());
+
+        await PostgreSqlVeritabani.DemoYukleyici().OrnekVerilerleBaslatAsync(baglam, Simdi);
+
+        Assert.True((await depo.DurumGetirAsync()).SatisVar);
+    }
+
+    [Fact]
+    public async Task Yeni_Kurulan_Eczaneden_Hazir_Demo_Verisine_Gecilince_Eski_Kayit_Kalmaz()
+    {
+        await using var baglam = _vt.YeniBaglam();
+        await PostgreSqlVeritabani.DemoYukleyici().KurallariYukleAsync(baglam, Simdi);
+        baglam.Kullanicilar.Add(new Kullanici("ayse", "Ayşe Yılmaz", Rol.Eczaci, KimlikYardimcisi.HizliOzetleyici.Ozetle("Eczane2026"), Simdi));
+        baglam.EczaneBilgileri.Add(new EczaneBilgisi("Yılmaz Eczanesi", "İzmir", "Bornova", Simdi));
+        baglam.Urunler.Add(new IlacDisiUrun("Yalnızca bu eczanede", new Barkod("8690000000012"), 10m, 20, 0, UrunKategorisi.Diger));
+        await baglam.SaveChangesAsync();
+
+        await PostgreSqlVeritabani.DemoYukleyici().SifirlaAsync(baglam, Simdi, "ayse");
+
+        Assert.Equal(["eczaci", "kalfa", "muhasebeci"], (await baglam.Kullanicilar.Select(k => k.KullaniciAdi).ToListAsync()).Order());
+        Assert.Contains("Kapitol", (await baglam.EczaneBilgileri.SingleAsync()).Ad);
+        Assert.False(await baglam.Urunler.AnyAsync(u => u.Ad == "Yalnızca bu eczanede"));
+        Assert.True(await baglam.SutKurallari.AnyAsync());
+        Assert.Equal("ayse", (await baglam.DenetimKayitlari.SingleAsync(k => k.Islem == DenetimIslemi.DemoVerisiSifirlandi)).KullaniciAdi);
     }
 
     [Fact]

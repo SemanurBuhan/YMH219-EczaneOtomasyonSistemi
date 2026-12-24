@@ -7,7 +7,7 @@ namespace Liganta.UI.Ekranlar.Ayarlar;
 
 public sealed class DemoPaneliSunucusu
 {
-    private const string SifirlamaSorusu = "Tüm satış dışı kayıtlar, eklenen kullanıcılar ve denetim kayıtları silinip demo başlangıç verisi yüklenecek.";
+    private const string SifirlamaSorusu = "Bu programdaki BÜTÜN kayıtlar kalıcı olarak silinecek: eczane bilgileri, kullanıcılar, ürünler ve stok, satışlar, kasa, hastalar, veresiye ve işlem kaydı.\n\nYerine Kapitol Eczanesi'nin hazır demo verisi yüklenecek ve giriş ekranına dönülecek. Bu işlem geri alınamaz.";
 
     private readonly IDemoPaneliGorunumu _gorunum;
     private readonly ISimulatorAyarlari _ayarlar;
@@ -67,14 +67,14 @@ public sealed class DemoPaneliSunucusu
 
     public async Task VeriyiSifirlaAsync(CancellationToken iptal)
     {
-        if (!_gorunum.OnayIste(SifirlamaSorusu, "Sıfırla"))
+        if (!_gorunum.OnayIste(SifirlamaSorusu, "Hepsini sil ve geç"))
         {
             return;
         }
         _gorunum.MesgulGoster(true);
         var adim = 0;
-        var ilerleme = new Progress<string>(metin => _gorunum.BildirimGoster($"Demo verisi sıfırlanıyor ({++adim}/{SifirlamaAdimSayisi}): {metin}…", false));
-        _gorunum.BildirimGoster("Demo verisi sıfırlanıyor; yaklaşık yarım dakika sürer, programı kapatmayın.", false);
+        var ilerleme = new Progress<string>(metin => _gorunum.BildirimGoster($"Demo verisine geçiliyor ({++adim}/{SifirlamaAdimSayisi}): {metin}…", false));
+        _gorunum.BildirimGoster("Demo verisine geçiliyor; yaklaşık yarım dakika sürer, programı kapatmayın.", false);
         try
         {
             await _kilit.WaitAsync(iptal);
@@ -93,9 +93,9 @@ public sealed class DemoPaneliSunucusu
         }
         catch (Exception hata)
         {
-            HataYoneticisi.Gunluge("Demo verisini sıfırla", hata);
+            HataYoneticisi.Gunluge("Hazır demo verisine geç", hata);
             _gorunum.MesgulGoster(false);
-            _gorunum.BildirimGoster("Demo verisi sıfırlanamadı. " + KullaniciHataMesaji.Olustur(hata, HataYoneticisi.GunlukKlasoru), true);
+            _gorunum.BildirimGoster("Demo verisine geçilemedi, kayıtlarınız duruyor. " + KullaniciHataMesaji.Olustur(hata, HataYoneticisi.GunlukKlasoru), true);
             return;
         }
         _gorunum.GirisEkraninaDon();
