@@ -81,7 +81,8 @@ public class PostgreSqlVeritabani : IAsyncLifetime
         }
         if (tablolar.Count > 0)
         {
-            await using var bosalt = new NpgsqlCommand($"TRUNCATE {string.Join(", ", tablolar)} RESTART IDENTITY CASCADE", baglanti);
+            var silmeler = string.Join("; ", tablolar.Select(t => $"DELETE FROM {t}"));
+            await using var bosalt = new NpgsqlCommand($"BEGIN; SET LOCAL session_replication_role = replica; {silmeler}; COMMIT", baglanti);
             await bosalt.ExecuteNonQueryAsync();
         }
     }

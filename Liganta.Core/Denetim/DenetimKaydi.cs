@@ -1,4 +1,4 @@
-﻿using Liganta.Core.Kimlik;
+using Liganta.Core.Kimlik;
 using Liganta.Core.Zaman;
 
 namespace Liganta.Core.Denetim;
@@ -111,6 +111,7 @@ public class DenetimKaydi
         DenetimIslemi.ItsFarkiGiderildi => "İTS farkı giderildi",
         DenetimIslemi.KutuDeaktiveEdildi => "Kutu deaktive edildi",
         DenetimIslemi.BozukKarekodKaydedildi => "Bozuk karekod kaydedildi",
+        DenetimIslemi.StokDosyasiYuklendi => "Stok dosyası yüklendi",
         _ => islem.ToString()
     };
 

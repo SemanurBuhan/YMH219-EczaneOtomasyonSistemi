@@ -20,5 +20,6 @@ public enum Yetki
     Ayarlar = 15,
     DemoPaneli = 16,
     DenetimKaydi = 17,
-    SutTakibi = 18
+    SutTakibi = 18,
+    StokYukleme = 19
 }

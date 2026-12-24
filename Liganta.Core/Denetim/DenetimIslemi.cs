@@ -50,5 +50,6 @@ public enum DenetimIslemi
     SutKuraliYenidenIncelemeyeAlindi = 45,
     ItsFarkiGiderildi = 46,
     KutuDeaktiveEdildi = 47,
-    BozukKarekodKaydedildi = 48
+    BozukKarekodKaydedildi = 48,
+    StokDosyasiYuklendi = 49
 }

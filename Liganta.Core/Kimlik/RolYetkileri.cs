@@ -82,6 +82,7 @@ public static class RolYetkileri
         Yetki.DemoPaneli => "demo paneli",
         Yetki.DenetimKaydi => "işlem kaydı",
         Yetki.SutTakibi => "SUT onayı",
+        Yetki.StokYukleme => "stok yükleme",
         _ => yetki.ToString()
     };
 
@@ -106,6 +107,7 @@ public static class RolYetkileri
         Yetki.DemoPaneli => "Demo paneli",
         Yetki.DenetimKaydi => "Denetim kaydı",
         Yetki.SutTakibi => "SUT takibi ve kural onayı",
+        Yetki.StokYukleme => "Dosyadan stok yükleme",
         _ => yetki.ToString()
     };
 }
