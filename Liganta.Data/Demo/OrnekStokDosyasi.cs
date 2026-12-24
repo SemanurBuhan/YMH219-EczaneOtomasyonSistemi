@@ -21,7 +21,7 @@ public static class OrnekStokDosyasi
         var zar = new Randomizer(Tohum);
         foreach (var ilac in DemoUrunKatalogu.Ilaclar)
         {
-            var miktar = zar.Int(2, 6);
+            var miktar = DemoStokPlani.PahaliMi(ilac.Fiyat) ? 1 : ilac.Fiyat > DemoStokPlani.SeyrekSatisSiniri ? zar.Int(1, 3) : zar.Int(2, 6);
             var seriler = Enumerable.Range(0, miktar).Select(_ => zar.String2(12, SeriKarakterleri));
             yield return Satir(ilac.Barkod, ilac.Ad, "İlaç", ilac.EtkenMadde, ilac.AtcKodu, ReceteTuruAdi(ilac.ReceteTuru), ilac.Receteli ? "Evet" : "Hayır",
                 string.Empty, string.Empty, ilac.Fiyat, 10, miktar, zar, string.Join(' ', seriler));
@@ -41,7 +41,7 @@ public static class OrnekStokDosyasi
         var alis = Para.Kurusa(fiyat * zar.Decimal(0.68m, 0.85m));
         return
         [
-            barkod, ad, tur, etkenMadde, atc, receteTuru, receteli, kategori, marka, Tutar(fiyat), kdv.ToString(Turkce), "2",
+            barkod, ad, tur, etkenMadde, atc, receteTuru, receteli, kategori, marka, Tutar(fiyat), kdv.ToString(Turkce), DemoStokPlani.EnAzKritikStok(fiyat).ToString(Turkce),
             miktar.ToString(Turkce), zar.String2(7, SeriKarakterleri), miat.ToString("dd.MM.yyyy", Turkce), Tutar(alis), seriler
         ];
     }

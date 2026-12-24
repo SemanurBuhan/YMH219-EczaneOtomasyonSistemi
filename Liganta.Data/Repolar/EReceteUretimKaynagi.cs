@@ -4,6 +4,7 @@ using Liganta.Core.Hastalar;
 using Liganta.Core.Stok;
 using Liganta.Core.Sut;
 using Liganta.Core.Urunler;
+using Liganta.Data.Demo;
 using Microsoft.EntityFrameworkCore;
 
 namespace Liganta.Data.Repolar;
@@ -29,7 +30,7 @@ public sealed class EReceteUretimKaynagi : IEReceteUretimKaynagi
             .Join(baglam.StokPartileri, k => k.StokPartisiId, p => p.Id, (k, p) => p.UrunId);
         var ilaclar = await baglam.Urunler.OfType<Ilac>()
             .AsNoTracking()
-            .Where(i => i.Aktif && stoktakiUrunler.Contains(i.Id))
+            .Where(i => i.Aktif && i.SatisFiyati <= DemoStokPlani.PahaliIlacSiniri && stoktakiUrunler.Contains(i.Id))
             .ToListAsync(iptal);
         return ilaclar.Select(i => new UretimIlaci(i.Id, i.Ad, i.EtkenMadde, i.AtcKodu, i.ReceteTuru)).ToList();
     }

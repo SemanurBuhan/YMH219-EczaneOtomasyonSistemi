@@ -26,9 +26,9 @@ public sealed class DemoVeriYukleyici
 
     private const int KucukSecimAraligi = 20;
 
-    private const decimal VeresiyeEnAz = 90m;
+    private const decimal VeresiyeEnAz = 120m;
 
-    private const decimal VeresiyeEnCok = 640m;
+    private const decimal VeresiyeEnCok = 660m;
 
     private const string BarkodOneki = "869";
 
@@ -488,7 +488,9 @@ public sealed class DemoVeriYukleyici
         {
             var (urun, populerlik) = urunler[i];
             var aylik = populerlik / toplamAgirlik * gunlukBirim * 30;
-            urun.KritikStokSeviyesiBelirle(Math.Clamp((int)Math.Round(aylik * 0.5), 2, 30));
+            urun.KritikStokSeviyesiBelirle(DemoStokPlani.PahaliMi(urun.SatisFiyati)
+                ? 0
+                : Math.Clamp((int)Math.Round(aylik * 0.5), DemoStokPlani.EnAzKritikStok(urun.SatisFiyati), 30));
             baglam.Urunler.Add(urun);
             eskiPartiler[i] = PartileriEkle(baglam, urun, simdi, KalanMiktar(urun, aylik), satilan[i]);
         }
@@ -606,6 +608,10 @@ public sealed class DemoVeriYukleyici
 
     private int KalanMiktar(Urun urun, double aylik)
     {
+        if (DemoStokPlani.PahaliMi(urun.SatisFiyati))
+        {
+            return DemoStokPlani.PahaliIlacStogu(urun.SatisFiyati, _rastgele);
+        }
         var zar = _rastgele.Double();
         if (zar < DemoStokPlani.TukenmisOrani)
         {
@@ -615,7 +621,7 @@ public sealed class DemoVeriYukleyici
         {
             return Math.Max(1, _rastgele.Int(1, Math.Max(1, urun.KritikStokSeviyesi - 1)));
         }
-        return urun.KritikStokSeviyesi + _rastgele.Int(1, Math.Max(3, (int)Math.Round(aylik * 1.5)));
+        return urun.KritikStokSeviyesi + _rastgele.Int(1, Math.Max(urun.SatisFiyati > DemoStokPlani.SeyrekSatisSiniri ? 1 : 3, (int)Math.Round(aylik * 1.5)));
     }
 
     private Guid? PartileriEkle(LigantaDbContext baglam, Urun urun, DateTime simdi, int kalan, int satilan)

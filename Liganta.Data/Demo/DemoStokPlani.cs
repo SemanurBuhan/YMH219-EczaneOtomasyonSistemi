@@ -13,6 +13,22 @@ public sealed class DemoStokPlani
 
     public const double MiadiYaklasanOrani = 0.08;
 
+    public const decimal PahaliIlacSiniri = 5000m;
+
+    public const decimal SeyrekSatisSiniri = 1000m;
+
+    private const decimal RaftaTutulanPahaliIlacSiniri = 20000m;
+
+    public static bool PahaliMi(decimal fiyat) => fiyat > PahaliIlacSiniri;
+
+    public static int EnAzKritikStok(decimal fiyat) => PahaliMi(fiyat) ? 0 : fiyat > SeyrekSatisSiniri ? 1 : 2;
+
+    public static int PahaliIlacStogu(decimal fiyat, Randomizer zar)
+    {
+        ArgumentNullException.ThrowIfNull(zar);
+        return fiyat <= RaftaTutulanPahaliIlacSiniri || zar.Bool(0.25f) ? 1 : 0;
+    }
+
     private static readonly string[] CokSatanAtcler =
     [
         "N02BE", "M01AE", "M01AB", "M02A", "J01CR", "J01CA", "J01DC", "J01DD", "J01FA", "R06AX", "R06AE", "R05", "R01AD", "R01AA", "R03AC", "R03DC",
@@ -24,7 +40,11 @@ public sealed class DemoStokPlani
     public static double Populerlik(DemoIlacSatiri ilac)
     {
         ArgumentNullException.ThrowIfNull(ilac);
-        var agirlik = 1.0;
+        if (PahaliMi(ilac.Fiyat))
+        {
+            return 0;
+        }
+        var agirlik = ilac.Fiyat > SeyrekSatisSiniri ? 0.3 : 1.0;
         if (ilac.TemelIlac)
         {
             agirlik *= 1.8;

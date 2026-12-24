@@ -1,9 +1,12 @@
 using System.Diagnostics;
+using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
+using Liganta.Core.Siparisler;
 using Liganta.Core.Stok;
 using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
 using Liganta.Data.Demo;
+using Liganta.Data.Repolar;
 using Microsoft.EntityFrameworkCore;
 
 namespace Liganta.Tests.PostgreSql;
@@ -81,6 +84,25 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
         var ortalamaSepet = satislar.Average(s => s.Toplam);
         Assert.InRange(ortalamaSepet, 80m, 800m);
         Assert.InRange(satislar.Count(s => s.Odemeler.Single().OdemeTipi == OdemeTipi.Kart) / (double)satislar.Count, 0.4, 0.7);
+    }
+
+    [Fact]
+    public async Task Pahali_Ilactan_Rafta_En_Cok_Bir_Kutu_Var_Perakende_Satisi_Ve_Siparis_Onerisi_Yok()
+    {
+        await _vt.DemoYukleAsync(Simdi, DemoVeriBoyutu.Tam);
+
+        await using var baglam = _vt.YeniBaglam();
+        var pahalilar = await baglam.Urunler.OfType<Ilac>().AsNoTracking().Where(i => i.SatisFiyati > DemoStokPlani.PahaliIlacSiniri).ToListAsync();
+        var idler = pahalilar.Select(i => i.Id).ToHashSet();
+        var stoklar = await baglam.StokPartileri.Where(p => idler.Contains(p.UrunId)).GroupBy(p => p.UrunId).Select(g => g.Sum(p => p.Miktar)).ToListAsync();
+        var servis = new SiparisOnerisiServisi(new StokHiziRepository(baglam), HerkeseIzinVerenYetkiDenetleyici.Ornek, TimeProvider.System);
+
+        Assert.Equal(50, pahalilar.Count);
+        Assert.Contains(1, stoklar);
+        Assert.All(stoklar, s => Assert.InRange(s, 0, 1));
+        Assert.All(pahalilar, i => Assert.Equal(0, i.KritikStokSeviyesi));
+        Assert.False(await baglam.SatisKalemleri.AnyAsync(k => idler.Contains(k.UrunId)));
+        Assert.DoesNotContain(await servis.OnerileriGetirAsync(45), o => idler.Contains(o.Hiz.UrunId));
     }
 
     [Fact]
