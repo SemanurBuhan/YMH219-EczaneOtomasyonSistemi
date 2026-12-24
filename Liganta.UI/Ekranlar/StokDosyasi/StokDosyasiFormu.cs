@@ -86,7 +86,7 @@ public sealed class StokDosyasiFormu : IslemliPencere
             return;
         }
         OnizlemeyiGoster(_onizleme);
-    }, "stok-dosyasi");
+    }, "stok-dosyasi-penceresi");
 
     protected override void MesgulDegisti(bool mesgul)
     {
@@ -149,7 +149,7 @@ public sealed class StokDosyasiFormu : IslemliPencere
             {
                 MesajGoster("Dosya kaydedilemedi. Aynı adlı dosya açıksa kapatın ya da başka bir klasör seçin.", DurumRengi.Risk);
             }
-        }, "stok-dosyasi");
+        }, "stok-dosyasi-penceresi");
     }
 
     private void OnizlemeyiGoster(StokDosyasiOnizleme onizleme)
@@ -214,5 +214,5 @@ public sealed class StokDosyasiFormu : IslemliPencere
         MesajGoster("Stok yükleniyor…", DurumRengi.Bilgi);
         Sonuc = await Task.Run(() => _servis.YukleAsync(onizleme));
         DialogResult = DialogResult.OK;
-    }, "stok-dosyasi");
+    }, "stok-dosyasi-penceresi");
 }
