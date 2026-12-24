@@ -48,5 +48,7 @@ public enum DenetimIslemi
     SutKuraliHataliBulundu = 43,
     KesintiKaydedildi = 44,
     SutKuraliYenidenIncelemeyeAlindi = 45,
-    ItsFarkiGiderildi = 46
+    ItsFarkiGiderildi = 46,
+    KutuDeaktiveEdildi = 47,
+    BozukKarekodKaydedildi = 48
 }

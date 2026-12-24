@@ -83,7 +83,7 @@ public class DemoVeriYukleyiciTestleri : IDisposable
             foreach (var parti in await repo.UrununPartileriniGetirAsync(ilac.Id, false))
             {
                 var kutular = await repo.PartininKutulariniGetirAsync(parti.Id);
-                Assert.Equal(parti.Miktar, kutular.Count);
+                Assert.Equal(parti.Miktar, kutular.Count(k => k.StoktaMi));
             }
         }
     }

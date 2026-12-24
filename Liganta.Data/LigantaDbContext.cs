@@ -86,6 +86,10 @@ public class LigantaDbContext : DbContext
 
     public DbSet<ItsKarsilastirmaKaydi> ItsKarsilastirmalari => Set<ItsKarsilastirmaKaydi>();
 
+    public DbSet<Deaktivasyon> Deaktivasyonlar => Set<Deaktivasyon>();
+
+    public DbSet<BozukKarekod> BozukKarekodlar => Set<BozukKarekod>();
+
     public DbSet<ItsSimulatorKutusu> ItsSimulatorKutulari => Set<ItsSimulatorKutusu>();
 
     public static string TurkceKatla(string metin) => throw new NotSupportedException("TurkceKatla yalnızca veritabanı sorgusunda kullanılır.");

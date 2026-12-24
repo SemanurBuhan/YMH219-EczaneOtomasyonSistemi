@@ -109,6 +109,8 @@ public class DenetimKaydi
         DenetimIslemi.SutKuraliYenidenIncelemeyeAlindi => "SUT kuralı yeniden incelemeye alındı",
         DenetimIslemi.KesintiKaydedildi => "SGK kesintisi kaydedildi",
         DenetimIslemi.ItsFarkiGiderildi => "İTS farkı giderildi",
+        DenetimIslemi.KutuDeaktiveEdildi => "Kutu deaktive edildi",
+        DenetimIslemi.BozukKarekodKaydedildi => "Bozuk karekod kaydedildi",
         _ => islem.ToString()
     };
 

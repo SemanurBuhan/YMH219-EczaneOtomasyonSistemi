@@ -90,7 +90,7 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
 
         await using var baglam = _vt.YeniBaglam();
         var hareketler = await baglam.StokHareketleri.AsNoTracking().ToListAsync();
-        var kutular = await baglam.KarekodKutulari.AsNoTracking().GroupBy(k => k.StokPartisiId).Select(g => new { g.Key, Sayi = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Sayi);
+        var kutular = await baglam.KarekodKutulari.AsNoTracking().Where(k => k.Durum == KarekodKutuDurumu.Stokta).GroupBy(k => k.StokPartisiId).Select(g => new { g.Key, Sayi = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Sayi);
         var ilacIdleri = (await baglam.Urunler.OfType<Ilac>().Select(i => i.Id).ToListAsync()).ToHashSet();
         var satilanKalem = await baglam.SatisKalemleri.SumAsync(k => k.Miktar);
 
@@ -98,7 +98,7 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
         foreach (var parti in await baglam.StokPartileri.AsNoTracking().ToListAsync())
         {
             var gelen = hareketler.Where(h => h.StokPartisiId == parti.Id && h.Tur == StokHareketTuru.MalKabul).Sum(h => h.Miktar);
-            var giden = hareketler.Where(h => h.StokPartisiId == parti.Id && h.Tur == StokHareketTuru.Satis).Sum(h => h.Miktar);
+            var giden = hareketler.Where(h => h.StokPartisiId == parti.Id && h.Tur is StokHareketTuru.Satis or StokHareketTuru.Imha).Sum(h => h.Miktar);
             Assert.Equal(parti.Miktar, gelen - giden);
             if (ilacIdleri.Contains(parti.UrunId))
             {

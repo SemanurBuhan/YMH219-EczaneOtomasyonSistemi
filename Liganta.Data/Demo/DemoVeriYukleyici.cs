@@ -86,6 +86,7 @@ public sealed class DemoVeriYukleyici
             var urunlerEklendi = await UrunleriYukleAsync(baglam, simdi, iptal);
             ilerleme?.Report(IlerlemeKisiler);
             var kullanicilarEklendi = await KullanicilariYukleAsync(baglam, simdi, iptal);
+            await KarekodListeleriniYukleAsync(baglam, simdi, iptal);
             var eczaneEklendi = await EczaneyiYukleAsync(baglam, simdi, iptal);
             var hastalarEklendi = await HastalariYukleAsync(baglam, simdi, iptal);
             var kurallarEklendi = await KurallariYukleAsync(baglam, simdi, iptal);
@@ -197,6 +198,8 @@ public sealed class DemoVeriYukleyici
             return;
         }
 
+        await baglam.Deaktivasyonlar.ExecuteDeleteAsync(iptal);
+        await baglam.BozukKarekodlar.ExecuteDeleteAsync(iptal);
         await baglam.ItsBildirimleri.ExecuteDeleteAsync(iptal);
         await baglam.ItsKarsilastirmalari.ExecuteDeleteAsync(iptal);
         await baglam.ItsSimulatorKutulari.ExecuteDeleteAsync(iptal);
@@ -459,6 +462,57 @@ public sealed class DemoVeriYukleyici
                 ItsKaydiEkle(baglam, kutu, YeniSeriNo(), ItsKutuDurumu.Eczanede);
             }
         }
+    }
+
+    private async Task KarekodListeleriniYukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal)
+    {
+        var ornekler = _kutular.Where((_, sira) => sira % Math.Max(1, _kutular.Count / 6) == 3).Take(5).ToList();
+        _kutular.Clear();
+        var kalfa = await baglam.Kullanicilar.Where(k => k.Rol == Rol.Kalfa).OrderBy(k => k.OlusturmaTarihi).FirstOrDefaultAsync(iptal);
+        if (kalfa is null || ornekler.Count < 5)
+        {
+            return;
+        }
+        (DeaktivasyonNedeni Neden, string Aciklama, int GunOnce)[] kapatilanlar =
+        [
+            (DeaktivasyonNedeni.Kirildi, "Raftan düştü, şişesi kırıldı", 12),
+            (DeaktivasyonNedeni.Kayip, "Sayımda bulunamadı", 4)
+        ];
+        (BozukKarekodSorunu Sorun, string Depo, string Not, int Adim)[] bozuklar =
+        [
+            (BozukKarekodSorunu.Okunmuyor, "Örnek Ecza Deposu", "Baskı silik, okuyucu görmüyor", 0),
+            (BozukKarekodSorunu.BilgisiYanlis, "Örnek Ecza Deposu", "Kutudaki miat ile karekoddaki miat farklı", 1),
+            (BozukKarekodSorunu.ItsKabulEtmiyor, "Deneme Ecza Deposu", "Yeni kutu gönderildi", 2)
+        ];
+        var partiIdleri = ornekler.Select(k => k.StokPartisiId).ToList();
+        var urunIdleri = await baglam.StokPartileri.Where(p => partiIdleri.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.UrunId, iptal);
+        for (var i = 0; i < kapatilanlar.Length; i++)
+        {
+            var (ornek, (neden, aciklama, gunOnce)) = (ornekler[i], kapatilanlar[i]);
+            var zaman = simdi.AddDays(-gunOnce);
+            var kutu = new KarekodKutu(ornek.Gtin, YeniSeriNo(), ornek.PartiNo, ornek.SonKullanmaTarihi, ornek.StokPartisiId);
+            kutu.ImhaEt(zaman);
+            var bildirim = new ItsBildirimi(kutu, ItsBildirimTuru.Deaktivasyon, zaman);
+            bildirim.Gonderildi(zaman);
+            baglam.KarekodKutulari.Add(kutu);
+            baglam.ItsBildirimleri.Add(bildirim);
+            baglam.Deaktivasyonlar.Add(new Deaktivasyon(kutu, neden, aciklama, zaman, kalfa.Id));
+            baglam.StokHareketleri.Add(new StokHareketi(urunIdleri[kutu.StokPartisiId], kutu.StokPartisiId, StokHareketTuru.MalKabul, 1, zaman.AddDays(-30), GirisAciklamasi));
+            baglam.StokHareketleri.Add(new StokHareketi(urunIdleri[kutu.StokPartisiId], kutu.StokPartisiId, StokHareketTuru.Imha, 1, zaman, $"Deaktivasyon, seri no {kutu.SeriNo}: {Deaktivasyon.NedenAdi(neden)}"));
+            ItsKaydiEkle(baglam, kutu, kutu.SeriNo, ItsKutuDurumu.Deaktif);
+        }
+        for (var i = 0; i < bozuklar.Length; i++)
+        {
+            var (sorun, depo, not, adim) = bozuklar[i];
+            var zaman = simdi.AddDays(-2 - 3 * i);
+            var kayit = new BozukKarekod(urunIdleri[ornekler[kapatilanlar.Length + i].StokPartisiId], sorun, depo, not, zaman, kalfa.Id);
+            for (var a = 0; a < adim; a++)
+            {
+                kayit.Ilerlet(zaman.AddDays(a + 0.5));
+            }
+            baglam.BozukKarekodlar.Add(kayit);
+        }
+        await baglam.SaveChangesAsync(iptal);
     }
 
     private static void ItsKaydiEkle(LigantaDbContext baglam, KarekodKutu kutu, string seriNo, ItsKutuDurumu durum) =>
