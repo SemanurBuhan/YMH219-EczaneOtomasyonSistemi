@@ -300,7 +300,7 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
         var hucreYazisi = kayitGorunumu.Appearance.Row.GetFont();
         foreach (var (sutun, ornek) in new[]
         {
-            (sutunSira, "999"),
+            (sutunSira, "Sıra 999"),
             (sutunDurum, "Kabul edildi"),
             (sutunGtin, "08699504010015"),
             (sutunSeriNo, dar ? "WWWWWWWW" : "WWWWWWWWWWWW"),

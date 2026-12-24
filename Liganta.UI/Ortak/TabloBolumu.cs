@@ -103,10 +103,6 @@ public abstract class TabloBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
         _bosMu = satirlar.Count == 0;
         _bos.Visible = _bosMu;
         _tablo.Visible = !_bosMu;
-        if (_aktarma is not null)
-        {
-            _aktarma.Visible = !_bosMu;
-        }
         TabloSutunlari.BolunmeyenGenislikleriAyarla(_gorunum);
         PerformLayout();
     }
@@ -186,6 +182,10 @@ public abstract class TabloBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
         _yerlesiyor = true;
         try
         {
+            if (_aktarma is not null)
+            {
+                _aktarma.Visible = !_bosMu && _aktarma.Yetkili;
+            }
             Yerlestir(ClientSize.Width, ClientSize.Height, true);
         }
         finally
