@@ -83,7 +83,7 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
         });
         var ortalamaSepet = satislar.Average(s => s.Toplam);
         Assert.InRange(ortalamaSepet, 80m, 800m);
-        Assert.InRange(satislar.Count(s => s.Odemeler.Single().OdemeTipi == OdemeTipi.Kart) / (double)satislar.Count, 0.4, 0.7);
+        Assert.InRange(satislar.Count(s => s.Odemeler.Any(o => o.OdemeTipi == OdemeTipi.Kart)) / (double)satislar.Count, 0.4, 0.7);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Sifirlama_Otuz_Saniyeyi_Gecmez_Ve_Adimlari_Sirayla_Bildirir()
+    public async Task Sifirlama_On_Bes_Saniyeyi_Gecmez_Ve_Adimlari_Sirayla_Bildirir()
     {
         await _vt.DemoYukleAsync(Simdi, DemoVeriBoyutu.Tam);
         var adimlar = new List<string>();
@@ -142,7 +142,7 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
         }
         sure.Stop();
 
-        Assert.True(sure.Elapsed < TimeSpan.FromSeconds(30), $"Sıfırlama {sure.Elapsed.TotalSeconds:0.0} sn sürdü");
+        Assert.True(sure.Elapsed < TimeSpan.FromSeconds(15), $"Sıfırlama {sure.Elapsed.TotalSeconds:0.0} sn sürdü");
         Assert.Equal([DemoVeriYukleyici.IlerlemeSilme, DemoVeriYukleyici.IlerlemeUrunler, DemoVeriYukleyici.IlerlemeKisiler, DemoVeriYukleyici.IlerlemeSatislar], adimlar);
         Assert.True(await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar") > 2500);
     }

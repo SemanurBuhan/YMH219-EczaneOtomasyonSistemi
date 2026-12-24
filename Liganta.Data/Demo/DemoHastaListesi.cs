@@ -1,3 +1,7 @@
+using Bogus;
+using Liganta.Core.Hastalar;
+using Liganta.Core.Metin;
+
 namespace Liganta.Data.Demo;
 
 internal sealed record DemoHastaTanimi(string AdSoyad, string Telefon, int DogumYili, bool SmsIzni, IReadOnlyList<DemoKronikIlacTanimi> Ilaclar, int? VeresiyeSatisi = null);
@@ -43,4 +47,35 @@ internal static class DemoHastaListesi
         new("Volkan Demirtaş", "5550001224", 1989, true, [], 1),
         new("Melek Çetin", "5550001231", 1982, false, [new("Euthyrox 100 mcg 50 tablet", -8, 30, null)])
     ];
+
+    public const int ReceteHastasiSayisi = 240;
+
+    private static readonly string[] Adlar =
+    [
+        "Ahmet", "Mehmet", "Mustafa", "Ali", "Hüseyin", "Hasan", "İbrahim", "Murat", "Yusuf", "Osman", "Ramazan", "Hakan", "Kemal", "Selim", "Serkan", "Halil", "Süleyman", "Mahmut", "Recep", "Salih",
+        "Ayşe", "Fatma", "Emine", "Hatice", "Zeynep", "Meryem", "Elif", "Leyla", "Sibel", "Derya", "Melek", "Esra", "Hanife", "Nurcan", "Hülya", "Yasemin", "Kübra", "Zehra", "Nermin", "Songül"
+    ];
+
+    private static readonly string[] Soyadlar =
+    [
+        "Akın", "Alkan", "Altun", "Ateş", "Ayhan", "Bayram", "Bilgiç", "Ceylan", "Coşkun", "Dağ", "Durmaz", "Eren", "Gök", "Gündüz", "Işık", "Kaplan", "Koçak", "Oral", "Özer", "Sarı", "Soylu", "Taşkın", "Tuna", "Uslu", "Yalçın"
+    ];
+
+    public static IReadOnlyList<Hasta> ReceteHastalari(Randomizer zar, DateOnly bugun, DateTime simdi)
+    {
+        ArgumentNullException.ThrowIfNull(zar);
+        var dolu = Hastalar.Select(h => TurkceArama.Katla(h.AdSoyad)).ToHashSet();
+        var sonuc = new List<Hasta>(ReceteHastasiSayisi);
+        while (sonuc.Count < ReceteHastasiSayisi)
+        {
+            var ad = $"{Adlar[zar.Int(0, Adlar.Length - 1)]} {Soyadlar[zar.Int(0, Soyadlar.Length - 1)]}";
+            if (!dolu.Add(TurkceArama.Katla(ad)))
+            {
+                continue;
+            }
+            var yas = zar.Double() switch { < 0.12 => zar.Int(2, 15), < 0.45 => zar.Int(20, 49), _ => zar.Int(50, 84) };
+            sonuc.Add(new Hasta(ad, null, TelefonNumarasi.Olustur($"55500{20000 + sonuc.Count * 7}"), bugun.AddYears(-yas).AddDays(-zar.Int(1, 360)), simdi.AddDays(-95)));
+        }
+        return sonuc;
+    }
 }

@@ -63,14 +63,17 @@ public sealed class RecetePostgreSqlTestleri : IAsyncLifetime
     {
         var recete = await KutusuEslenmisReceteAsync();
 
+        var kutuId = recete.Kalemler[0].Kutular[0].Id;
+        var onceki = await _vt.TekDegerAsync<long>("SELECT count(*) FROM recete.eslenen_kutular");
         await using (var baglam = _vt.YeniBaglam())
         {
             var okunan = await baglam.Receteler.Include(r => r.Kalemler).ThenInclude(k => k.Kutular).SingleAsync(r => r.Id == recete.Id);
-            okunan.KutuEslemesiniKaldir(okunan.Kalemler[0].Kutular[0].Id, Simdi);
+            okunan.KutuEslemesiniKaldir(kutuId, Simdi);
             await baglam.SaveChangesAsync();
         }
 
-        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM recete.eslenen_kutular"));
+        Assert.Equal(0, await _vt.TekDegerAsync<long>($"SELECT count(*) FROM recete.eslenen_kutular WHERE id = '{kutuId}'"));
+        Assert.Equal(onceki - 1, await _vt.TekDegerAsync<long>("SELECT count(*) FROM recete.eslenen_kutular"));
     }
 
     [Fact]
