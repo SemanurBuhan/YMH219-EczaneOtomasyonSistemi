@@ -56,4 +56,18 @@ public sealed class DemoUrunKataloguTestleri
         Assert.True(cihazlar.Min(u => u.Fiyat) > sarf.Max(u => u.Fiyat) * 3);
         Assert.All(DemoUrunKatalogu.IlacDisiUrunler, u => Assert.InRange(u.Fiyat, 30m, 2000m));
     }
+
+    [Theory]
+    [InlineData("Oksuruk")]
+    [InlineData("Surubu")]
+    [InlineData("inhibitor ")]
+    [InlineData("faktor")]
+    [InlineData("Sulf")]
+    [InlineData("Ibuprofen")]
+    [InlineData("antibiotiks")]
+    [InlineData(" of ")]
+    public void Ilac_Ve_Etken_Madde_Adlarinda_Eksik_Turkce_Harf_Kalmaz(string yanlis)
+    {
+        Assert.DoesNotContain(DemoUrunKatalogu.Ilaclar, i => $"{i.Ad} {i.EtkenMadde} ".Contains(yanlis, StringComparison.Ordinal));
+    }
 }
