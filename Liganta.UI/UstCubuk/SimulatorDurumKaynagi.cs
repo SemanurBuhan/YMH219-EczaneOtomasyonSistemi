@@ -31,7 +31,7 @@ public sealed class SimulatorDurumKaynagi : IDurumKaynagi
             SimulatorDurumu.Cokus => new DisSistemDurumu(sistem, BaglantiDurumu.Kopuk, "bağlantı yok"),
             SimulatorDurumu.Kilitlenme => new DisSistemDurumu(sistem, BaglantiDurumu.Kopuk, "yanıt vermiyor"),
             SimulatorDurumu.Ret => new DisSistemDurumu(sistem, BaglantiDurumu.Bagli, "bağlı, işlemleri reddediyor"),
-            _ => new DisSistemDurumu(sistem, BaglantiDurumu.Bagli, "bağlı")
+            _ => new DisSistemDurumu(sistem, BaglantiDurumu.Bagli, DisSistemDurumu.BagliMetni)
         };
     }
 }

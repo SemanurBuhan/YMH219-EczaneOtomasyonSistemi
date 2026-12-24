@@ -102,15 +102,10 @@ public static class YarimSatisUyarisi
             Icon = SystemIcons.Warning,
             DefaultButtonIndex = 0
         };
-        secenekler.Showing += (_, e) =>
-        {
-            e.Buttons[DialogResult.Yes].Text = "Satışa dön";
-            e.Buttons[DialogResult.Cancel].Text = "Sonra";
-            if (iptalVar)
-            {
-                e.Buttons[DialogResult.No].Text = "İptal et";
-            }
-        };
+        (DialogResult, string)[] dugmeler = iptalVar
+            ? [(DialogResult.Yes, "Satışa dön"), (DialogResult.No, "İptal et"), (DialogResult.Cancel, "Sonra")]
+            : [(DialogResult.Yes, "Satışa dön"), (DialogResult.Cancel, "Sonra")];
+        secenekler.Showing += (_, e) => MesajDugmeleri.Ayarla(e, dugmeler);
         return XtraMessageBox.Show(secenekler) switch
         {
             DialogResult.Yes => YarimSatisKarari.SatisaDon,

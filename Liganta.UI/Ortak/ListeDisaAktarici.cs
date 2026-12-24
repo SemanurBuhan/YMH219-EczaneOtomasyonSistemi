@@ -113,11 +113,7 @@ public static class ListeDisaAktarici
             Buttons = [DialogResult.Yes, DialogResult.No],
             Icon = SystemIcons.Information
         };
-        secenekler.Showing += (_, e) =>
-        {
-            e.Buttons[DialogResult.Yes].Text = "Dosyayı aç";
-            e.Buttons[DialogResult.No].Text = "Kapat";
-        };
+        secenekler.Showing += (_, e) => MesajDugmeleri.Ayarla(e, (DialogResult.Yes, "Dosyayı aç"), (DialogResult.No, "Kapat"));
         if (XtraMessageBox.Show(secenekler) == DialogResult.Yes)
         {
             Process.Start(new ProcessStartInfo(yol) { UseShellExecute = true });

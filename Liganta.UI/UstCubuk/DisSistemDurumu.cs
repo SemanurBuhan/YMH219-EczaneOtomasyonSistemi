@@ -16,6 +16,10 @@ public enum BaglantiDurumu
 
 public sealed record DisSistemDurumu(DisSistem Sistem, BaglantiDurumu Durum, string Aciklama)
 {
+    public const string BagliMetni = "bağlı";
+
+    public bool SorunsuzMu => Durum == BaglantiDurumu.Bagli && Aciklama == BagliMetni;
+
     public string Ad => Sistem switch
     {
         DisSistem.Medula => "MEDULA",

@@ -8,6 +8,7 @@ public sealed class UstCubukSunucusu : IDisposable
     private readonly IDurumKaynagi _durumKaynagi;
     private readonly TemaYoneticisi _tema;
     private readonly EventHandler _degisti;
+    private string _sonHtml = string.Empty;
 
     public UstCubukSunucusu(IUstCubukGorunumu gorunum, IDurumKaynagi durumKaynagi, TemaYoneticisi tema)
     {
@@ -31,7 +32,16 @@ public sealed class UstCubukSunucusu : IDisposable
     public void Yenile()
     {
         var etkin = _tema.Etkin;
-        _gorunum.SablonuUygula(UstCubukSablonu.Html(_durumKaynagi.Durumlar, etkin), UstCubukSablonu.Css(etkin), UstCubukSablonu.Simgeler(etkin));
+        _sonHtml = UstCubukSablonu.Html(_durumKaynagi.Durumlar, etkin, _gorunum.CubukGenisligi);
+        _gorunum.SablonuUygula(_sonHtml, UstCubukSablonu.Css(etkin), UstCubukSablonu.Simgeler(etkin));
+    }
+
+    public void GenislikDegisti()
+    {
+        if (UstCubukSablonu.Html(_durumKaynagi.Durumlar, _tema.Etkin, _gorunum.CubukGenisligi) != _sonHtml)
+        {
+            Yenile();
+        }
     }
 
     public void ElemanTiklandi(string? elemanKimligi)

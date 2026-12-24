@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 
 namespace Liganta.UI.UstCubuk;
@@ -14,26 +15,51 @@ public static class UstCubukSablonu
 
     public const int SagBosluk = 3 * 46 + 16;
 
+    private const int SabitGenislik = 32 + SagBosluk + 62 + 132;
+
+    private const int RozetEki = 43;
+
+    private const float RozetYazisi = 13.5F;
+
     public const string AySimgesi = "ay";
     public const string GunesSimgesi = "gunes";
 
     private const string SimgeBaslangic = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"{0}\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">";
 
-    public static string Html(IReadOnlyList<DisSistemDurumu> durumlar, TemaPaleti tema)
+    public static string Html(IReadOnlyList<DisSistemDurumu> durumlar, TemaPaleti tema, int genislik)
     {
+        var metinler = RozetMetinleri(durumlar, genislik);
         var html = new StringBuilder();
         html.Append("<div class=\"cubuk\">");
         html.Append("<div class=\"bosluk\"></div>");
-        foreach (var durum in durumlar)
+        foreach (var (durum, metin) in durumlar.Zip(metinler))
         {
             var sinif = DurumSinifi(durum.Durum);
-            html.Append($"<div class=\"rozet {sinif}\"><div class=\"nokta {sinif}n\"></div><div>{WebUtility.HtmlEncode(durum.Ad)} {WebUtility.HtmlEncode(durum.Aciklama)}</div></div>");
+            html.Append($"<div class=\"rozet {sinif}\"><div class=\"nokta {sinif}n\"></div><div>{WebUtility.HtmlEncode(metin)}</div></div>");
         }
         var simge = tema.KaranlikMi ? GunesSimgesi : AySimgesi;
         html.Append($"<div id=\"{TemaDugmesiKimligi}\" class=\"dugme\"><img src=\"{simge}\" /></div>");
         html.Append($"<div id=\"{AsistanDugmesiKimligi}\" class=\"asistan\"><img src=\"{AsistanSimgesi}\" /><div>Asistan</div></div>");
         html.Append("</div>");
         return html.ToString();
+    }
+
+    public static IReadOnlyList<string> RozetMetinleri(IReadOnlyList<DisSistemDurumu> durumlar, int genislik)
+    {
+        ArgumentNullException.ThrowIfNull(durumlar);
+        string[][] secenekler =
+        [
+            [.. durumlar.Select(d => $"{d.Ad} {d.Aciklama}")],
+            [.. durumlar.Select(d => d.SorunsuzMu ? d.Ad : $"{d.Ad} {d.Aciklama}")],
+            [.. durumlar.Select(d => d.Ad)]
+        ];
+        return secenekler.FirstOrDefault(metinler => metinler.Sum(RozetGenisligi) <= genislik - SabitGenislik) ?? secenekler[^1];
+    }
+
+    private static int RozetGenisligi(string metin)
+    {
+        using var yazi = new Font("Segoe UI", RozetYazisi, FontStyle.Bold, GraphicsUnit.Pixel);
+        return Olcu.Genislik(metin, yazi) + RozetEki;
     }
 
     public static IReadOnlyDictionary<string, string> Simgeler(TemaPaleti tema)

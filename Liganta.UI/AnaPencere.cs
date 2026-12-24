@@ -108,6 +108,8 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         return oturum is null || oturum.YetkisiVarMi(yetki) || (ekran.AlternatifYetki is { } alternatif && oturum.YetkisiVarMi(alternatif));
     }
 
+    public int CubukGenisligi => (int)(ustCubuk.Width * 96f / DeviceDpi);
+
     public void SablonuUygula(string html, string css, IReadOnlyDictionary<string, string> simgeler)
     {
         if (InvokeRequired)
@@ -363,6 +365,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         {
             menu.Dar = ClientSize.Width < (int)Math.Round(DarMenuSiniri * DeviceDpi / 96f);
             AsistaniYerlestir();
+            _ustCubuk?.GenislikDegisti();
         }
     }
 

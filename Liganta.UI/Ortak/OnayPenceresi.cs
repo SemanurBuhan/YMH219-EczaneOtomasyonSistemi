@@ -16,11 +16,7 @@ public static class OnayPenceresi
             Icon = SystemIcons.Question,
             DefaultButtonIndex = 1
         };
-        secenekler.Showing += (_, e) =>
-        {
-            e.Buttons[DialogResult.Yes].Text = onayMetni;
-            e.Buttons[DialogResult.No].Text = vazgecMetni;
-        };
+        secenekler.Showing += (_, e) => MesajDugmeleri.Ayarla(e, (DialogResult.Yes, onayMetni), (DialogResult.No, vazgecMetni));
         return XtraMessageBox.Show(secenekler) == DialogResult.Yes;
     }
 }
