@@ -36,14 +36,21 @@ powershell -ExecutionPolicy Bypass -File kurulum\kurulum-uret.ps1 -PostgreSql "<
 
 ## Özellikler
 
-- Ürün ve stok: ürün kartı, karekodla mal kabul, ilk biten ilk çıkar, miad ve kritik stok listeleri, depo fiyat listesi onayı, stok sayımı, Excel ya da CSV dosyasından stok yükleme (önce kontrol, sonra onay; aynı dosya ikinci kez yüklenince stok artmaz), Excel ve PDF'e aktarma
+- Ürün ve stok: ürün kartı, karekodla mal kabul, ilk biten ilk çıkar, miad ve kritik stok listeleri, depo fiyat listesi onayı, stok sayımı, stokun kaç gün yeteceği ve sipariş önerisi (son 30 günün satışına göre), Excel ya da CSV dosyasından stok yükleme (önce kontrol, sonra onay; aynı dosya ikinci kez yüklenince stok artmaz), Excel ve PDF'e aktarma
 - İTS ve karekod: programdaki stoğu İTS ile karşılaştırma (simülatörle), kırılan ya da bozulan kutuyu deaktive etme, okunmayan karekodları depoya iade için kaydetme
 - Kullanıcılar ve giriş: ilk açılışta yeni eczane ya da örnek veri seçimi, "Kim çalışıyor?" girişi, yol gösteren hata mesajları ve geçici kilit, rol yetkileri, kullanıcı ekleme ve pasifleştirme, parola sıfırlama ve değiştirme, işlem kaydı, demo paneli
 - Reçete karşılama: e-reçeteyi MEDULA'dan sorgulama (simülatörle), kutuları karekodla reçeteye eşleme, SUT'a göre katılım payı (reçete başı ve ilaç payı), MEDULA cevap vermezse reçetenin giden kutusunda beklemesi (girilen bilgi kaybolmaz, bağlantı dönünce sırayla gönderilir), aynı hastanın reçetelerini tek ödemede ve tek fişte toplama
+- Perakende satış ve kasa: barkod ya da karekodla satış, nakit, kart ya da veresiye, satışa müşteri seçme, yarım kalan satış uyarısı, kasa açılışı, masraf, gün sonu sayımı ve kasa farkı
 - Hastalar ve veresiye: hasta kaydı (TC kimlik numarası şifreli saklanır), düzenli kullanılan ilaçların bitiş listesi, SMS ile hatırlatma (simülatörle, hastanın izniyle, mesajda eczane adı yok), veresiye tahsilat ve hesap dökümü, tüm verinin ZIP olarak dışa aktarılması
 - Asistan: üst çubuktaki Asistan düğmesi ya da F1 ile açılan yan panel; "nasıl yaparım" sorularına programdaki hazır rehberden adım adım cevap ve "Beni oraya götür" düğmesi (internet yokken de çalışır), stok, satış, reçete ve hasta sayıları için hazır sorgular (sayıları yapay zeka uydurmaz), reçetedeki SUT uyarısının sade açıklaması (kararı kural motoru verir), genel sorulara kısa cevap; kayıtlı hasta adı, TC ve telefon yapay zekaya gönderilmez
+- Ana sayfa ve raporlar: bugünkü satış, kritik stok ve miad kartları, bekleyen işler (gönderilmeyen reçete, kapanmamış kasa, ilacı biten hasta, onay bekleyen SUT kuralı, veresiye); günlük satış özeti, en çok satan ürünler ve açık veresiye raporları
+- Değiştirilemeyen işlem kaydı: her kayıt bir öncekinin SHA-256 özetini tutar (zincir), veritabanı değiştirmeyi ve silmeyi reddeder; "Zinciri doğrula" düğmesi, veritabanına girip kayıt değiştiren ya da silen olursa hangi kayıt olduğunu gösterir
 - Masaüstü kurulumu: tek dosyayla yönetici izni istemeden kurulum, programla gelen veritabanı, ilerlemeyi gösteren açılış ekranı, beklenmedik kapanmadan sonra kendini toparlama
 - SUT takibi: örnek SGK duyurusu ve Resmî Gazete ilanlarını tarayıp programın hazırladığı kuralı eczacı onayına sunma (yayımlanan değişiklik zaten yürürlüktedir; eczacı kuralı onaylar ya da kural hatalıysa bildirir ve düzeltilene kadar elle kontrol eder; onaylanmayan kural reçete kontrolüne girmez, eski reçeteler eski kurala göre kontrol edilir), yürürlükteki örnek kurallar listesi, SGK kesintilerini gerekçesiyle kaydetme ve aynı gerekçe tekrar edince kural önerisi
+
+### Ürün aşamasına kalanlar
+
+Bunlar bu sürümde yok ve menüde görünmez: SGK dönem faturası ve kurumlar ekranı, takas ve emanet defteri, Ctrl K ile her yerde arama, e-fatura XML'i üretme, telefondan salt okunur takip.
 
 ## Hasta TC anahtarı
 
