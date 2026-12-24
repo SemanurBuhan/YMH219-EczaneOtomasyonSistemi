@@ -6,12 +6,13 @@ using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.Denetim;
 
-public partial class DenetimKaydiEkrani : UserControl, IDenetimKaydiGorunumu, IEkranKisayollari
+public partial class DenetimKaydiEkrani : UserControl, IDenetimKaydiGorunumu, IEkranKisayollari, IEnAzYukseklikBildiren
 {
     private readonly TemaYoneticisi? _tema;
     private IsTakipcisi? _isler;
     private DenetimKaydiSunucusu? _sunucu;
     private bool _hazirlaniyor;
+    private Guid? _bozukKayit;
 
     public DenetimKaydiEkrani()
         : this(null)
@@ -23,6 +24,7 @@ public partial class DenetimKaydiEkrani : UserControl, IDenetimKaydiGorunumu, IE
         _tema = tema;
         InitializeComponent();
         BaslikPaneliYerlesimi.Bagla(baslikPaneli);
+        kayitGorunumu.RowStyle += SatirBicimi;
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;
@@ -105,10 +107,50 @@ public partial class DenetimKaydiEkrani : UserControl, IDenetimKaydiGorunumu, IE
         }
     }
 
+    public void BozukKaydiIsaretle(Guid? kayitId)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        _bozukKayit = kayitId;
+        kayitGorunumu.RefreshData();
+        for (var i = 0; kayitId is not null && i < kayitGorunumu.DataRowCount; i++)
+        {
+            if (kayitGorunumu.GetRow(i) is DenetimSatiri satir && satir.KayitId == kayitId)
+            {
+                kayitGorunumu.MakeRowVisible(i);
+            }
+        }
+    }
+
+    public int EnAzYukseklik(int genislik) => Olcu.Ol(this, 460);
+
+    private void SatirBicimi(object? gonderen, DevExpress.XtraGrid.Views.Grid.RowStyleEventArgs e)
+    {
+        if (_bozukKayit is not { } bozuk || _tema is null || kayitGorunumu.GetRow(e.RowHandle) is not DenetimSatiri satir || satir.KayitId != bozuk)
+        {
+            return;
+        }
+        var cift = _tema.DurumRenginiGetir(DurumRengi.Risk);
+        e.Appearance.BackColor = cift.Zemin;
+        e.Appearance.ForeColor = cift.Yazi;
+        e.HighPriority = true;
+    }
+
+    private void DogrulaDugmesiTiklandi(object? gonderen, EventArgs e)
+    {
+        if (_sunucu is { } sunucu)
+        {
+            _isler?.Baslat(sunucu.ZinciriDogrulaAsync, "dogrula");
+        }
+    }
+
     public void ListeleDugmesiniAyarla(bool etkin)
     {
         if (!IsDisposed)
         {
+            dogrulaDugmesi.Enabled = etkin;
             listeleDugmesi.Enabled = etkin;
         }
     }

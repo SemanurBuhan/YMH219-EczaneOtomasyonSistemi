@@ -1,3 +1,4 @@
+using Liganta.Core.Arayuzler;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Zaman;
 
@@ -21,6 +22,14 @@ public class DenetimKaydi
 
     public string? Aciklama { get; private set; }
 
+    public long Sira { get; private set; }
+
+    public string OncekiOzet { get; private set; } = string.Empty;
+
+    public string Ozet { get; private set; } = string.Empty;
+
+    public short OzetSurumu { get; private set; }
+
     public string IslemAdi => IslemAdiGetir(Islem);
 
     protected DenetimKaydi()
@@ -39,11 +48,26 @@ public class DenetimKaydi
         }
 
         Id = Guid.NewGuid();
-        Tarih = tarih;
+        Tarih = DenetimZinciri.MikrosaniyeyeYuvarla(tarih);
         Islem = islem;
         KullaniciId = kullaniciId;
         KullaniciAdi = IstegeBagliMetin(kullaniciAdi, KullaniciAdiEnFazlaUzunluk, "Kullanıcı adı", nameof(kullaniciAdi));
         Aciklama = IstegeBagliMetin(aciklama, AciklamaEnFazlaUzunluk, "Açıklama", nameof(aciklama));
+    }
+
+    public void ZincireEkle(long sira, string oncekiOzet, IOzetHesaplayici hesaplayici)
+    {
+        ArgumentNullException.ThrowIfNull(hesaplayici);
+        ArgumentException.ThrowIfNullOrWhiteSpace(oncekiOzet);
+        ArgumentOutOfRangeException.ThrowIfLessThan(sira, DenetimZinciri.IlkSira);
+        if (Ozet.Length > 0)
+        {
+            throw new InvalidOperationException("Denetim kaydı zincire zaten eklenmiş.");
+        }
+        Sira = sira;
+        OncekiOzet = oncekiOzet;
+        OzetSurumu = DenetimZinciri.OzetSurumu;
+        Ozet = hesaplayici.Hesapla(DenetimZinciri.OzetMetni(this));
     }
 
     public static IReadOnlySet<DenetimIslemi> IslemSayilmayanlar { get; } = new HashSet<DenetimIslemi>

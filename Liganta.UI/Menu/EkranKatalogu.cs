@@ -197,7 +197,8 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<ISimulatorAyarlari>(),
             new DemoVeriSifirlayici(hizmetler),
             hizmetler.GetRequiredService<IOturum>(),
-            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit),
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit,
+            hizmetler.GetRequiredService<IDenetimKurcalayici>()),
             hizmetler.GetRequiredService<IsTakipcisi>());
         return bolum;
     }

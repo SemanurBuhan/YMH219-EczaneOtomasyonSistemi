@@ -34,6 +34,8 @@ public sealed class CalismaOrtami
 
     public string VeriKoku { get; }
 
+    public string DenetimOzetleriYolu => Path.Combine(VeriKoku, KuruluMu ? "denetim-ozetleri.txt" : "gelistirme-denetim-ozetleri.txt");
+
     public SirDeposu Sirlar { get; }
 
     public YerelPostgreSql? Sunucu { get; }

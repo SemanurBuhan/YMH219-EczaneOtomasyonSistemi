@@ -14,6 +14,7 @@ using Liganta.Core.Sut;
 using Liganta.Core.Sut.Takip;
 using Liganta.Core.Urunler;
 using Liganta.Data.Eslemeler;
+using Liganta.Data.Isler;
 using Liganta.Data.Its;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -31,6 +32,8 @@ public class LigantaDbContext : DbContext
     {
         ChangeTracker.DeleteOrphansTiming = CascadeTiming.OnSaveChanges;
     }
+
+    private readonly List<(Guid IslemId, DenetimKaydi Kayit)> _bekleyenDenetimler = [];
 
     public DbSet<Urun> Urunler => Set<Urun>();
 
@@ -97,6 +100,7 @@ public class LigantaDbContext : DbContext
     protected override void OnConfiguring(DbContextOptionsBuilder secenekler)
     {
         secenekler.UseSnakeCaseNamingConvention();
+        secenekler.AddInterceptors(DenetimZinciriYazici.Ornek);
     }
 
     protected override void OnModelCreating(ModelBuilder model)
@@ -134,16 +138,61 @@ public class LigantaDbContext : DbContext
 
     public override int SaveChanges(bool tumunuKabulEt)
     {
+        if (ChangeTracker.Entries<DenetimKaydi>().Any(e => e.State == EntityState.Added))
+        {
+            throw new InvalidOperationException("Denetim kaydı SaveChangesAsync ile kaydedilmelidir.");
+        }
         SepettenCikarilanlariAyikla();
         HareketAlanKasalariSurumle();
         return base.SaveChanges(tumunuKabulEt);
     }
 
-    public override Task<int> SaveChangesAsync(bool tumunuKabulEt, CancellationToken iptal = default)
+    public override async Task<int> SaveChangesAsync(bool tumunuKabulEt, CancellationToken iptal = default)
     {
         SepettenCikarilanlariAyikla();
         HareketAlanKasalariSurumle();
-        return base.SaveChangesAsync(tumunuKabulEt, iptal);
+        var denetimler = ChangeTracker.Entries<DenetimKaydi>().Where(e => e.State == EntityState.Added).Select(e => e.Entity).ToList();
+        if (denetimler.Count == 0)
+        {
+            return await base.SaveChangesAsync(tumunuKabulEt, iptal);
+        }
+        if (Database.CurrentTransaction is { } acikIslem)
+        {
+            return await DenetimiSirayaAlarakKaydetAsync(denetimler, acikIslem.TransactionId, tumunuKabulEt, iptal);
+        }
+        await using var islem = await Database.BeginTransactionAsync(iptal);
+        var sayi = await DenetimiSirayaAlarakKaydetAsync(denetimler, islem.TransactionId, tumunuKabulEt, iptal);
+        await islem.CommitAsync(iptal);
+        return sayi;
+    }
+
+    internal IReadOnlyList<DenetimKaydi> BekleyenDenetimleriAl(Guid islemId)
+    {
+        var bekleyenler = _bekleyenDenetimler.Where(b => b.IslemId == islemId).Select(b => b.Kayit).ToList();
+        _bekleyenDenetimler.Clear();
+        return bekleyenler;
+    }
+
+    private async Task<int> DenetimiSirayaAlarakKaydetAsync(List<DenetimKaydi> denetimler, Guid islemId, bool tumunuKabulEt, CancellationToken iptal)
+    {
+        foreach (var kayit in denetimler)
+        {
+            Entry(kayit).State = EntityState.Detached;
+        }
+        try
+        {
+            var sayi = await base.SaveChangesAsync(tumunuKabulEt, iptal);
+            _bekleyenDenetimler.AddRange(denetimler.Select(k => (islemId, k)));
+            return sayi + denetimler.Count;
+        }
+        catch
+        {
+            foreach (var kayit in denetimler)
+            {
+                Entry(kayit).State = EntityState.Added;
+            }
+            throw;
+        }
     }
 
     private void SepettenCikarilanlariAyikla()

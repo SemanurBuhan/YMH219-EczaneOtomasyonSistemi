@@ -255,7 +255,7 @@ public sealed class EszamanlilikTestleri : IAsyncLifetime
             await KullaniciEkleAsync("mehmet", Rol.Eczaci);
             var ayseId = await _vt.TekDegerAsync<Guid>("SELECT id FROM kimlik.kullanicilar WHERE kullanici_adi = 'ayse'");
             var mehmetId = await _vt.TekDegerAsync<Guid>("SELECT id FROM kimlik.kullanicilar WHERE kullanici_adi = 'mehmet'");
-            await _vt.KomutAsync($"INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem) VALUES ('{Guid.NewGuid()}', now(), '{ayseId}', 'ayse', {(int)DenetimIslemiIcinUrunEklendi()}), ('{Guid.NewGuid()}', now(), '{mehmetId}', 'mehmet', {(int)DenetimIslemiIcinUrunEklendi()})");
+            await _vt.KomutAsync($"INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem, sira, onceki_ozet, ozet, ozet_surumu) VALUES ('{Guid.NewGuid()}', now(), '{ayseId}', 'ayse', {(int)DenetimIslemiIcinUrunEklendi()}, 1, 'ilk', 'ilk', 1), ('{Guid.NewGuid()}', now(), '{mehmetId}', 'mehmet', {(int)DenetimIslemiIcinUrunEklendi()}, 2, 'ilk', 'iki', 1)");
             await using var ayse = new Bilgisayar(_vt);
             await using var mehmet = new Bilgisayar(_vt);
             await ayse.GirisAsync("ayse", Parola);

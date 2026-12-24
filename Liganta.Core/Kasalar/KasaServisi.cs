@@ -17,8 +17,9 @@ public sealed class KasaServisi : IKasaServisi, ISatisOlayDinleyicisi
     private readonly IOturum _oturum;
     private readonly TimeProvider _saat;
     private readonly IDenetimKaydedici _denetim;
+    private readonly IDenetimZinciriServisi? _zincir;
 
-    public KasaServisi(IKasaRepository kasalar, IYetkiDenetleyici yetki, IOturum oturum, TimeProvider saat, IDenetimKaydedici denetim)
+    public KasaServisi(IKasaRepository kasalar, IYetkiDenetleyici yetki, IOturum oturum, TimeProvider saat, IDenetimKaydedici denetim, IDenetimZinciriServisi? zincir = null)
     {
         ArgumentNullException.ThrowIfNull(kasalar);
         ArgumentNullException.ThrowIfNull(yetki);
@@ -30,6 +31,7 @@ public sealed class KasaServisi : IKasaServisi, ISatisOlayDinleyicisi
         _oturum = oturum;
         _saat = saat;
         _denetim = denetim;
+        _zincir = zincir;
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
@@ -125,6 +127,10 @@ public sealed class KasaServisi : IKasaServisi, ISatisOlayDinleyicisi
         var ozet = GunSonuOzeti.Olustur(oturum);
         await _denetim.KaydetAsync(DenetimIslemi.GunSonuYapildi,
             $"Gün sonu: beklenen {Para.Metin(ozet.BeklenenNakit)}, sayılan {Para.Metin(ozet.SayilanNakit!.Value)}. {ozet.FarkMetni} {ozet.PosMetni}", iptal);
+        if (_zincir is not null)
+        {
+            await _zincir.GunlukOzetiYazAsync(iptal);
+        }
         return ozet;
     }
 

@@ -1,3 +1,5 @@
+using Liganta.Core.Denetim;
+using Liganta.Data.Repolar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -68,7 +70,9 @@ public sealed class SemaVeGocTestleri
             INSERT INTO kimlik.kullanicilar (id, kullanici_adi, ad_soyad, rol, parola_ozeti, aktif, olusturma_tarihi, son_giris_tarihi)
             VALUES ('{Guid.NewGuid()}', 'eczaci', 'Yakup Buhan', 0, 'PBKDF2-SHA256$600000$x$y', true, '2026-12-17 09:00:00', NULL);
             INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem, aciklama)
-            VALUES ('{Guid.NewGuid()}', '2026-12-17 09:30:00', NULL, 'eczaci', 0, 'giriş');
+            VALUES ('{Guid.NewGuid()}', '2026-12-17 09:30:00', NULL, 'eczaci', 0, 'giriş'),
+                   ('{Guid.NewGuid()}', '2026-12-17 09:45:30.123456', NULL, NULL, 5, NULL),
+                   ('{Guid.NewGuid()}', '2026-12-17 09:40:00', NULL, 'eczaci', 1, 'çıkış; şğüöçı');
             """);
 
         await using (var baglam = _vt.YeniBaglam())
@@ -89,7 +93,13 @@ public sealed class SemaVeGocTestleri
             ["eczaci|0|"],
             await _vt.SatirlarAsync("SELECT kullanici_adi, hatali_giris_sayisi, kilit_bitis_zamani FROM kimlik.kullanicilar"));
         Assert.Equal(1L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM stok.karekod_kutulari"));
-        Assert.Equal(1L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM kimlik.denetim_kayitlari"));
+        await using (var baglam = _vt.YeniBaglam())
+        {
+            var kayitlar = await new DenetimZinciriRepository(baglam).SiraylaGetirAsync();
+            var sonuc = new ZincirDogrulayici(new Sha256OzetHesaplayici()).Dogrula(kayitlar, []);
+            Assert.True(sonuc.SaglamMi, sonuc.Mesaj);
+            Assert.Equal(3, sonuc.KayitSayisi);
+        }
         Assert.Equal(0L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM kimlik.eczane"));
     }
 
@@ -172,7 +182,7 @@ public sealed class SemaVeGocTestleri
             """);
 
         Assert.Equal(
-            ["ix_karekod_kutulari_gtin_seri_no", "ix_kullanicilar_kullanici_adi", "ix_partiler_urun_id_parti_no_son_kullanma_tarihi", "ix_urunler_barkod"],
+            ["ix_denetim_kayitlari_sira", "ix_karekod_kutulari_gtin_seri_no", "ix_kullanicilar_kullanici_adi", "ix_partiler_urun_id_parti_no_son_kullanma_tarihi", "ix_urunler_barkod"],
             benzersiz);
     }
 

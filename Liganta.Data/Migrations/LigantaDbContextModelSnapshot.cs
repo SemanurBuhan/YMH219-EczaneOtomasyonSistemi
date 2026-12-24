@@ -176,6 +176,26 @@ namespace Liganta.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("kullanici_id");
 
+                    b.Property<string>("OncekiOzet")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("onceki_ozet");
+
+                    b.Property<string>("Ozet")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ozet");
+
+                    b.Property<short>("OzetSurumu")
+                        .HasColumnType("smallint")
+                        .HasColumnName("ozet_surumu");
+
+                    b.Property<long>("Sira")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sira");
+
                     b.Property<DateTime>("Tarih")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("tarih");
@@ -185,6 +205,10 @@ namespace Liganta.Data.Migrations
 
                     b.HasIndex("KullaniciId")
                         .HasDatabaseName("ix_denetim_kayitlari_kullanici_id");
+
+                    b.HasIndex("Sira")
+                        .IsUnique()
+                        .HasDatabaseName("ix_denetim_kayitlari_sira");
 
                     b.HasIndex("Tarih")
                         .HasDatabaseName("ix_denetim_kayitlari_tarih");

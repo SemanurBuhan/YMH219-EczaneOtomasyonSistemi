@@ -19,8 +19,8 @@ public sealed class AcikVeresiyeBolumu : TabloBolumu<AcikVeresiyeSatiri>
             new(nameof(AcikVeresiyeSatiri.Ad), "Hesap", 280, 130),
             new(nameof(AcikVeresiyeSatiri.Tur), "Tür", 80, 60),
             new(nameof(AcikVeresiyeSatiri.Borc), "Borç", 120, 90, Para.SutunBicimi),
-            new(nameof(AcikVeresiyeSatiri.Limit), "Limit", 120, 90),
-            new(nameof(AcikVeresiyeSatiri.Kalan), "Daha yazılabilir", 130, 90)
+            new(nameof(AcikVeresiyeSatiri.Limit), "Limit", 120, 90, Sagda: true),
+            new(nameof(AcikVeresiyeSatiri.Kalan), "Daha yazılabilir", 130, 90, Sagda: true)
         ])
     {
         ArgumentNullException.ThrowIfNull(cariler);

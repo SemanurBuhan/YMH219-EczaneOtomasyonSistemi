@@ -101,7 +101,7 @@ public sealed class YetkiVeOturumTestleri : IAsyncLifetime
         await eczaci.GirisAsync("eczaci", Parola);
         await kalfa.CalistirAsync<IStokServisi, IReadOnlyList<StokDusumu>>(s => s.StokDusAsync(_urunId, 1));
         var kalfaId = kalfa.Oturum.KullaniciId!.Value;
-        await _vt.KomutAsync($"INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem) VALUES ('{Guid.NewGuid()}', now(), '{kalfaId}', 'kalfa', {(int)Core.Denetim.DenetimIslemi.UrunEklendi})");
+        await _vt.KomutAsync($"INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem, sira, onceki_ozet, ozet, ozet_surumu) VALUES ('{Guid.NewGuid()}', now(), '{kalfaId}', 'kalfa', {(int)Core.Denetim.DenetimIslemi.UrunEklendi}, (SELECT coalesce(max(sira), 0) + 1 FROM kimlik.denetim_kayitlari), 'ilk', 'ilk', 1)");
 
         var pasif = await eczaci.CalistirAsync<IKullaniciYonetimServisi, KullaniciSilmeSonucu>(s => s.SilAsync(kalfaId));
         Assert.Equal(KullaniciSilmeTuru.Pasiflestirildi, pasif.Tur);
@@ -124,7 +124,7 @@ public sealed class YetkiVeOturumTestleri : IAsyncLifetime
         await kalfa.GirisAsync("kalfa", Parola);
         await eczaci.GirisAsync("eczaci", Parola);
         var kalfaId = kalfa.Oturum.KullaniciId!.Value;
-        await _vt.KomutAsync($"INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem) VALUES ('{Guid.NewGuid()}', now(), '{kalfaId}', 'kalfa', {(int)Core.Denetim.DenetimIslemi.UrunEklendi})");
+        await _vt.KomutAsync($"INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem, sira, onceki_ozet, ozet, ozet_surumu) VALUES ('{Guid.NewGuid()}', now(), '{kalfaId}', 'kalfa', {(int)Core.Denetim.DenetimIslemi.UrunEklendi}, (SELECT coalesce(max(sira), 0) + 1 FROM kimlik.denetim_kayitlari), 'ilk', 'ilk', 1)");
         await eczaci.CalistirAsync<IKullaniciYonetimServisi, KullaniciSilmeSonucu>(s => s.SilAsync(kalfaId));
         await Assert.ThrowsAsync<OturumGecersizHatasi>(() => kalfa.CalistirAsync<IStokServisi, IReadOnlyList<StokDusumu>>(s => s.StokDusAsync(_urunId, 1)));
 

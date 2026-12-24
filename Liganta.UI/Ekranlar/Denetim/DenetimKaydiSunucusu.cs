@@ -20,6 +20,7 @@ public sealed class DenetimKaydiSunucusu
     private readonly TimeProvider _saat;
     private readonly IYetkiDenetleyici _yetki;
     private readonly SemaphoreSlim _veriKilidi;
+    private readonly IDenetimZinciriServisi _zincir;
     private CancellationTokenSource? _listeIptal;
 
     public DenetimKaydiSunucusu(
@@ -28,7 +29,8 @@ public sealed class DenetimKaydiSunucusu
         IKullaniciRepository kullanicilar,
         TimeProvider saat,
         IYetkiDenetleyici yetki,
-        SemaphoreSlim veriKilidi)
+        SemaphoreSlim veriKilidi,
+        IDenetimZinciriServisi zincir)
     {
         ArgumentNullException.ThrowIfNull(gorunum);
         ArgumentNullException.ThrowIfNull(kayitlar);
@@ -42,6 +44,8 @@ public sealed class DenetimKaydiSunucusu
         _saat = saat;
         _yetki = yetki;
         _veriKilidi = veriKilidi;
+        ArgumentNullException.ThrowIfNull(zincir);
+        _zincir = zincir;
     }
 
     public static IReadOnlyList<IslemSecenegi> IslemSecenekleri { get; } =
@@ -92,6 +96,41 @@ public sealed class DenetimKaydiSunucusu
 
         _gorunum.FiltreleriHazirla(bugun.AddDays(-(VarsayilanGunSayisi - 1)), bugun, kullaniciAdlari, IslemSecenekleri);
         await ListeleAsync(bugun.AddDays(-(VarsayilanGunSayisi - 1)), bugun, null, null, iptal);
+    }
+
+    public async Task ZinciriDogrulaAsync(CancellationToken iptal = default)
+    {
+        _gorunum.YukleniyorGoster(true);
+        try
+        {
+            ZincirSonucu sonuc;
+            await _veriKilidi.WaitAsync(iptal);
+            try
+            {
+                sonuc = await _zincir.DogrulaAsync(iptal);
+            }
+            finally
+            {
+                _veriKilidi.Release();
+            }
+            _gorunum.BozukKaydiIsaretle(sonuc.BozukKayitId);
+            _gorunum.MesajGoster(sonuc.Mesaj, sonuc.SaglamMi ? DurumRengi.Uygun : DurumRengi.Risk);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (YetkisizIslemHatasi hata)
+        {
+            _gorunum.MesajGoster(hata.Message, DurumRengi.Risk);
+        }
+        catch (Exception hata) when (!iptal.IsCancellationRequested)
+        {
+            _gorunum.MesajGoster($"Zincir doğrulanamadı. Veritabanı bağlantısını kontrol edip yeniden deneyin. Ayrıntı: {hata.GetBaseException().Message}", DurumRengi.Risk);
+        }
+        finally
+        {
+            _gorunum.YukleniyorGoster(false);
+        }
     }
 
     public async Task ListeleAsync(DateOnly? ilkGun, DateOnly? sonGun, string? kullaniciAdi, DenetimIslemi? islem, CancellationToken iptal = default)

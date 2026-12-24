@@ -29,6 +29,19 @@ internal sealed class DenetimKaydiEslemesi : IEntityTypeConfiguration<DenetimKay
         kayit.Property(d => d.Aciklama)
             .HasMaxLength(DenetimKaydi.AciklamaEnFazlaUzunluk);
 
+        kayit.Property(d => d.Sira).IsRequired();
+        kayit.HasIndex(d => d.Sira).IsUnique();
+
+        kayit.Property(d => d.OncekiOzet)
+            .HasMaxLength(DenetimZinciri.OzetUzunlugu)
+            .IsRequired();
+
+        kayit.Property(d => d.Ozet)
+            .HasMaxLength(DenetimZinciri.OzetUzunlugu)
+            .IsRequired();
+
+        kayit.Property(d => d.OzetSurumu).IsRequired();
+
         kayit.Ignore(d => d.IslemAdi);
     }
 }

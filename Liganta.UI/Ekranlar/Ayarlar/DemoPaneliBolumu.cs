@@ -31,7 +31,6 @@ public partial class DemoPaneliBolumu : XtraScrollableControl, IDemoPaneliGorunu
         _kutular[DisSistemTuru.Its] = itsKutusu;
         _kutular[DisSistemTuru.Pos] = posKutusu;
         _kutular[DisSistemTuru.Sms] = smsKutusu;
-        _kutular[DisSistemTuru.EFatura] = eFaturaKutusu;
         foreach (var kutu in _kutular.Values)
         {
             foreach (var durum in Durumlar)
@@ -52,6 +51,8 @@ public partial class DemoPaneliBolumu : XtraScrollableControl, IDemoPaneliGorunu
             altBaslikEtiketi.Appearance.Options.UseForeColor = true;
             sifirlaAciklamasi.Appearance.ForeColor = _tema.Etkin.IkincilMetin;
             sifirlaAciklamasi.Appearance.Options.UseForeColor = true;
+            kurcalaAciklamasi.Appearance.ForeColor = _tema.Etkin.IkincilMetin;
+            kurcalaAciklamasi.Appearance.Options.UseForeColor = true;
         }
     }
 
@@ -129,18 +130,8 @@ public partial class DemoPaneliBolumu : XtraScrollableControl, IDemoPaneliGorunu
         y = numaralarEtiketi.Bottom + Olcu.Ol(this, 16);
         varsayilanDugmesi.Top = y;
         y = varsayilanDugmesi.Bottom + Olcu.Ol(this, 32);
-        sifirlaDugmesi.Top = y;
-        var aciklamaX = sifirlaDugmesi.Right + Olcu.Ol(this, 20);
-        var aciklamaGen = kullanilabilir - aciklamaX;
-        if (aciklamaGen >= Olcu.Ol(this, 240))
-        {
-            sifirlaAciklamasi.SetBounds(aciklamaX, y, aciklamaGen, Olcu.Yukseklik(sifirlaAciklamasi, aciklamaGen));
-        }
-        else
-        {
-            sifirlaAciklamasi.SetBounds(0, sifirlaDugmesi.Bottom + Olcu.Ol(this, 8), genislik, Olcu.Yukseklik(sifirlaAciklamasi, genislik));
-        }
-        var altSinir = Math.Max(sifirlaDugmesi.Bottom, sifirlaAciklamasi.Bottom) - ust + Olcu.Ol(this, 8);
+        y = DugmeyiVeAciklamayiKoy(kurcalaDugmesi, kurcalaAciklamasi, y, genislik, kullanilabilir) + Olcu.Ol(this, 32);
+        var altSinir = DugmeyiVeAciklamayiKoy(sifirlaDugmesi, sifirlaAciklamasi, y, genislik, kullanilabilir) - ust + Olcu.Ol(this, 8);
         if (!AutoScroll)
         {
             AutoScroll = true;
@@ -151,6 +142,22 @@ public partial class DemoPaneliBolumu : XtraScrollableControl, IDemoPaneliGorunu
         }
     }
 
+    private int DugmeyiVeAciklamayiKoy(SimpleButton dugme, LabelControl aciklama, int y, int genislik, int kullanilabilir)
+    {
+        dugme.Top = y;
+        var aciklamaX = dugme.Right + Olcu.Ol(this, 20);
+        var aciklamaGen = kullanilabilir - aciklamaX;
+        if (aciklamaGen >= Olcu.Ol(this, 240))
+        {
+            aciklama.SetBounds(aciklamaX, y, aciklamaGen, Olcu.Yukseklik(aciklama, aciklamaGen));
+        }
+        else
+        {
+            aciklama.SetBounds(0, dugme.Bottom + Olcu.Ol(this, 8), genislik, Olcu.Yukseklik(aciklama, genislik));
+        }
+        return Math.Max(dugme.Bottom, aciklama.Bottom);
+    }
+
     public void BildirimGoster(string mesaj, bool hata)
     {
         if (IsDisposed)
@@ -158,6 +165,7 @@ public partial class DemoPaneliBolumu : XtraScrollableControl, IDemoPaneliGorunu
             return;
         }
         altBaslikEtiketi.Text = mesaj;
+        PerformLayout();
         if (_tema is not null)
         {
             var renk = _tema.DurumRenginiGetir(hata ? DurumRengi.Risk : DurumRengi.Uygun).Yazi;
@@ -207,6 +215,14 @@ public partial class DemoPaneliBolumu : XtraScrollableControl, IDemoPaneliGorunu
     }
 
     private void VarsayilanaDonTiklandi(object? gonderen, EventArgs e) => _sunucu?.VarsayilanaDon();
+
+    private void KurcalaTiklandi(object? gonderen, EventArgs e)
+    {
+        if (_sunucu is { } sunucu)
+        {
+            _isler?.Baslat(sunucu.KaydiKurcalaAsync, "KurcalaTiklandi");
+        }
+    }
 
     private void SifirlaTiklandi(object? gonderen, EventArgs e)
     {

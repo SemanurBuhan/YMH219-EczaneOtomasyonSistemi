@@ -75,8 +75,8 @@ public sealed class BuyukVeriTestleri : IAsyncLifetime
             SELECT gen_random_uuid(), '0' || x.barkod, 'SN' || p.n, sp.parti_no, sp.son_kullanma_tarihi, sp.id, 'Stokta'
             FROM p JOIN stok.partiler sp ON sp.id = p.id JOIN katalog.urunler x ON x.id = p.urun_id
             WHERE p.n % 2 = 0;
-            INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem, aciklama)
-            SELECT gen_random_uuid(), now() - make_interval(mins => i), NULL, CASE WHEN i % 3 = 0 THEN 'kalfa' ELSE 'eczaci' END, i % 10, 'üretilmiş'
+            INSERT INTO kimlik.denetim_kayitlari (id, tarih, kullanici_id, kullanici_adi, islem, aciklama, sira, onceki_ozet, ozet, ozet_surumu)
+            SELECT gen_random_uuid(), now() - make_interval(mins => i), NULL, CASE WHEN i % 3 = 0 THEN 'kalfa' ELSE 'eczaci' END, i % 10, 'üretilmiş', i, '', '', 1
             FROM generate_series(1, 200000) i;
             """ + kur + "ANALYZE;", HazirlikZamanAsimi);
     }

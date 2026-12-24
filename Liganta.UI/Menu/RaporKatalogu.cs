@@ -45,7 +45,8 @@ public static class RaporKatalogu
             hizmetler.GetRequiredService<IKullaniciRepository>(),
             hizmetler.GetRequiredService<TimeProvider>(),
             hizmetler.GetRequiredService<IYetkiDenetleyici>(),
-            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit),
+            hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit,
+            hizmetler.GetRequiredService<IDenetimZinciriServisi>()),
             hizmetler.GetRequiredService<IsTakipcisi>());
         return ekran;
     }

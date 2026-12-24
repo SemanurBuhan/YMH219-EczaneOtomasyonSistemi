@@ -14,19 +14,22 @@ public sealed class DemoPaneliSunucusu
     private readonly IDemoVeriSifirlayici _sifirlayici;
     private readonly IOturum _oturum;
     private readonly SemaphoreSlim _kilit;
+    private readonly IDenetimKurcalayici _kurcalayici;
 
     public DemoPaneliSunucusu(
         IDemoPaneliGorunumu gorunum,
         ISimulatorAyarlari ayarlar,
         IDemoVeriSifirlayici sifirlayici,
         IOturum oturum,
-        SemaphoreSlim kilit)
+        SemaphoreSlim kilit,
+        IDenetimKurcalayici kurcalayici)
     {
         _gorunum = gorunum ?? throw new ArgumentNullException(nameof(gorunum));
         _ayarlar = ayarlar ?? throw new ArgumentNullException(nameof(ayarlar));
         _sifirlayici = sifirlayici ?? throw new ArgumentNullException(nameof(sifirlayici));
         _oturum = oturum ?? throw new ArgumentNullException(nameof(oturum));
         _kilit = kilit ?? throw new ArgumentNullException(nameof(kilit));
+        _kurcalayici = kurcalayici ?? throw new ArgumentNullException(nameof(kurcalayici));
     }
 
     public void Yukle()
@@ -61,6 +64,36 @@ public sealed class DemoPaneliSunucusu
         _gorunum.DurumlariGoster(_ayarlar.Durumlar);
         _gorunum.SenaryoyuGoster(_ayarlar.SiradakiReceteSenaryosu);
         _gorunum.BildirimGoster("Tüm dış sistemler varsayılan durumuna döndü; sıradaki reçete rastgele.", false);
+    }
+
+    public async Task KaydiKurcalaAsync(CancellationToken iptal)
+    {
+        try
+        {
+            string mesaj;
+            await _kilit.WaitAsync(iptal);
+            try
+            {
+                mesaj = await _kurcalayici.KurcalaAsync(iptal);
+            }
+            finally
+            {
+                _kilit.Release();
+            }
+            _gorunum.BildirimGoster(mesaj, false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (InvalidOperationException hata)
+        {
+            _gorunum.BildirimGoster(hata.Message, true);
+        }
+        catch (Exception hata)
+        {
+            HataYoneticisi.Gunluge("Bir kaydı kurcala", hata);
+            _gorunum.BildirimGoster(KullaniciHataMesaji.Olustur(hata, HataYoneticisi.GunlukKlasoru), true);
+        }
     }
 
     public const int SifirlamaAdimSayisi = 4;

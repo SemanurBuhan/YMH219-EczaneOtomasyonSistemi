@@ -12,5 +12,7 @@ public interface IDenetimKaydiGorunumu
 
     void MesajGoster(string mesaj, DurumRengi renk);
 
+    void BozukKaydiIsaretle(Guid? kayitId);
+
     void ListeleDugmesiniAyarla(bool etkin);
 }
