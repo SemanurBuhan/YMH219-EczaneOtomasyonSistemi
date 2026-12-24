@@ -1,6 +1,8 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Eczane;
+using Liganta.Core.Gunluk;
 using Liganta.Core.Kimlik;
+using Liganta.UI.Uygulama;
 
 namespace Liganta.UI.Ekranlar.Giris;
 
@@ -24,6 +26,7 @@ public sealed class GirisSunucusu
     private readonly IGirisEkraniServisi _ekranServisi;
     private readonly IIlkKurulumServisi _kurulumServisi;
     private readonly IAnaSayfaOzetServisi _ozetServisi;
+    private readonly IOrnekVeriYukleyici _ornekVeri;
     private readonly SemaphoreSlim _veriKilidi = new(1, 1);
     private bool _mesgul;
 
@@ -32,18 +35,21 @@ public sealed class GirisSunucusu
         IGirisServisi girisServisi,
         IGirisEkraniServisi ekranServisi,
         IIlkKurulumServisi kurulumServisi,
-        IAnaSayfaOzetServisi ozetServisi)
+        IAnaSayfaOzetServisi ozetServisi,
+        IOrnekVeriYukleyici ornekVeri)
     {
         ArgumentNullException.ThrowIfNull(gorunum);
         ArgumentNullException.ThrowIfNull(girisServisi);
         ArgumentNullException.ThrowIfNull(ekranServisi);
         ArgumentNullException.ThrowIfNull(kurulumServisi);
         ArgumentNullException.ThrowIfNull(ozetServisi);
+        ArgumentNullException.ThrowIfNull(ornekVeri);
         _gorunum = gorunum;
         _girisServisi = girisServisi;
         _ekranServisi = ekranServisi;
         _kurulumServisi = kurulumServisi;
         _ozetServisi = ozetServisi;
+        _ornekVeri = ornekVeri;
     }
 
     public async Task YukleAsync(CancellationToken iptal = default)
@@ -71,18 +77,78 @@ public sealed class GirisSunucusu
 
     private async Task EkraniYukleAsync(CancellationToken iptal)
     {
+        var bilgi = await _ekranServisi.BilgiGetirAsync(iptal);
+        _gorunum.EczaneGoster(bilgi.EczaneMetni);
+        if (bilgi.KurulumGerekli)
         {
-            var bilgi = await _ekranServisi.BilgiGetirAsync(iptal);
-            _gorunum.EczaneGoster(bilgi.EczaneMetni);
-            if (bilgi.KurulumGerekli)
+            SecimeDon();
+            return;
+        }
+        _gorunum.KutucuklariGoster(bilgi.Kutucuklar);
+        var ozet = await _ozetServisi.OzetGetirAsync(iptal);
+        _gorunum.SolPaneliGoster($"{ozet.Selam}.", ozet.IsSayisiMetni, ozet.Isler.Select(i => i.Baslik).ToList());
+    }
+
+    public void SecimeDon()
+    {
+        if (_mesgul)
+        {
+            return;
+        }
+        _gorunum.SolPaneliGoster("Hoş geldiniz.", "Liganta kullanıma hazır.", ["Kendi eczanenizi kurabilir ya da örnek verilerle deneyebilirsiniz."]);
+        _gorunum.SecimiGoster();
+    }
+
+    public void YeniEczaneSec()
+    {
+        if (_mesgul)
+        {
+            return;
+        }
+        _gorunum.SolPaneliGoster("Hoş geldiniz.", "Eczanenizi kuralım.",
+        [
+            "Eczane bilgilerinizi ve eczacı hesabınızı yazın.",
+            "Stoğunuzu, çalışanlarınızı ve kasayı sonraki adımda hazırlarsınız."
+        ]);
+        _gorunum.KurulumuGoster();
+    }
+
+    public async Task OrnekVerileriYukleAsync(CancellationToken iptal = default)
+    {
+        if (_mesgul)
+        {
+            return;
+        }
+        _mesgul = true;
+        _gorunum.OrnekVeriDurumuGoster("Örnek veriler hazırlanıyor, yaklaşık 15 saniye sürer.", true, false);
+        var ilerleme = new Progress<string>(metin =>
+        {
+            if (_mesgul)
             {
-                _gorunum.SolPaneliGoster("Hoş geldiniz.", "Kuruluma başlayalım.", ["Eczane bilgilerinizi ve eczacı hesabınızı sağdaki forma yazın."]);
-                _gorunum.KurulumuGoster();
-                return;
+                _gorunum.OrnekVeriDurumuGoster($"{metin}…", true, false);
             }
-            _gorunum.KutucuklariGoster(bilgi.Kutucuklar);
-            var ozet = await _ozetServisi.OzetGetirAsync(iptal);
-            _gorunum.SolPaneliGoster($"{ozet.Selam}.", ozet.IsSayisiMetni, ozet.Isler.Select(i => i.Baslik).ToList());
+        });
+        try
+        {
+            await KilitliAsync(async () =>
+            {
+                await _ornekVeri.YukleAsync(iptal, ilerleme);
+                _gorunum.GirisiGoster("Örnek veriler hazır. Kişi seçip giriş yapın; parolalar README'nin Demo hesapları bölümünde.");
+                await EkraniYukleAsync(iptal);
+                return true;
+            }, iptal);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception hata)
+        {
+            HataYoneticisi.Gunluge("Örnek veri yükleme", hata);
+            _gorunum.OrnekVeriDurumuGoster("Örnek veriler yüklenemedi, hiçbir kayıt eklenmedi. " + KullaniciHataMesaji.Olustur(hata, HataYoneticisi.GunlukKlasoru), false, true);
+        }
+        finally
+        {
+            _mesgul = false;
         }
     }
 

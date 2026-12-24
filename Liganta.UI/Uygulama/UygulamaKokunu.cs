@@ -182,7 +182,7 @@ public sealed class UygulamaKokunu : IDisposable
         ilerleme?.Report(IlerlemeTablolar);
         await baglam.Database.MigrateAsync(iptal);
         await using var islem = await baglam.Database.BeginTransactionAsync(iptal);
-        await new DemoVeriYukleyici().YukleAsync(baglam, TurkiyeSaati.SimdiUtc(saat), iptal, ilerleme);
+        await new DemoVeriYukleyici().KurallariYukleAsync(baglam, TurkiyeSaati.SimdiUtc(saat), iptal);
         await islem.CommitAsync(iptal);
     }
 

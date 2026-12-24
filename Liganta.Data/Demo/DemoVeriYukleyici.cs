@@ -35,6 +35,10 @@ public sealed class DemoVeriYukleyici
 
     public const string SifirlamaAciklamasi = "Demo verisi sıfırlandı";
 
+    public const string OrnekVeriAciklamasi = "İlk açılışta örnek veriler yüklendi";
+
+    public const string KurulumYapilmisMesaji = "Bu bilgisayarda kurulum yapılmış. Örnek veriler yalnızca ilk açılışta yüklenir; sonradan Ayarlar > Demo paneli kullanılır.";
+
     public const DenetimIslemi SifirlamaDenetimIslemi = DenetimIslemi.DemoVerisiSifirlandi;
 
     public static readonly IReadOnlyList<DemoHesabi> DemoHesaplari =
@@ -101,7 +105,7 @@ public sealed class DemoVeriYukleyici
         }
     }
 
-    public const string IlerlemeSilme = "Eski demo verisi siliniyor";
+    public const string IlerlemeSilme = "Eski kayıtlar siliniyor";
 
     public const string IlerlemeUrunler = "1.200 ürün, stok partileri ve karekodlu kutular yükleniyor";
 
@@ -109,7 +113,13 @@ public sealed class DemoVeriYukleyici
 
     public const string IlerlemeSatislar = "90 günlük satış geçmişi yükleniyor";
 
-    public async Task SifirlaAsync(LigantaDbContext baglam, DateTime simdi, string? sifirlayanKullaniciAdi, CancellationToken iptal = default, IProgress<string>? ilerleme = null)
+    public Task SifirlaAsync(LigantaDbContext baglam, DateTime simdi, string? sifirlayanKullaniciAdi, CancellationToken iptal = default, IProgress<string>? ilerleme = null) =>
+        SilipYukleAsync(baglam, simdi, sifirlayanKullaniciAdi, SifirlamaAciklamasi, false, iptal, ilerleme);
+
+    public Task OrnekVerilerleBaslatAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default, IProgress<string>? ilerleme = null) =>
+        SilipYukleAsync(baglam, simdi, null, OrnekVeriAciklamasi, true, iptal, ilerleme);
+
+    private async Task SilipYukleAsync(LigantaDbContext baglam, DateTime simdi, string? sifirlayanKullaniciAdi, string aciklama, bool yalnizcaBosken, CancellationToken iptal, IProgress<string>? ilerleme)
     {
         ArgumentNullException.ThrowIfNull(baglam);
 
@@ -117,6 +127,11 @@ public sealed class DemoVeriYukleyici
         if (baglam.Database.IsNpgsql())
         {
             await PostgreSqlSiraliIslem.VeriKilidiniTekBasinaAlAsync(baglam, iptal);
+        }
+
+        if (yalnizcaBosken && await baglam.Kullanicilar.AnyAsync(iptal))
+        {
+            throw new InvalidOperationException(KurulumYapilmisMesaji);
         }
 
         ilerleme?.Report(IlerlemeSilme);
@@ -135,7 +150,7 @@ public sealed class DemoVeriYukleyici
             SifirlamaDenetimIslemi,
             sifirlayan?.Id,
             sifirlayan?.KullaniciAdi ?? (kullaniciAdi.Length == 0 ? null : kullaniciAdi),
-            SifirlamaAciklamasi));
+            aciklama));
         await baglam.SaveChangesAsync(iptal);
 
         await islem.CommitAsync(iptal);

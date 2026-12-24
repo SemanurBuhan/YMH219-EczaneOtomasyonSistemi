@@ -1,5 +1,7 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Data;
 using Liganta.UI.Tema;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Liganta.UI.Ekranlar.Giris;
@@ -17,7 +19,10 @@ public static class GirisAkisi
             sp.GetRequiredService<IGirisServisi>(),
             sp.GetRequiredService<IGirisEkraniServisi>(),
             sp.GetRequiredService<IIlkKurulumServisi>(),
-            sp.GetRequiredService<IAnaSayfaOzetServisi>()));
+            sp.GetRequiredService<IAnaSayfaOzetServisi>(),
+            new OrnekVeriYukleyici(
+                hizmetler.GetRequiredService<IDbContextFactory<LigantaDbContext>>(),
+                hizmetler.GetRequiredService<TimeProvider>())));
         if (!string.IsNullOrWhiteSpace(mesaj))
         {
             ekran.Shown += (_, _) => ekran.HataGoster(mesaj);

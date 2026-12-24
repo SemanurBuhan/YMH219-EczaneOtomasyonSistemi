@@ -24,6 +24,12 @@ public interface IGirisGorunumu
 
     void KurulumuGoster();
 
+    void SecimiGoster();
+
+    void GirisiGoster(string altBaslik);
+
+    void OrnekVeriDurumuGoster(string mesaj, bool mesgul, bool hata);
+
     void KurulumHatalariniTemizle();
 
     void KurulumHatasiGoster(string alan, string mesaj);

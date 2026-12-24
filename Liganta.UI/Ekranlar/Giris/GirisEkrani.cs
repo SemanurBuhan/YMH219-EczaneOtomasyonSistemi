@@ -21,7 +21,10 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
     private readonly Dictionary<string, LabelControl> _kurulumHatalari = [];
     private GirisSunucusu? _sunucu;
     private GirisKutucugu? _seciliKisi;
+    private readonly IlkAcilisSecimi _secim = new() { Visible = false };
+    private readonly SimpleButton _geriDugmesi = new() { Text = "Geri", TabIndex = 25 };
     private bool _kurulumModu;
+    private bool _secimModu;
 
     public GirisEkrani()
         : this(null)
@@ -51,6 +54,11 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
             AmblemiCiz();
             surumEtiketi.Text = $"Sürüm {SurumMetni()}";
         }
+        KurulumGeriDugmesiniEkle();
+        sagPanel.Controls.Add(_secim);
+        _secim.YeniEczaneSecildi += (_, _) => _sunucu?.YeniEczaneSec();
+        _secim.OrnekVeriSecildi += (_, _) => OrnekVeriSecildi();
+        _secim.SizeChanged += (_, _) => DuzeniOrtala();
         sagPanel.Resize += (_, _) => DuzeniOrtala();
         girisDuzeni.SizeChanged += (_, _) => DuzeniOrtala();
         kurulumDuzeni.SizeChanged += (_, _) => DuzeniOrtala();
@@ -188,11 +196,86 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
             return;
         }
         _kurulumModu = true;
+        _secimModu = false;
+        _secim.Visible = false;
         girisDuzeni.Visible = false;
         kurulumDuzeni.Visible = true;
         _cerceve.IstemciYuksekliginiAyarla((int)Math.Round(720 * DeviceDpi / 96f));
         CenterToScreen();
         eczaneAdiKutusu.Focus();
+    }
+
+    public void SecimiGoster()
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        _kurulumModu = false;
+        _secimModu = true;
+        girisDuzeni.Visible = false;
+        kurulumDuzeni.Visible = false;
+        _secim.PaletiUygula(_tema?.Etkin ?? TemaPaleti.Aydinlik);
+        _secim.MesajGoster(string.Empty, DurumRengi.Bilgi);
+        _secim.MesgulGoster(false);
+        _secim.Visible = true;
+        DuzeniOrtala();
+    }
+
+    public void GirisiGoster(string altBaslik)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        _kurulumModu = false;
+        _secimModu = false;
+        _secim.Visible = false;
+        kurulumDuzeni.Visible = false;
+        altBaslikEtiketi.Text = altBaslik;
+        girisDuzeni.Visible = true;
+        DuzeniOrtala();
+    }
+
+    public void OrnekVeriDurumuGoster(string mesaj, bool mesgul, bool hata)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        _secim.MesgulGoster(mesgul);
+        _secim.MesajGoster(mesaj, hata ? DurumRengi.Risk : DurumRengi.Bilgi);
+    }
+
+    private void OrnekVeriSecildi()
+    {
+        if (_sunucu is { } sunucu)
+        {
+            _isler.Baslat(iptal => sunucu.OrnekVerileriYukleAsync(iptal), "ornek-veri");
+        }
+    }
+
+    private void KurulumGeriDugmesiniEkle()
+    {
+        var satir = new TableLayoutPanel
+        {
+            ColumnCount = 2,
+            RowCount = 1,
+            Size = kurulumDugmesi.Size,
+            Margin = kurulumDugmesi.Margin
+        };
+        satir.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28F));
+        satir.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 72F));
+        satir.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        kurulumDuzeni.Controls.Remove(kurulumDugmesi);
+        _geriDugmesi.Dock = DockStyle.Fill;
+        _geriDugmesi.Margin = new Padding(0, 0, 8, 0);
+        _geriDugmesi.Click += (_, _) => _sunucu?.SecimeDon();
+        kurulumDugmesi.Dock = DockStyle.Fill;
+        kurulumDugmesi.Margin = Padding.Empty;
+        satir.Controls.Add(_geriDugmesi, 0, 0);
+        satir.Controls.Add(kurulumDugmesi, 1, 0);
+        kurulumDuzeni.Controls.Add(satir, 0, 24);
     }
 
     public void KurulumHatalariniTemizle()
@@ -252,7 +335,7 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
 
     private void DuzeniOrtala()
     {
-        TableLayoutPanel etkin = _kurulumModu ? kurulumDuzeni : girisDuzeni;
+        Control etkin = _secimModu ? _secim : _kurulumModu ? kurulumDuzeni : girisDuzeni;
         var x = Math.Max(0, (sagPanel.ClientSize.Width - etkin.Width) / 2);
         var y = Math.Max(0, (sagPanel.ClientSize.Height - etkin.Height) / 2);
         etkin.Location = new Point(x, y);
@@ -329,6 +412,7 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
         var palet = _tema.Etkin;
         AnaDugmeBicimi.Uygula(girisDugmesi, palet);
         AnaDugmeBicimi.Uygula(kurulumDugmesi, palet);
+        _secim.PaletiUygula(palet);
         var risk = _tema.DurumRenginiGetir(DurumRengi.Risk).Yazi;
         foreach (var etiket in _kurulumHatalari.Values.Append(hataEtiketi))
         {
