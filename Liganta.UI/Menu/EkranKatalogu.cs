@@ -239,6 +239,17 @@ public static class EkranKatalogu
             hizmetler.GetRequiredService<IsTakipcisi>());
         var ekran = new SiparisVeAlimEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
         ekran.MalKabulBagla(malKabul);
+        var yetki = hizmetler.GetRequiredService<IYetkiDenetleyici>();
+        if (yetki.YetkisiVarMi(Yetki.SiparisOnerisi))
+        {
+            ekran.OneriBagla(() => Aktarmali(
+                new SiparisOnerisiBolumu(
+                    hizmetler.GetRequiredService<TemaYoneticisi>(),
+                    hizmetler.GetRequiredService<ISiparisOnerisiServisi>(),
+                    hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit,
+                    hizmetler.GetRequiredService<IsTakipcisi>()),
+                yetki.YetkisiVarMi(Yetki.SiparisOnerisi)));
+        }
         return ekran;
     }
 

@@ -113,6 +113,8 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IBozukKarekodServisi, BozukKarekodServisi>();
         hizmetler.AddScoped<IStokServisi, StokServisi>();
         hizmetler.AddScoped<IDemoKarekodServisi, DemoKarekodServisi>();
+        hizmetler.AddScoped<IStokHiziRepository, StokHiziRepository>();
+        hizmetler.AddScoped<ISiparisOnerisiServisi, SiparisOnerisiServisi>();
         hizmetler.AddScoped<ISatisRepository, SatisRepository>();
         hizmetler.AddScoped<IAskidakiKutuRepository, AskidakiKutuRepository>();
         hizmetler.AddScoped<ISatisServisi, SatisServisi>();
