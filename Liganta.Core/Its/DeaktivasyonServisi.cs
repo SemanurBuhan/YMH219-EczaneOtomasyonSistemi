@@ -78,7 +78,7 @@ public sealed class DeaktivasyonServisi : IDeaktivasyonServisi
         StoktaOlmali(kutu);
         var parti = await PartiGetirAsync(kutu, iptal);
         var adlar = await _urunler.AdlariGetirAsync([parti.UrunId], iptal);
-        return new DeaktivasyonAdayi(kutu.Id, parti.UrunId, adlar.GetValueOrDefault(parti.UrunId, StokServisi.SilinmisUrunAdi), kutu.SeriNo, kutu.PartiNo, kutu.SonKullanmaTarihi);
+        return new DeaktivasyonAdayi(kutu.Id, parti.UrunId, adlar.GetValueOrDefault(parti.UrunId, StokServisi.SilinmisUrunAdi), kutu.SeriNo, kutu.PartiNo, kutu.SonKullanmaTarihi, Deaktivasyon.SecilebilirNedenler(kutu.SonKullanmaTarihi, TurkiyeSaati.Bugun(_saat)));
     }
 
     public async Task DeaktiveEtAsync(Guid kutuId, DeaktivasyonNedeni neden, string? aciklama, CancellationToken iptal = default)
@@ -87,6 +87,10 @@ public sealed class DeaktivasyonServisi : IDeaktivasyonServisi
         var kullaniciId = _oturum.KullaniciId ?? throw new YetkisizIslemHatasi(Yetki.MalKabul, false);
         var temizAciklama = Deaktivasyon.AciklamaDogrula(neden, aciklama);
         var ilk = await _kutular.KutuGetirAsync(kutuId, iptal) ?? throw new ItsHatasi("Kutu bulunamadı.");
+        if (!Deaktivasyon.SecilebilirNedenler(ilk.SonKullanmaTarihi, TurkiyeSaati.Bugun(_saat)).Contains(neden))
+        {
+            throw new ItsHatasi($"Bu kutunun miadı {ilk.SonKullanmaTarihi:dd.MM.yyyy} tarihinde dolacak; \"{Deaktivasyon.NedenAdi(neden)}\" seçilemez. Başka bir neden seçin.");
+        }
         var urunId = (await PartiGetirAsync(ilk, iptal)).UrunId;
         var seriNo = await _sira.SiraylaAsync(SiraAnahtarlari.UrunStoklari([urunId]), async t =>
         {

@@ -50,6 +50,9 @@ public class Deaktivasyon
         _ => throw new ArgumentOutOfRangeException(nameof(neden), neden, "Tanımsız deaktivasyon nedeni.")
     };
 
+    public static IReadOnlyList<DeaktivasyonNedeni> SecilebilirNedenler(DateOnly sonKullanmaTarihi, DateOnly bugun) =>
+        Enum.GetValues<DeaktivasyonNedeni>().Where(n => n != DeaktivasyonNedeni.MiadiGecti || sonKullanmaTarihi < bugun).ToList();
+
     public static string? AciklamaDogrula(DeaktivasyonNedeni neden, string? aciklama)
     {
         _ = NedenAdi(neden);

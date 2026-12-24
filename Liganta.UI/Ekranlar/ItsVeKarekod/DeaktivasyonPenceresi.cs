@@ -42,11 +42,6 @@ public sealed class DeaktivasyonPenceresi : IslemliPencere
         _kutuBilgisi = EtiketEkle(string.Empty, FontStyle.Bold);
         EtiketEkle("Neden");
         _neden.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
-        foreach (var neden in Enum.GetValues<DeaktivasyonNedeni>())
-        {
-            _neden.Properties.Items.Add(Deaktivasyon.NedenAdi(neden));
-        }
-        _neden.SelectedIndex = 0;
         KutuEkle(_neden);
         EtiketEkle("Açıklama (Diğer seçilirse zorunlu)");
         _aciklama.Properties.MaxLength = Deaktivasyon.AciklamaEnFazlaUzunluk;
@@ -70,8 +65,15 @@ public sealed class DeaktivasyonPenceresi : IslemliPencere
         _aday = aday;
         _kutuBilgisi.Text = aday is null
             ? "Kutu henüz seçilmedi."
-            : $"{aday.UrunAdi}\nSeri no {aday.SeriNo}, parti {aday.PartiNo}, miat {aday.SonKullanmaTarihi:MM.yyyy}";
+            : $"{aday.UrunAdi}\nSeri no {aday.SeriNo}, parti {aday.PartiNo}, miad {aday.SonKullanmaTarihi:MM.yyyy}";
         _onay.Enabled = aday is not null;
+        _neden.Properties.Items.Clear();
+        foreach (var neden in aday?.Nedenler ?? [])
+        {
+            _neden.Properties.Items.Add(Deaktivasyon.NedenAdi(neden));
+        }
+        _neden.Enabled = aday is not null;
+        _neden.SelectedIndex = aday is null ? -1 : 0;
         Yerlestir();
     }
 
@@ -89,7 +91,7 @@ public sealed class DeaktivasyonPenceresi : IslemliPencere
         {
             return;
         }
-        await _kaydet(aday.KutuId, (DeaktivasyonNedeni)_neden.SelectedIndex, _aciklama.Text);
+        await _kaydet(aday.KutuId, aday.Nedenler[_neden.SelectedIndex], _aciklama.Text);
         DialogResult = DialogResult.OK;
     }, "deaktivasyon-kaydet");
 }

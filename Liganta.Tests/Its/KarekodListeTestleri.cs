@@ -17,6 +17,20 @@ public sealed class KarekodListeTestleri
         Assert.Equal("Numune", new Deaktivasyon(Kutu(), DeaktivasyonNedeni.Diger, " Numune ", Simdi, Guid.NewGuid()).Aciklama);
     }
 
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(0, false)]
+    [InlineData(30, false)]
+    public void E11_Miadi_Gecti_Nedeni_Yalniz_Miadi_Gecmis_Kutuda_Secilir(int kalanGun, bool secilebilir)
+    {
+        var bugun = new DateOnly(2026, 12, 24);
+
+        var nedenler = Deaktivasyon.SecilebilirNedenler(bugun.AddDays(kalanGun), bugun);
+
+        Assert.Equal(secilebilir, nedenler.Contains(DeaktivasyonNedeni.MiadiGecti));
+        Assert.Contains(DeaktivasyonNedeni.Kirildi, nedenler);
+    }
+
     [Fact]
     public void E11_Bozuk_Karekod_Durumu_Sirayla_Ilerler()
     {

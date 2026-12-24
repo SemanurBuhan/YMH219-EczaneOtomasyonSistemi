@@ -106,6 +106,19 @@ public sealed class KarekodListePostgreSqlTestleri : IAsyncLifetime
     private static string Karekod(string seriNo) => $"01{Gtin14}1728123110LOT1{GS}21{seriNo}";
 
     [Fact]
+    public async Task E11_Miadi_Gecmemis_Kutu_Miadi_Gecti_Diye_Deaktive_Edilemez()
+    {
+        var aday = await BulAsync(Karekod("SN1"));
+        var onceki = await MiktarAsync();
+
+        var hata = await Assert.ThrowsAsync<ItsHatasi>(() => KapatAsync(aday.KutuId, DeaktivasyonNedeni.MiadiGecti));
+
+        Assert.DoesNotContain(DeaktivasyonNedeni.MiadiGecti, aday.Nedenler);
+        Assert.Contains("seçilemez", hata.Message);
+        Assert.Equal(onceki, await MiktarAsync());
+    }
+
+    [Fact]
     public async Task E11_Deaktive_Edilen_Kutu_Stoktan_Duser_Ve_Itse_Bildirilir()
     {
         var aday = await BulAsync(Karekod("SN1"));
