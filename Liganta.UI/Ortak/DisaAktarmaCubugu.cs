@@ -16,6 +16,10 @@ public partial class DisaAktarmaCubugu : UserControl
     [DefaultValue("Liste")]
     public string EkranAdi { get; set; } = "Liste";
 
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public bool Yetkili { get; private set; } = true;
+
     public static void YetkiyiUygula(Control kok, bool yetkiVar)
     {
         ArgumentNullException.ThrowIfNull(kok);
@@ -23,6 +27,7 @@ public partial class DisaAktarmaCubugu : UserControl
         {
             if (alt is DisaAktarmaCubugu cubuk)
             {
+                cubuk.Yetkili = yetkiVar;
                 cubuk.Visible = yetkiVar;
             }
             else

@@ -46,6 +46,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
     private ReceteKontrolSonucu? _kontrol;
     private bool _kontrolEdiliyor;
 
+    private readonly bool _listelerAktarilabilir;
     private readonly LabelControl _baslik = new() { Text = "Reçete karşıla" };
     private readonly LabelControl[] _adimlar = AdimAdlari.Select(_ => new LabelControl()).ToArray();
     private readonly PanelControl _mesajKutusu = new();
@@ -100,10 +101,11 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
     private readonly KisayolluDugme _nakit = new() { Text = "Nakit al", Kisayol = "F9" };
     private readonly SimpleButton _kart = new() { Text = "Kartla al" };
 
-    public ReceteKarsilamaEkrani(TemaYoneticisi tema)
+    public ReceteKarsilamaEkrani(TemaYoneticisi tema, bool listelerAktarilabilir)
     {
         ArgumentNullException.ThrowIfNull(tema);
         _tema = tema;
+        _listelerAktarilabilir = listelerAktarilabilir;
         _kontrolPaneli = new KontrolPaneli(tema);
         Name = "ReceteKarsilamaEkrani";
         Size = new Size(1100, 720);
@@ -1156,7 +1158,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
 
     public Guid? ReceteSec(string baslik, string aciklama, IReadOnlyList<ReceteListeSatiri> satirlar, string? acmaMetni)
     {
-        using var pencere = new ReceteListesiPenceresi(baslik, aciklama, satirlar, acmaMetni);
+        using var pencere = new ReceteListesiPenceresi(baslik, aciklama, satirlar, acmaMetni, _listelerAktarilabilir);
         return pencere.ShowDialog(FindForm()) == DialogResult.OK ? pencere.SecilenId : null;
     }
 

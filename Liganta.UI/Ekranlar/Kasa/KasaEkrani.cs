@@ -137,8 +137,11 @@ public sealed class KasaEkrani : UserControl
         _gorunum.OptionsView.ShowIndicator = false;
         _gorunum.OptionsView.ColumnAutoWidth = true;
         _gorunum.RowHeight = 34;
-        _tablo.SetBounds(0, 30, 570, 400);
+        _tablo.SetBounds(0, 30, 570, 352);
         _tablo.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        var aktarma = new DisaAktarmaCubugu { Tablo = _tablo, EkranAdi = "Kasa hareketleri", Dock = DockStyle.None };
+        aktarma.SetBounds(0, 386, 570, 48);
+        aktarma.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
         _ozet.AutoSizeMode = LabelAutoSizeMode.None;
         _ozet.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
         _ozet.SetBounds(0, 438, 570, 70);
@@ -166,7 +169,7 @@ public sealed class KasaEkrani : UserControl
         _gunSonuSonucu.SetBounds(16, 368, 308, 130);
         kart.Controls.AddRange([kartBaslik, _beklenen, sayilanEtiketi, _sayilan, _posGirildi, _pos, notEtiketi, _not, _gunSonu, _gunSonuSonucu]);
 
-        _acikPanel.Controls.AddRange([hareketBasligi, _tablo, _ozet, kart]);
+        _acikPanel.Controls.AddRange([hareketBasligi, _tablo, aktarma, _ozet, kart]);
         Controls.AddRange([_baslik, _altBaslik, _masraf, _paraYatir, _paraCek, _mesaj, _kapaliPanel, _acikPanel]);
         _masraf.Anchor = _paraYatir.Anchor = _paraCek.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         _mesaj.Anchor = _kapaliPanel.Anchor = _altBaslik.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -275,6 +278,7 @@ public sealed class KasaEkrani : UserControl
             sutun.Caption = sutun.FieldName switch { "Saat" => "Saat", "Tur" => "İşlem", "Tutar" => "Tutar", _ => "Açıklama" };
             sutun.Width = sutun.FieldName switch { "Saat" => 60, "Tur" => 150, "Tutar" => 110, _ => 260 };
         }
+        ParaSutunlari.Genislet(_gorunum, _gorunum.Columns["Saat"], "00:00 ");
         ParaSutunlari.Sigdir(_gorunum);
         _ozet.Text = $"Nakit satış {Para.Metin(oturum.NakitSatisToplami)}, kartlı toplam {Para.Metin(oturum.KartToplami)}, masraf {Para.Metin(oturum.MasrafToplami)}.";
         _beklenen.Text = $"Kasada olması gereken nakit: {Para.Metin(oturum.BeklenenNakit)}";

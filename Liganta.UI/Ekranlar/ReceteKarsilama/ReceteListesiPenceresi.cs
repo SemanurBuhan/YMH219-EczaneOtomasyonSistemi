@@ -9,7 +9,7 @@ public sealed class ReceteListesiPenceresi : XtraForm
 {
     private readonly GridView _gorunum = new();
 
-    public ReceteListesiPenceresi(string baslik, string aciklama, IReadOnlyList<ReceteListeSatiri> satirlar, string? acmaMetni)
+    public ReceteListesiPenceresi(string baslik, string aciklama, IReadOnlyList<ReceteListeSatiri> satirlar, string? acmaMetni, bool aktarilabilir)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(baslik);
         ArgumentNullException.ThrowIfNull(satirlar);
@@ -88,6 +88,12 @@ public sealed class ReceteListesiPenceresi : XtraForm
         ClientSize = new Size(genislik + 2 * ic, dugmeY + dugmeYuk + ic);
         Controls.AddRange([etiket, tablo, kapat]);
         CancelButton = kapat;
+        if (aktarilabilir)
+        {
+            var aktarma = new DisaAktarmaCubugu { Tablo = tablo, EkranAdi = baslik, Dock = DockStyle.None, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+            aktarma.SetBounds(0, dugmeY + dugmeYuk - Olcu.Ol(this, 48), Olcu.Ol(this, 348), Olcu.Ol(this, 48));
+            Controls.Add(aktarma);
+        }
         if (acmaMetni is not null)
         {
             var ac = new SimpleButton { Text = acmaMetni, DialogResult = DialogResult.OK, Anchor = AnchorStyles.Bottom | AnchorStyles.Right };

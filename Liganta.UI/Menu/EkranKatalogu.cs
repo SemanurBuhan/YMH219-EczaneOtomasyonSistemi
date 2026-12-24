@@ -88,7 +88,9 @@ public static class EkranKatalogu
 
     private static Control ReceteKarsilamaOlustur(IServiceProvider hizmetler)
     {
-        var ekran = new ReceteKarsilamaEkrani(hizmetler.GetRequiredService<TemaYoneticisi>());
+        var ekran = new ReceteKarsilamaEkrani(
+            hizmetler.GetRequiredService<TemaYoneticisi>(),
+            hizmetler.GetRequiredService<IYetkiDenetleyici>().YetkisiVarMi(Yetki.DisaAktarma));
         ekran.SunucuBagla(new ReceteKarsilamaSunucusu(
             ekran,
             hizmetler.GetRequiredService<IServiceScopeFactory>(),

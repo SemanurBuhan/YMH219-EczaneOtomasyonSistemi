@@ -8,7 +8,7 @@ namespace Liganta.UI.Ekranlar.Hastalar;
 
 public sealed class TabloPenceresi : XtraForm
 {
-    public TabloPenceresi(string baslik, string aciklama, System.Collections.IEnumerable satirlar, IReadOnlyDictionary<string, (string Baslik, int Genislik)> sutunlar)
+    public TabloPenceresi(string baslik, string aciklama, System.Collections.IEnumerable satirlar, IReadOnlyDictionary<string, (string Baslik, int Genislik)> sutunlar, bool aktarilabilir)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(baslik);
         ArgumentNullException.ThrowIfNull(satirlar);
@@ -17,6 +17,7 @@ public sealed class TabloPenceresi : XtraForm
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
+        ShowIcon = false;
         ShowInTaskbar = false;
         ClientSize = new Size(820, 480);
 
@@ -30,19 +31,23 @@ public sealed class TabloPenceresi : XtraForm
         gorunum.OptionsView.ShowGroupPanel = false;
         gorunum.OptionsView.ShowIndicator = false;
         gorunum.RowHeight = 32;
+        gorunum.OptionsBehavior.AutoPopulateColumns = false;
         tablo.DataSource = satirlar;
-        gorunum.PopulateColumns();
-        foreach (GridColumn sutun in gorunum.Columns)
+        var metin = new DevExpress.XtraEditors.Repository.RepositoryItemMemoEdit { WordWrap = true };
+        tablo.RepositoryItems.Add(metin);
+        gorunum.OptionsView.RowAutoHeight = true;
+        var sira = 0;
+        foreach (var (alan, tanim) in sutunlar)
         {
-            if (sutunlar.TryGetValue(sutun.FieldName, out var tanim))
+            gorunum.Columns.Add(new GridColumn
             {
-                sutun.Caption = tanim.Baslik;
-                sutun.Width = tanim.Genislik;
-            }
-            else
-            {
-                sutun.Visible = false;
-            }
+                FieldName = alan,
+                Caption = tanim.Baslik,
+                Width = tanim.Genislik,
+                ColumnEdit = metin,
+                Visible = true,
+                VisibleIndex = sira++
+            });
         }
         Load += (_, _) => ParaSutunlari.Sigdir(gorunum);
         tablo.SetBounds(16, 44, 788, 380);
@@ -51,5 +56,11 @@ public sealed class TabloPenceresi : XtraForm
         var kapat = new SimpleButton { Text = "Kapat", DialogResult = DialogResult.Cancel, Size = new Size(100, 32), Location = new Point(704, 436), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
         Controls.AddRange([etiket, tablo, kapat]);
         CancelButton = kapat;
+        if (aktarilabilir)
+        {
+            var aktarma = new DisaAktarmaCubugu { Tablo = tablo, EkranAdi = baslik, Dock = DockStyle.None, Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
+            aktarma.SetBounds(16, 428, 688, 48);
+            Controls.Add(aktarma);
+        }
     }
 }

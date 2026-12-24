@@ -53,6 +53,7 @@ public sealed class HastalarEkrani : UserControl, IEnAzYukseklikBildiren
     private readonly ComboBoxEdit _esik = new();
     private readonly LabelControl _esikEtiketi = new() { Text = "İlacı bitecekleri kaç gün önceden göster" };
     private readonly GridControl _liste = new();
+    private readonly DisaAktarmaCubugu _aktarma = new() { EkranAdi = "Hastalar", Dock = DockStyle.None };
     private readonly GridView _listeGorunumu = new();
 
     private readonly PanelControl _detay = new();
@@ -261,7 +262,9 @@ public sealed class HastalarEkrani : UserControl, IEnAzYukseklikBildiren
             _esik.SetBounds(ic + gen - esikGen, y + (etiketYuk - _esik.Height) / 2, esikGen, _esik.Height);
             y += etiketYuk + Ol(8);
         }
-        _liste.SetBounds(0, y, _solKart.ClientSize.Width, Math.Max(Ol(80), _solKart.ClientSize.Height - y));
+        var aktarmaYuk = _aktarma.Yetkili ? Ol(48) : 0;
+        _liste.SetBounds(0, y, _solKart.ClientSize.Width, Math.Max(Ol(80), _solKart.ClientSize.Height - y - aktarmaYuk));
+        _aktarma.SetBounds(0, _liste.Bottom, _solKart.ClientSize.Width, Ol(48));
     }
 
     private void DetayiYerlestir()
@@ -425,7 +428,8 @@ public sealed class HastalarEkrani : UserControl, IEnAzYukseklikBildiren
         _listeGorunumu.FocusedRowChanged += (_, e) => SatirSecildi(e.FocusedRowHandle);
         _listeGorunumu.RowCellStyle += ListeHucresiniBoya;
         _liste.SetBounds(0, 136, 398, 442);
-        _solKart.Controls.AddRange([_arama, _tumu, _ilacBitiyor, _veresiyeVar, _esikEtiketi, _esik, _liste]);
+        _solKart.Controls.AddRange([_arama, _tumu, _ilacBitiyor, _veresiyeVar, _esikEtiketi, _esik, _liste, _aktarma]);
+        _aktarma.Tablo = _liste;
 
         _detay.BorderStyle = BorderStyles.Simple;
         _detay.SetBounds(448, 116, 614, 580);
@@ -735,19 +739,19 @@ public sealed class HastalarEkrani : UserControl, IEnAzYukseklikBildiren
     {
         var biten = _bitenler.Where(b => b.HastaId == hasta.Id).OrderBy(b => b.KalanGun).FirstOrDefault();
         _borclular.TryGetValue(hasta.Id, out var hesap);
-        var borcMetni = hesap is null ? string.Empty : $"veresiye {Para.Metin(hesap.Bakiye)}";
+        var borcMetni = hesap is null ? string.Empty : $"Veresiye {Para.Metin(hesap.Bakiye)}";
         if (!hasta.Aktif)
         {
             return new ListeSatiri(hasta.Id, hasta.KisaAd, "Pasif kayıt", DurumRengi.Bilgi);
         }
         if (biten is not null)
         {
-            var metin = $"{KisaIlac(biten.IlacAdi)}: {biten.DurumMetni}" + (borcMetni.Length > 0 ? $", {borcMetni}" : string.Empty);
+            var metin = (hesap is null ? string.Empty : $"Borç {Para.Metin(hesap.Bakiye)}, ") + $"{KisaIlac(biten.IlacAdi)}: {biten.DurumMetni}";
             return new ListeSatiri(hasta.Id, hasta.KisaAd, metin, biten.KalanGun <= 0 ? DurumRengi.Risk : DurumRengi.Uyari);
         }
         if (borcMetni.Length > 0)
         {
-            return new ListeSatiri(hasta.Id, hasta.KisaAd, char.ToUpper(borcMetni[0], System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) + borcMetni[1..], DurumRengi.Risk);
+            return new ListeSatiri(hasta.Id, hasta.KisaAd, borcMetni, DurumRengi.Risk);
         }
         return new ListeSatiri(hasta.Id, hasta.KisaAd, hasta.Telefon?.Maskeli ?? "Telefon kayıtlı değil", DurumRengi.Bilgi);
     }
@@ -1157,7 +1161,8 @@ public sealed class HastalarEkrani : UserControl, IEnAzYukseklikBildiren
                         [nameof(GonderilenSatiri.Sablon)] = ("Şablon", 100),
                         [nameof(GonderilenSatiri.Durum)] = ("Durum", 110),
                         [nameof(GonderilenSatiri.Metin)] = ("Mesaj", 340)
-                    });
+                    },
+                    _aktarma.Yetkili);
                 pencere.ShowDialog(FindForm());
             });
         });
@@ -1234,7 +1239,8 @@ public sealed class HastalarEkrani : UserControl, IEnAzYukseklikBildiren
                         [nameof(EkstreSatiri.Borc)] = ("Borç", 90),
                         [nameof(EkstreSatiri.Alacak)] = ("Alacak", 90),
                         [nameof(EkstreSatiri.Bakiye)] = ("Bakiye", 100)
-                    });
+                    },
+                    _aktarma.Yetkili);
                 pencere.ShowDialog(FindForm());
             });
         });

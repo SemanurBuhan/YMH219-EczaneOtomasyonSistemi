@@ -10,9 +10,10 @@ public sealed class ListePenceresi : XtraForm
     private readonly LabelControl _aciklama = new() { AutoSizeMode = LabelAutoSizeMode.None };
     private readonly GridControl _tablo = new();
     private readonly GridView _gorunum = new();
+    private readonly DisaAktarmaCubugu? _aktarma;
     private readonly SimpleButton _kapat = new() { Text = "Kapat", DialogResult = DialogResult.OK };
 
-    public ListePenceresi(string baslik, string aciklama, object satirlar, IReadOnlyList<TabloSutunu> sutunlar)
+    public ListePenceresi(string baslik, string aciklama, object satirlar, IReadOnlyList<TabloSutunu> sutunlar, bool aktarilabilir)
     {
         ArgumentNullException.ThrowIfNull(satirlar);
         ArgumentNullException.ThrowIfNull(sutunlar);
@@ -31,6 +32,11 @@ public sealed class ListePenceresi : XtraForm
         _tablo.DataSource = satirlar;
         CancelButton = AcceptButton = _kapat;
         Controls.AddRange([_aciklama, _tablo, _kapat]);
+        if (aktarilabilir)
+        {
+            _aktarma = new DisaAktarmaCubugu { Tablo = _tablo, EkranAdi = baslik, Dock = DockStyle.None };
+            Controls.Add(_aktarma);
+        }
     }
 
     protected override void OnLoad(EventArgs e)
@@ -63,6 +69,7 @@ public sealed class ListePenceresi : XtraForm
         var tabloUst = kenar + aciklamaYuk + Olcu.Ol(this, 8);
         var dugmeUst = ClientSize.Height - kenar - dugmeYuk;
         _tablo.SetBounds(kenar, tabloUst, genislik, Math.Max(Olcu.Ol(this, 80), dugmeUst - Olcu.Ol(this, 10) - tabloUst));
+        _aktarma?.SetBounds(kenar, dugmeUst + dugmeYuk - Olcu.Ol(this, 48), genislik - dugmeGen - Olcu.Ol(this, 8), Olcu.Ol(this, 48));
         _kapat.SetBounds(kenar + genislik - dugmeGen, dugmeUst, dugmeGen, dugmeYuk);
     }
 }

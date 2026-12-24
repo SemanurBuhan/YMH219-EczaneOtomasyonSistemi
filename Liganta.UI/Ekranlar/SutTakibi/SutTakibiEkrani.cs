@@ -44,6 +44,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
     private readonly LabelControl _sonBasligi = Etiket(12F, FontStyle.Bold);
     private readonly LabelControl _sonYok = Etiket();
     private readonly GridControl _tablo = new();
+    private readonly DisaAktarmaCubugu _aktarma = new() { EkranAdi = "SUT değişiklikleri", Dock = DockStyle.None };
     private readonly GridView _gorunum = new();
     private readonly KuralOzetKarti _kuralKarti = new();
     private readonly KesintiOneriKarti _kesintiKarti;
@@ -163,7 +164,8 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         _kuralKarti.ListeIstendi += (_, _) => KuralListesiniAc();
         _kesintiKarti.InceleIstendi += (_, _) => OneriyiIncele();
         _kesintiKarti.EkleIstendi += (_, _) => KesintiEkle();
-        Controls.AddRange([_baslik, _altBaslik, _tara, _mesaj, _bekleyenBasligi, _bekleyenYok, _guvence, _kuralKarti, _kesintiKarti, _sonBasligi, _sonYok, _tablo]);
+        _aktarma.Tablo = _tablo;
+        Controls.AddRange([_aktarma, _baslik, _altBaslik, _tara, _mesaj, _bekleyenBasligi, _bekleyenYok, _guvence, _kuralKarti, _kesintiKarti, _sonBasligi, _sonYok, _tablo]);
         _bekleyenBasligi.Text = "Onayınızı bekleyen değişiklikler";
         _mesaj.Visible = false;
     }
@@ -248,6 +250,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
             y = MetinKoy(_sonYok, uygula, kenar, y, icGen);
             Koy(_tablo, uygula, kenar, y, icGen, 1);
             _tablo.Visible = false;
+            _aktarma.Visible = false;
         }
         else
         {
@@ -256,6 +259,12 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
             var tabloYuk = Ol(40) + satirYuk * kararSayisi;
             Koy(_tablo, uygula, kenar, y, icGen, tabloYuk);
             y += tabloYuk;
+            _aktarma.Visible = _aktarma.Yetkili;
+            if (_aktarma.Yetkili)
+            {
+                Koy(_aktarma, uygula, kenar, y, icGen, Ol(48));
+                y += Ol(48);
+            }
         }
         return y + Ol(28);
     }
@@ -560,7 +569,8 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
                         new(nameof(KuralSatiri.Gecerlilik), "Geçerlilik", 150),
                         new(nameof(KuralSatiri.Durum), "Durum", 90),
                         new(nameof(KuralSatiri.Kaynak), "Kaynak", 200)
-            ]);
+                    ],
+                    _aktarma.Yetkili);
                 pencere.ShowDialog(FindForm());
             }
             catch (OperationCanceledException)
@@ -593,7 +603,8 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
                 new(nameof(KesintiListeSatiri.Gerekce), "SGK gerekçesi", 330),
                 new(nameof(KesintiListeSatiri.EReceteNo), "E-reçete", 100),
                 new(nameof(KesintiListeSatiri.Kural), "Kural", 120)
-            ]);
+            ],
+            _aktarma.Yetkili);
         pencere.ShowDialog(FindForm());
     }
 

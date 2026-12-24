@@ -23,6 +23,9 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
     {
         _tema = tema;
         InitializeComponent();
+        var aktarma = new DisaAktarmaCubugu { Tablo = tablo, EkranAdi = "Kullanıcılar" };
+        Controls.Add(aktarma);
+        Controls.SetChildIndex(aktarma, Controls.IndexOf(altPaneli));
         if (_tema is not null)
         {
             _tema.TemaDegisti += TemaDegisti;
