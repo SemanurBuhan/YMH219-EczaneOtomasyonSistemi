@@ -77,14 +77,15 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         tarihEtiketi.Text = tarihMetni;
     }
 
-    public void KartlariGoster(StokOzeti stok)
+    public void KartlariGoster(StokOzeti stok, GunSatisi? satis)
     {
         if (IsDisposed)
         {
             return;
         }
-        toplamDeger.Text = stok.ToplamUrunSayisi.ToString("N0", Turkce);
-        toplamAlt.Text = "Stok kartı açık ürünler";
+        toplamBaslik.Text = satis is null ? "Toplam ürün" : "Bugünkü satış";
+        toplamDeger.Text = satis?.TutarMetni ?? stok.ToplamUrunSayisi.ToString("N0", Turkce);
+        toplamAlt.Text = satis?.AciklamaMetni ?? "Stok kartı açık ürünler";
         kritikDeger.Text = stok.KritikVeTukenenMetni;
         kritikAlt.Text = "Sipariş verilmesi gereken ürünler";
         miatDeger.Text = $"{stok.MiadiYaklasanKutuSayisi.ToString("N0", Turkce)} kutu";
@@ -224,9 +225,18 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
 
     private void IsBaglantisiTiklandi(IlgilenilecekIs isBilgisi)
     {
-        if (isBilgisi.Tur == IlgilenilecekIsTuru.ItsFarki)
+        var ekran = isBilgisi.Tur switch
         {
-            EkranAcilmasiIstendi?.Invoke(this, EkranKatalogu.ItsBasligi);
+            IlgilenilecekIsTuru.ItsFarki => EkranKatalogu.ItsBasligi,
+            IlgilenilecekIsTuru.BekleyenRecete => EkranKatalogu.ReceteBasligi,
+            IlgilenilecekIsTuru.BitecekIlac or IlgilenilecekIsTuru.AcikVeresiye => EkranKatalogu.HastalarBasligi,
+            IlgilenilecekIsTuru.SutOnayi => EkranKatalogu.SutTakibiBasligi,
+            IlgilenilecekIsTuru.KapanmamisKasa => EkranKatalogu.KasaBasligi,
+            _ => null
+        };
+        if (ekran is not null)
+        {
+            EkranAcilmasiIstendi?.Invoke(this, ekran);
             return;
         }
         var filtre = isBilgisi.Tur switch

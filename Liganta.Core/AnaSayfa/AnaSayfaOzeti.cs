@@ -5,7 +5,8 @@ public sealed record AnaSayfaOzeti(
     string Selam,
     string TarihMetni,
     StokOzeti Stok,
-    IReadOnlyList<IlgilenilecekIs> Isler)
+    IReadOnlyList<IlgilenilecekIs> Isler,
+    GunSatisi? Satis = null)
 {
     public int IsSayisi => Isler.Count;
 

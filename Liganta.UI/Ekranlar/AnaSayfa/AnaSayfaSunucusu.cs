@@ -30,7 +30,7 @@ public sealed class AnaSayfaSunucusu
             var adimlar = await _baslangic.AdimlariGetirAsync(iptal);
             iptal.ThrowIfCancellationRequested();
             _gorunum.SelamGoster(GunSelami.KisiyeSelam(ozet.Zaman, _oturum.AdSoyad), ozet.TarihMetni);
-            _gorunum.KartlariGoster(ozet.Stok);
+            _gorunum.KartlariGoster(ozet.Stok, ozet.Satis);
             _gorunum.BaslangiciGoster(adimlar);
             _gorunum.IsleriGoster(ozet.Isler);
         }

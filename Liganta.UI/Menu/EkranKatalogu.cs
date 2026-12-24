@@ -32,19 +32,25 @@ public static class EkranKatalogu
 
     public const string KasaBasligi = "Kasa";
 
+    public const string ReceteBasligi = "Reçete karşıla";
+
+    public const string HastalarBasligi = "Hastalar ve veresiye";
+
+    public const string SutTakibiBasligi = "SUT takibi";
+
     public const string AyarlarBasligi = "Ayarlar";
 
     public static IReadOnlyList<EkranKaydi> Ekranlar { get; } =
     [
         new EkranKaydi(EkranGrubu.GunIci, "Ana sayfa", Keys.None, MenuSimgeleri.AnaSayfa, AnaSayfaOlustur),
-        new EkranKaydi(EkranGrubu.GunIci, "Reçete karşıla", Keys.F4, MenuSimgeleri.Recete, ReceteKarsilamaOlustur, Yetki.ReceteKarsilama),
+        new EkranKaydi(EkranGrubu.GunIci, ReceteBasligi, Keys.F4, MenuSimgeleri.Recete, ReceteKarsilamaOlustur, Yetki.ReceteKarsilama),
         new EkranKaydi(EkranGrubu.GunIci, "Perakende satış", Keys.F5, MenuSimgeleri.SatisCantasi, h => SatisOlustur(h), Yetki.Satis),
         new EkranKaydi(EkranGrubu.GunIci, KasaBasligi, Keys.None, MenuSimgeleri.Kasa, KasaOlustur),
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.Urunler, ItsBasligi, Keys.None, MenuSimgeleri.Karekod, ItsOlustur, Yetki.MalKabul),
-        new EkranKaydi(EkranGrubu.HastalarVeKurum, "Hastalar ve veresiye", Keys.None, MenuSimgeleri.Hastalar, HastalarOlustur, Yetki.Hastalar, Yetki.CariVeVeresiye),
-        new EkranKaydi(EkranGrubu.HastalarVeKurum, "SUT takibi", Keys.None, MenuSimgeleri.SutTakibi, SutTakibiOlustur, Yetki.SutTakibi, Yetki.FaturaVeKurumlar),
+        new EkranKaydi(EkranGrubu.HastalarVeKurum, HastalarBasligi, Keys.None, MenuSimgeleri.Hastalar, HastalarOlustur, Yetki.Hastalar, Yetki.CariVeVeresiye),
+        new EkranKaydi(EkranGrubu.HastalarVeKurum, SutTakibiBasligi, Keys.None, MenuSimgeleri.SutTakibi, SutTakibiOlustur, Yetki.SutTakibi, Yetki.FaturaVeKurumlar),
         new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.Raporlar, Yetki.DenetimKaydi),
         new EkranKaydi(EkranGrubu.Yonetim, AyarlarBasligi, Keys.None, MenuSimgeleri.Ayarlar, AyarlarOlustur, Yetki.Ayarlar, Yetki.DisaAktarma)
     ];

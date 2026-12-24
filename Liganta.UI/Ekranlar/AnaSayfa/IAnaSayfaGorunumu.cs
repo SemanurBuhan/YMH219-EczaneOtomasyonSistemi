@@ -6,7 +6,7 @@ public interface IAnaSayfaGorunumu
 {
     void SelamGoster(string selam, string tarihMetni);
 
-    void KartlariGoster(StokOzeti stok);
+    void KartlariGoster(StokOzeti stok, GunSatisi? satis);
 
     void BaslangiciGoster(IReadOnlyList<BaslangicAdimi> adimlar);
 

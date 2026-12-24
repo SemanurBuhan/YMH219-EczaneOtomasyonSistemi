@@ -135,6 +135,11 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<IKesintiServisi, KesintiServisi>();
         hizmetler.AddScoped<IYarimSatisServisi, YarimSatisServisi>();
         hizmetler.AddScoped<IFiyatListesiServisi, FiyatListesiServisi>();
+        hizmetler.AddScoped<IBekleyenIsKaynagi, BekleyenReceteIsi>();
+        hizmetler.AddScoped<IBekleyenIsKaynagi, KapanmamisKasaIsi>();
+        hizmetler.AddScoped<IBekleyenIsKaynagi, BitecekIlacIsi>();
+        hizmetler.AddScoped<IBekleyenIsKaynagi, SutOnayIsi>();
+        hizmetler.AddScoped<IBekleyenIsKaynagi, AcikVeresiyeIsi>();
         hizmetler.AddScoped<IAnaSayfaOzetServisi, AnaSayfaOzetServisi>();
         hizmetler.AddScoped<IBaslangicDurumuRepository, BaslangicDurumuRepository>();
         hizmetler.AddScoped<IBaslangicServisi, BaslangicServisi>();

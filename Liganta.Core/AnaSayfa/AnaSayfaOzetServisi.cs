@@ -18,8 +18,17 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
     private readonly TimeProvider _saat;
     private readonly IItsRepository? _its;
     private readonly IYetkiDenetleyici? _yetki;
+    private readonly IReadOnlyList<IBekleyenIsKaynagi> _kaynaklar;
+    private readonly IRaporServisi? _raporlar;
 
-    public AnaSayfaOzetServisi(IStokServisi stok, IUrunRepository urunler, TimeProvider saat, IItsRepository? its = null, IYetkiDenetleyici? yetki = null)
+    public AnaSayfaOzetServisi(
+        IStokServisi stok,
+        IUrunRepository urunler,
+        TimeProvider saat,
+        IItsRepository? its = null,
+        IYetkiDenetleyici? yetki = null,
+        IEnumerable<IBekleyenIsKaynagi>? kaynaklar = null,
+        IRaporServisi? raporlar = null)
     {
         ArgumentNullException.ThrowIfNull(stok);
         ArgumentNullException.ThrowIfNull(urunler);
@@ -29,6 +38,8 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
         _saat = saat;
         _its = its;
         _yetki = yetki;
+        _kaynaklar = kaynaklar?.ToList() ?? [];
+        _raporlar = raporlar;
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiYerel(_saat);
@@ -37,7 +48,7 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
     {
         var veri = await VeriTopla(iptal);
         var simdi = Simdi;
-        return new AnaSayfaOzeti(simdi, GunSelami.Selam(simdi), GunSelami.TarihMetni(simdi), veri.Ozet, veri.Isler);
+        return new AnaSayfaOzeti(simdi, GunSelami.Selam(simdi), GunSelami.TarihMetni(simdi), veri.Ozet, veri.Isler, await GunSatisiGetirAsync(iptal));
     }
 
     public async Task<StokOzeti> StokOzetiGetirAsync(CancellationToken iptal = default) => (await VeriTopla(iptal)).Ozet;
@@ -77,7 +88,7 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
         {
             isler.Add(TukenenStokIsi(tukenenler));
         }
-        if (_its is not null && (_yetki is null || _yetki.YetkisiVarMi(Yetki.MalKabul))
+        if (_its is not null && IzinliMi(Yetki.MalKabul)
             && await _its.SonKarsilastirmaAsync(iptal) is { FarkSayisi: > 0 } karsilastirma)
         {
             isler.Add(new IlgilenilecekIs(
@@ -89,7 +100,27 @@ public sealed class AnaSayfaOzetServisi : IAnaSayfaOzetServisi
                 ListeyiAcMetni));
         }
 
+        foreach (var kaynak in _kaynaklar.Where(k => IzinliMi(k.GerekliYetki)))
+        {
+            if (await kaynak.GetirAsync(iptal) is { } bekleyen)
+            {
+                isler.Add(bekleyen);
+            }
+        }
+
         return (ozet, isler.OrderBy(i => i.Onem).ThenBy(i => i.Tur).ToList());
+    }
+
+    private bool IzinliMi(Yetki yetki) => _yetki is null || _yetki.YetkisiVarMi(yetki);
+
+    private async Task<GunSatisi?> GunSatisiGetirAsync(CancellationToken iptal)
+    {
+        if (_raporlar is null || !IzinliMi(Yetki.Raporlar))
+        {
+            return null;
+        }
+        var gunler = await _raporlar.GunlukSatislariGetirAsync(2, iptal);
+        return new GunSatisi(gunler[0], gunler[1]);
     }
 
     private static IlgilenilecekIs MiadIsi(IReadOnlyList<MiadiYaklasanParti> partiler, int kutuSayisi, decimal toplamDeger)
