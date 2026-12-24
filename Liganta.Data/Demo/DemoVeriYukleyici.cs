@@ -547,7 +547,7 @@ public sealed class DemoVeriYukleyici
         }
         (DeaktivasyonNedeni Neden, string Aciklama, int GunOnce)[] kapatilanlar =
         [
-            (DeaktivasyonNedeni.Kirildi, "Raftan düştü, şişesi kırıldı", 12),
+            (DeaktivasyonNedeni.Kirildi, "Raftan düştü, kutusu ezildi", 12),
             (DeaktivasyonNedeni.Kayip, "Sayımda bulunamadı", 4)
         ];
         (BozukKarekodSorunu Sorun, string Depo, string Not, int Adim)[] bozuklar =
