@@ -32,6 +32,7 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
     private readonly LabelControl _baslik = new() { Text = Baslik };
     private readonly SimpleButton _temizle = new() { Text = "Temizle" };
     private readonly SimpleButton _kapat = new() { Text = "Kapat" };
+    private readonly LabelControl _selam = new();
     private readonly LabelControl _aciklama = new() { Text = AciklamaMetni };
     private readonly LabelControl _durum = new() { Text = AnahtarsizNotu, Visible = false };
     private readonly Panel _kap = new();
@@ -58,14 +59,15 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
 
         _baslik.Appearance.Font = new Font("Segoe UI Variable Display", 13F, FontStyle.Bold);
         _baslik.AutoSizeMode = LabelAutoSizeMode.None;
-        foreach (var etiket in new[] { _aciklama, _durum, _not })
+        foreach (var etiket in new[] { _selam, _aciklama, _durum, _not })
         {
             etiket.AutoSizeMode = LabelAutoSizeMode.None;
             etiket.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
             etiket.Appearance.TextOptions.VAlignment = VertAlignment.Top;
         }
-        _not.Appearance.Font = new Font("Segoe UI Variable Text", 9F);
-        _durum.Appearance.Font = new Font("Segoe UI Variable Text", 9F);
+        _selam.Appearance.Font = new Font("Segoe UI Variable Text", 11F, FontStyle.Bold);
+        _not.Appearance.Font = new Font("Segoe UI Variable Text", 10F);
+        _durum.Appearance.Font = new Font("Segoe UI Variable Text", 10F);
         _soru.Properties.MaxLength = AsistanServisi.EnFazlaSoruUzunlugu;
         _soru.Properties.NullValuePrompt = "Örneğin: Bu ay en çok satan ürünler";
         _soru.KeyDown += SoruTusu;
@@ -79,11 +81,12 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
         {
             var dugme = new SimpleButton { Text = oneri };
             dugme.Appearance.TextOptions.HAlignment = HorzAlignment.Near;
+            dugme.Padding = new Padding(Ol(12), Ol(4), Ol(12), Ol(4));
             dugme.Click += (_, _) => _sunucu?.Sor(oneri);
             _oneriDugmeleri.Add(dugme);
         }
 
-        _kap.Controls.AddRange([_aciklama, _durum, .. _oneriDugmeleri, _liste, _cubuk]);
+        _kap.Controls.AddRange([_selam, _aciklama, _durum, .. _oneriDugmeleri, _liste, _cubuk]);
         _cubuk.ValueChanged += (_, _) =>
         {
             if (!_cubukGuncelleniyor)
@@ -121,6 +124,12 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
     public void YapayZekaDurumunuAyarla(bool yapayZekaVar)
     {
         _durum.Visible = !yapayZekaVar;
+        IcerigiYerlestir(false);
+    }
+
+    public void SelamGoster(string selam)
+    {
+        _selam.Text = selam;
         IcerigiYerlestir(false);
     }
 
@@ -270,6 +279,10 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
             }
             y += yukseklik + sonraki;
         }
+        if (_selam.Text.Length > 0)
+        {
+            Koy(_selam, Olcu.Yukseklik(_selam, genislik), Ol(8));
+        }
         Koy(_aciklama, Olcu.Yukseklik(_aciklama, genislik), Ol(6));
         if (_durum.Visible)
         {
@@ -358,6 +371,7 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
         BackColor = palet.Yuzey;
         _kap.BackColor = palet.Yuzey;
         _baslik.Appearance.ForeColor = palet.Baslik;
+        _selam.Appearance.ForeColor = palet.Baslik;
         _aciklama.Appearance.ForeColor = palet.IkincilMetin;
         _not.Appearance.ForeColor = palet.IkincilMetin;
         _durum.Appearance.ForeColor = palet.Durum(DurumRengi.Uyari).Yazi;

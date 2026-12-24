@@ -19,6 +19,9 @@ public static class GunSelami
         return ad.Length == 0 ? Selam(zaman) : $"{Selam(zaman)}, {ad}";
     }
 
+    public static string AsistanSelami(DateTime zaman, string? adSoyad) =>
+        $"{KisiyeSelam(zaman, adSoyad)}. Size nasıl yardımcı olabilirim?";
+
     public static string TarihMetni(DateTime zaman) => zaman.ToString("dddd, d MMMM yyyy", Turkce);
 
     public static string IlkAd(string? adSoyad)

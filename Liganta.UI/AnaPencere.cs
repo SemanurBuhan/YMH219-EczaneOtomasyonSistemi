@@ -1,4 +1,5 @@
 using DevExpress.XtraEditors;
+using Liganta.Core.AnaSayfa;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Asistan;
 using Liganta.Core.Isler;
@@ -417,6 +418,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             _asistan.HedefIstendi += (_, hedef) => BeginInvoke(() => HedefeGit(hedef));
             icerikAlani.Controls.Add(_asistan);
         }
+        _asistan.SelamGoster(GunSelami.AsistanSelami(DateTime.Now, _oturum?.Bilgi?.AdSoyad));
         _asistan.Visible = true;
         _asistan.YapayZekaDurumunuAyarla(istemci.AnaVarMi || istemci.YedekVarMi);
         AsistaniYerlestir();
