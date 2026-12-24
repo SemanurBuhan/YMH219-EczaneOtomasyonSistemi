@@ -125,6 +125,17 @@ public sealed class MedulaSimulatoru : IMedulaServisi
         }
     }
 
+    public void BellegiSifirla()
+    {
+        lock (_kilit)
+        {
+            _islemler.Clear();
+            _karsilananlar.Clear();
+            _uretilenler.Clear();
+            _birlikteUretilenler.Clear();
+        }
+    }
+
     public bool UretildiMi(string eReceteNo)
     {
         lock (_kilit)

@@ -1,3 +1,4 @@
+using Liganta.Core.DisSistemler;
 using Liganta.Core.Zaman;
 using Liganta.Data;
 using Liganta.Data.Demo;
@@ -20,5 +21,6 @@ public sealed class DemoVeriSifirlayici : IDemoVeriSifirlayici
         await using var baglam = await _hizmetler.GetRequiredService<IDbContextFactory<LigantaDbContext>>().CreateDbContextAsync(iptal);
         var saat = _hizmetler.GetRequiredService<TimeProvider>();
         await new DemoVeriYukleyici().SifirlaAsync(baglam, TurkiyeSaati.SimdiUtc(saat), sifirlayanKullaniciAdi, iptal, ilerleme);
+        _hizmetler.GetRequiredService<MedulaSimulatoru>().BellegiSifirla();
     }
 }

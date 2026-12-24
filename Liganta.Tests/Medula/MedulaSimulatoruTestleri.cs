@@ -108,6 +108,18 @@ public class MedulaSimulatoruTestleri
     }
 
     [Fact]
+    public async Task Bellek_Sifirlaninca_Karsilanan_Recete_Yeniden_Karsilanabilir()
+    {
+        await _medula.ReceteKaydetAsync(Istek()).WaitAsync(Bekleme);
+        Assert.Equal(MedulaSonucTuru.Reddedildi, (await _medula.ReceteKaydetAsync(Istek()).WaitAsync(Bekleme)).Tur);
+
+        _simulator.BellegiSifirla();
+
+        Assert.Equal(0, _simulator.KaydedilenReceteSayisi);
+        Assert.NotNull((await _medula.ReceteKaydetAsync(Istek()).WaitAsync(Bekleme)).ProvizyonNo);
+    }
+
+    [Fact]
     public async Task Kullanici_Iptal_Ederse_Iptal_Sonucu_Doner()
     {
         _ayarlar.DurumAyarla(DisSistemTuru.Medula, SimulatorDurumu.Kilitlenme);
