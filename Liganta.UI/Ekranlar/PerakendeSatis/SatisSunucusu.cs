@@ -1,4 +1,5 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Cariler;
 using Liganta.Core.DisSistemler;
 using Liganta.Core.Gunluk;
 using Liganta.Core.Isler;
@@ -7,7 +8,9 @@ using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
 using Liganta.Core.Stok.Hatalar;
 using Liganta.Core.Urunler;
+using Liganta.Core.Zaman;
 using Liganta.UI.Ekranlar.MalKabul;
+using Liganta.UI.Ekranlar.ReceteKarsilama;
 using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
@@ -19,6 +22,8 @@ public sealed class SatisSunucusu
 {
     public const int AramaSonucuEnFazla = 30;
 
+    public const int MusteriEnFazla = 1000;
+
     public const string SepetBosMesaji = "Sepet boş. Önce ürünün barkodunu ya da karekodunu okutun ya da adını yazıp Enter'a basın.";
 
     private readonly ISatisGorunumu _gorunum;
@@ -27,6 +32,7 @@ public sealed class SatisSunucusu
     private readonly IsTakipcisi _isler;
     private readonly SemaphoreSlim _sira = new(1, 1);
     private Guid? _satisId;
+    private Guid? _hastaId;
     private CancellationTokenSource? _odemeIptali;
     private decimal _kalan;
 
@@ -64,6 +70,32 @@ public sealed class SatisSunucusu
         _isler.Baslat(iptal => IslemAsync(sp => OkutAsync(sp, temiz, iptal), iptal));
     }
 
+    public void DemoKutuOkut() =>
+        _isler.Baslat(iptal => IslemAsync(async sp =>
+        {
+            var karekod = await sp.GetRequiredService<IDemoKarekodServisi>().SatisIcinOnerAsync(iptal);
+            if (karekod is null)
+            {
+                _gorunum.MesajGoster("Stokta reçetesiz satılabilecek karekodlu kutu yok. Önce mal kabul yapın ya da stok dosyası yükleyin.", DurumRengi.Bilgi);
+                return;
+            }
+            await OkutAsync(sp, karekod, iptal);
+        }, iptal), "demo-kutu");
+
+    public void MusteriSec() =>
+        _isler.Baslat(iptal => IslemAsync(async sp =>
+        {
+            _gorunum.MesajiTemizle();
+            await MusteriSecAsync(sp, iptal);
+        }, iptal), "musteri");
+
+    public void MusteriyiKaldir() =>
+        _isler.Baslat(iptal => IslemAsync(async sp =>
+        {
+            _gorunum.MesajiTemizle();
+            await MusteriAtaAsync(sp, null, iptal);
+        }, iptal), "musteri");
+
     public void MiktarDegistir(Guid kalemId, int miktar) =>
         _isler.Baslat(iptal => IslemAsync(async sp =>
         {
@@ -86,6 +118,7 @@ public sealed class SatisSunucusu
         _isler.Baslat(iptal => IslemAsync(_ =>
         {
             _satisId = satisId;
+            _hastaId = null;
             return Task.CompletedTask;
         }, iptal));
 
@@ -115,7 +148,7 @@ public sealed class SatisSunucusu
     }
 
     private static bool BilinenHataMi(Exception hata) =>
-        hata is SatisHatasi or StokHatasi or YetkisizIslemHatasi or OturumGecersizHatasi or PosBaglantiHatasi;
+        hata is SatisHatasi or CariHatasi or StokHatasi or YetkisizIslemHatasi or OturumGecersizHatasi or PosBaglantiHatasi;
 
     private async Task BaslatAsync(Guid? acilacakSatis, CancellationToken iptal)
     {
@@ -204,14 +237,91 @@ public sealed class SatisSunucusu
             {
                 satis = null;
                 _satisId = null;
+                _hastaId = null;
             }
         }
         var sepet = satis is null ? SepetGorunumu.Bos : SepetGorunumu.Olustur(satis);
         _kalan = sepet.Kalan;
         _gorunum.SepetiGoster(sepet);
+        _gorunum.MusteriyiGoster(await MusteriGorunumuAsync(sp, satis, iptal));
         var digerleri = await sp.GetRequiredService<IYarimSatisServisi>().YarimKalanSatislariGetirAsync(iptal);
         _gorunum.DigerSatislariGoster(digerleri.Where(s => s.SatisId != _satisId).ToList());
         _gorunum.OkutmayaOdaklan();
+    }
+
+    private async Task<MusteriGorunumu?> MusteriGorunumuAsync(IServiceProvider sp, Satis? satis, CancellationToken iptal)
+    {
+        if (satis is not null)
+        {
+            _hastaId = satis.HastaId;
+        }
+        if (_hastaId is not { } hastaId)
+        {
+            return null;
+        }
+        var hasta = await sp.GetRequiredService<IHastaServisi>().GetirAsync(hastaId, iptal);
+        var durum = await sp.GetRequiredService<ICariServisi>().VeresiyeDurumuGetirAsync(hastaId, iptal);
+        var metin = durum.CariHesapId is null
+            ? "Veresiye hesabı yok"
+            : durum.VeresiyeYazilabilir
+                ? $"Borcu {Para.Metin(durum.Bakiye)}, {Para.Metin(durum.KalanLimit)} daha yazılabilir"
+                : $"Borcu {Para.Metin(durum.Bakiye)}, veresiye yazılamaz";
+        return new MusteriGorunumu(hasta.AdSoyad, metin, satis?.ReceteId is null);
+    }
+
+    private async Task MusteriSecAsync(IServiceProvider sp, CancellationToken iptal)
+    {
+        var bugun = TurkiyeSaati.Bugun(sp.GetRequiredService<TimeProvider>());
+        var hastalar = await sp.GetRequiredService<IHastaServisi>().ListeGetirAsync(null, MusteriEnFazla, iptal);
+        var secenekler = hastalar.Where(h => h.Aktif).Select(h => ReceteKarsilamaSunucusu.HastaSecenegiOlustur(h, bugun)).ToList();
+        if (secenekler.Count == 0)
+        {
+            _gorunum.MesajGoster("Kayıtlı hasta yok. Önce Hastalar ekranından hasta ekleyin.", DurumRengi.Bilgi);
+            return;
+        }
+        if (_gorunum.MusteriSec(secenekler) is { } secilen)
+        {
+            await MusteriAtaAsync(sp, secilen, iptal);
+        }
+    }
+
+    private async Task MusteriAtaAsync(IServiceProvider sp, Guid? hastaId, CancellationToken iptal)
+    {
+        if (_satisId is { } id)
+        {
+            await sp.GetRequiredService<ISatisServisi>().HastaAtaAsync(id, hastaId, iptal);
+        }
+        _hastaId = hastaId;
+    }
+
+    private async Task<bool> VeresiyeHazirlaAsync(IServiceProvider sp, CancellationToken iptal)
+    {
+        if (_hastaId is null)
+        {
+            await MusteriSecAsync(sp, iptal);
+        }
+        if (_hastaId is not { } hastaId)
+        {
+            _gorunum.MesajGoster("Veresiye için önce müşteriyi seçin; borç onun hesabına yazılır.", DurumRengi.Uyari);
+            return false;
+        }
+        var cari = sp.GetRequiredService<ICariServisi>();
+        var durum = await cari.VeresiyeDurumuGetirAsync(hastaId, iptal);
+        if (durum.CariHesapId is not null)
+        {
+            return true;
+        }
+        if (!sp.GetRequiredService<IYetkiDenetleyici>().YetkisiVarMi(Yetki.CariVeVeresiye))
+        {
+            _gorunum.MesajGoster(durum.Mesaj, DurumRengi.Uyari);
+            return false;
+        }
+        if (!_gorunum.OnayIste($"{durum.HastaKisaAd} için veresiye hesabı yok. {Para.Metin(CariHesap.VarsayilanHastaKrediLimiti)} limitle açılsın mı?", "Hesabı aç"))
+        {
+            return false;
+        }
+        await cari.HastaHesabiAcAsync(hastaId, CariHesap.VarsayilanHastaKrediLimiti, iptal);
+        return true;
     }
 
     private async Task<Guid> SatisHazirlaAsync(IServiceProvider sp, CancellationToken iptal)
@@ -220,7 +330,7 @@ public sealed class SatisSunucusu
         {
             return mevcut;
         }
-        var satis = await sp.GetRequiredService<ISatisServisi>().YeniSatisBaslatAsync(null, iptal);
+        var satis = await sp.GetRequiredService<ISatisServisi>().YeniSatisBaslatAsync(_hastaId, iptal);
         _satisId = satis.Id;
         return satis.Id;
     }
@@ -272,6 +382,7 @@ public sealed class SatisSunucusu
             return Task.CompletedTask;
         }
         _satisId = null;
+        _hastaId = null;
         _gorunum.MesajGoster("Satış beklemeye alındı. Yeni müşteriye geçebilirsiniz; bekleyen satışa \"Açık satışlar\" listesinden dönersiniz.", DurumRengi.Bilgi);
         return Task.CompletedTask;
     }
@@ -304,6 +415,10 @@ public sealed class SatisSunucusu
         if (tutar is <= 0)
         {
             _gorunum.MesajGoster("Alınan tutar sıfırdan büyük olmalı. Tutarı yazın.", DurumRengi.Uyari);
+            return;
+        }
+        if (tip == OdemeTipi.Veresiye && !await VeresiyeHazirlaAsync(sp, iptal))
+        {
             return;
         }
         var kalan = _kalan;

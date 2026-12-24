@@ -120,6 +120,28 @@ public sealed class SatisServisi : ISatisServisi
 
     public static string SatisNumarasi(DateOnly gun, int sira) => $"S{gun:yyMMdd}-{sira:0000}";
 
+    public async Task<Satis> HastaAtaAsync(Guid satisId, Guid? hastaId, CancellationToken iptal = default)
+    {
+        _yetki.Gerektir(Yetki.Satis);
+        var satis = await SatisBul(satisId, iptal);
+        if (satis.HastaId == hastaId)
+        {
+            return satis;
+        }
+        if (satis.ReceteId is not null)
+        {
+            throw new SatisHatasi("Reçeteli satışın hastası değiştirilemez; reçete kime yazıldıysa satış da onundur.");
+        }
+        if (satis.Odemeler.Any(o => o.OdemeTipi == OdemeTipi.Veresiye))
+        {
+            throw new SatisHatasi("Bu satışa veresiye yazıldı; müşteri değiştirilemez. Satışı iptal edip yeniden başlatın.");
+        }
+        satis.HastaAta(hastaId, Simdi);
+        await _satislar.GuncelleAsync(satis, iptal);
+        await _satislar.KaydetAsync(iptal);
+        return satis;
+    }
+
     public async Task<Satis> GetirAsync(Guid satisId, CancellationToken iptal = default)
     {
         _yetki.Gerektir(Yetki.Satis);
@@ -269,12 +291,16 @@ public sealed class SatisServisi : ISatisServisi
 
         if (!satis.TamamenOdendiMi)
         {
-            return OdemeSonucu.Alindi(odeme, satis.KalanTutar, false, $"{odeme.OdemeTipiAdi} {Para.Metin(odeme.Tutar)} alındı. Kalan {Para.Metin(satis.KalanTutar)} için ödeme alın.");
+            return OdemeSonucu.Alindi(odeme, satis.KalanTutar, false, $"{AlindiMetni(odeme)} Kalan {Para.Metin(satis.KalanTutar)} için ödeme alın.");
         }
 
         satis = await TamamlaIcAsync(satis, iptal);
-        return OdemeSonucu.Alindi(odeme, 0, true, $"{odeme.OdemeTipiAdi} {Para.Metin(odeme.Tutar)} alındı. {satis.SatisNo} numaralı satış tamamlandı, stoktan düşüldü.");
+        return OdemeSonucu.Alindi(odeme, 0, true, $"{AlindiMetni(odeme)} {satis.SatisNo} numaralı satış tamamlandı, stoktan düşüldü.");
     }
+
+    private static string AlindiMetni(Odeme odeme) => odeme.OdemeTipi == OdemeTipi.Veresiye
+        ? $"{Para.Metin(odeme.Tutar)} veresiye yazıldı."
+        : $"{odeme.OdemeTipiAdi} {Para.Metin(odeme.Tutar)} alındı.";
 
     public async Task<Satis> TamamlaAsync(Guid satisId, CancellationToken iptal = default)
     {

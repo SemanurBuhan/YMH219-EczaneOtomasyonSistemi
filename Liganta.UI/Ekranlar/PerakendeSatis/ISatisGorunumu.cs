@@ -1,4 +1,5 @@
 using Liganta.Core.Satislar;
+using Liganta.UI.Ekranlar.ReceteKarsilama;
 using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 
@@ -7,6 +8,10 @@ namespace Liganta.UI.Ekranlar.PerakendeSatis;
 public interface ISatisGorunumu
 {
     void SepetiGoster(SepetGorunumu sepet);
+
+    void MusteriyiGoster(MusteriGorunumu? musteri);
+
+    Guid? MusteriSec(IReadOnlyList<HastaSecenegi> musteriler);
 
     void DigerSatislariGoster(IReadOnlyList<YarimKalanSatis> satislar);
 

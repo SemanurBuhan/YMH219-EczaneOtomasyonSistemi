@@ -2,6 +2,7 @@ using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Views.Base;
 using Liganta.Core.Satislar;
 using Liganta.Core.Urunler;
+using Liganta.UI.Ekranlar.ReceteKarsilama;
 using Liganta.UI.Menu;
 using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
@@ -23,6 +24,7 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
     private SatisSunucusu? _sunucu;
     private Guid? _acilacakSatis;
     private SepetGorunumu _sepet = SepetGorunumu.Bos;
+    private MusteriGorunumu? _musteri;
     private bool _kartBekleniyor;
     private bool _programatik;
     private DurumRengi? _mesajRengi;
@@ -58,6 +60,10 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
             return;
         }
         var oncekiAdet = _sepet.Satirlar.Count;
+        if (_sepet.SatisNo is not null && _sepet.SatisNo != sepet.SatisNo)
+        {
+            nakitDugmesi.Checked = true;
+        }
         var oncekiKalem = sepetGorunumu.GetFocusedRow() is SepetSatiri odakli ? odakli.KalemId : (Guid?)null;
         _sepet = sepet;
         _programatik = true;
@@ -86,6 +92,26 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
         kalanDegeri.Text = Para.Metin(sepet.Kalan);
         tutarKutusu.EditValue = sepet.Kalan;
         EylemleriAyarla();
+    }
+
+    public void MusteriyiGoster(MusteriGorunumu? musteri)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+        _musteri = musteri;
+        musteriEtiketi.Text = musteri is null ? "Müşteri seçilmedi" : $"{musteri.Ad}. {musteri.VeresiyeMetni}";
+        musteriSecDugmesi.Text = musteri is null ? "Müşteri seç" : "Değiştir";
+        musteriKaldirDugmesi.Visible = musteri is not null;
+        EylemleriAyarla();
+        PerformLayout();
+    }
+
+    public Guid? MusteriSec(IReadOnlyList<HastaSecenegi> musteriler)
+    {
+        using var pencere = new MusteriSecmePenceresi(musteriler);
+        return pencere.ShowDialog(FindForm()) == DialogResult.OK ? pencere.SecilenId : null;
     }
 
     public void DigerSatislariGoster(IReadOnlyList<YarimKalanSatis> satislar)
@@ -187,6 +213,9 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
                 okutmaKutusu.Focus();
                 okutmaKutusu.SelectAll();
                 return true;
+            case Keys.F3 when musteriSecDugmesi.Enabled:
+                _sunucu?.MusteriSec();
+                return true;
             case Keys.F8 when bekletDugmesi.Enabled:
                 _sunucu?.Beklet();
                 return true;
@@ -203,6 +232,12 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
                 return false;
         }
     }
+
+    private void MusteriSecTiklandi(object? gonderen, EventArgs e) => _sunucu?.MusteriSec();
+
+    private void MusteriKaldirTiklandi(object? gonderen, EventArgs e) => _sunucu?.MusteriyiKaldir();
+
+    private void DemoDugmesiTiklandi(object? gonderen, EventArgs e) => _sunucu?.DemoKutuOkut();
 
     private bool _yerlesiyor;
 
@@ -243,6 +278,8 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
                 sagPanel.Width = sagGen;
             }
             SagPaneliYerlestir();
+            OkutmayiYerlestir(ClientSize.Width - sagGen);
+            MusteriyiYerlestir(ClientSize.Width - sagGen);
             IpucunuSigdir();
             SutunlariSigdir();
             var kisayolGen = Math.Max(Ol(120), ClientSize.Width - sagGen - kisayolEtiketi.Padding.Horizontal - Ol(8));
@@ -290,14 +327,66 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
         }
     }
 
+    private void OkutmayiYerlestir(int genislik)
+    {
+        var kenar = Ol(24);
+        var alan = Math.Max(Ol(200), genislik - kenar - Ol(8));
+        var baslikYuk = Olcu.SatirYuksekligi(Olcu.Yazi(okutmaBasligi));
+        okutmaBasligi.Location = new Point(kenar, Ol(4));
+        var ust = Ol(4) + baslikYuk + Ol(6);
+        var kutuYuk = Math.Max(Ol(40), okutmaKutusu.PreferredSize.Height);
+        var demoGen = Olcu.DugmeGenisligi(demoDugmesi);
+        var altta = alan - demoGen - Ol(8) < Ol(300);
+        okutmaKutusu.SetBounds(kenar, ust, altta ? alan : alan - demoGen - Ol(8), kutuYuk);
+        var yukseklik = ust + kutuYuk + Ol(10);
+        if (altta)
+        {
+            demoDugmesi.SetBounds(kenar, yukseklik, demoGen, Olcu.DugmeYuksekligi(demoDugmesi));
+            yukseklik = demoDugmesi.Bottom + Ol(10);
+        }
+        else
+        {
+            demoDugmesi.SetBounds(okutmaKutusu.Right + Ol(8), ust, demoGen, kutuYuk);
+        }
+        if (girisDuzeni.Height != yukseklik)
+        {
+            girisDuzeni.Height = yukseklik;
+        }
+    }
+
+    private void MusteriyiYerlestir(int genislik)
+    {
+        var kenar = Ol(24);
+        var sag = genislik - Ol(8);
+        var yuk = Olcu.DugmeYuksekligi(musteriSecDugmesi);
+        if (musteriKaldirDugmesi.Visible)
+        {
+            var gen = Olcu.DugmeGenisligi(musteriKaldirDugmesi);
+            musteriKaldirDugmesi.SetBounds(sag - gen, 0, gen, yuk);
+            sag -= gen + Ol(8);
+        }
+        var secGen = Olcu.DugmeGenisligi(musteriSecDugmesi);
+        musteriSecDugmesi.SetBounds(sag - secGen, 0, secGen, yuk);
+        var yaziGen = Math.Max(Ol(80), musteriSecDugmesi.Left - Ol(12) - kenar);
+        var yaziYuk = Math.Max(yuk, Olcu.Yukseklik(musteriEtiketi, yaziGen));
+        musteriEtiketi.SetBounds(kenar, 0, yaziGen, yaziYuk);
+        var panelYuk = yaziYuk + Ol(10);
+        if (musteriPaneli.Height != panelYuk)
+        {
+            musteriPaneli.Height = panelYuk;
+        }
+    }
+
     private void SagPaneliYerlestir()
     {
         var kenar = Ol(16);
         var tam = sagPanel.ClientSize.Width - 2 * kenar;
         var yarim = (tam - Ol(14)) / 2;
         var ikinci = kenar + yarim + Ol(14);
-        nakitDugmesi.SetBounds(kenar, nakitDugmesi.Top, yarim, nakitDugmesi.Height);
-        kartDugmesi.SetBounds(ikinci, kartDugmesi.Top, tam - yarim - Ol(14), kartDugmesi.Height);
+        var ucte = (tam - 2 * Ol(8)) / 3;
+        nakitDugmesi.SetBounds(kenar, nakitDugmesi.Top, ucte, nakitDugmesi.Height);
+        kartDugmesi.SetBounds(nakitDugmesi.Right + Ol(8), nakitDugmesi.Top, ucte, nakitDugmesi.Height);
+        veresiyeDugmesi.SetBounds(kartDugmesi.Right + Ol(8), nakitDugmesi.Top, kenar + tam - kartDugmesi.Right - Ol(8), nakitDugmesi.Height);
         tutarKutusu.SetBounds(kenar, tutarKutusu.Top, yarim, tutarKutusu.Height);
         paraUstuEtiketi.Left = ikinci;
         paraUstuDegeri.SetBounds(ikinci, paraUstuDegeri.Top, tam - yarim - Ol(14), paraUstuDegeri.Height);
@@ -358,13 +447,18 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
         sepetTablosu.Enabled = serbest;
         nakitDugmesi.Enabled = serbest;
         kartDugmesi.Enabled = serbest;
+        veresiyeDugmesi.Enabled = serbest;
+        demoDugmesi.Enabled = serbest;
+        musteriSecDugmesi.Enabled = serbest && _musteri is not { Degistirilebilir: false };
+        musteriKaldirDugmesi.Enabled = musteriSecDugmesi.Enabled;
         tutarKutusu.Enabled = serbest;
         odemeDugmesi.Enabled = serbest && !bos && _sepet.Kalan > 0;
         bekletDugmesi.Enabled = serbest && _sepet.SatisNo is not null;
         iptalDugmesi.Enabled = serbest && _sepet.SatisNo is not null;
         paraUstuEtiketi.Visible = nakitDugmesi.Checked;
         paraUstuDegeri.Visible = nakitDugmesi.Checked;
-        tutarEtiketi.Text = nakitDugmesi.Checked ? "Alınan nakit" : "Karttan çekilecek tutar";
+        tutarEtiketi.Text = nakitDugmesi.Checked ? "Alınan nakit" : kartDugmesi.Checked ? "Karttan çekilecek tutar" : "Veresiye yazılacak tutar";
+        odemeDugmesi.Text = veresiyeDugmesi.Checked ? "Veresiye yaz" : "Ödemeyi al";
     }
 
     private void RenkleriUygula()
@@ -376,7 +470,7 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
         var palet = _tema.Etkin;
         AnaDugmeBicimi.Uygula(odemeDugmesi, palet);
         var secili = _tema.DurumRenginiGetir(DurumRengi.Uygun);
-        foreach (var dugme in new[] { nakitDugmesi, kartDugmesi })
+        foreach (var dugme in new[] { nakitDugmesi, kartDugmesi, veresiyeDugmesi })
         {
             dugme.AppearancePressed.BackColor = secili.Zemin;
             dugme.AppearancePressed.ForeColor = secili.Yazi;
@@ -425,7 +519,7 @@ public partial class SatisEkrani : UserControl, ISatisGorunumu, IEkranKisayollar
     private void Ode()
     {
         sepetGorunumu.CloseEditor();
-        _sunucu?.OdemeAl(kartDugmesi.Checked ? OdemeTipi.Kart : OdemeTipi.Nakit, TutarOku());
+        _sunucu?.OdemeAl(kartDugmesi.Checked ? OdemeTipi.Kart : veresiyeDugmesi.Checked ? OdemeTipi.Veresiye : OdemeTipi.Nakit, TutarOku());
     }
 
     private void OdemeDugmesiTiklandi(object? gonderen, EventArgs e) => Ode();

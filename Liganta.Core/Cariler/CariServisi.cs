@@ -354,7 +354,7 @@ public sealed class CariServisi : ICariServisi, IVeresiyeDefteri, ISatisOlayDinl
     }
 
     private static string HesapYokMesaji(Hasta hasta) =>
-        $"{hasta.KisaAd} için cari hesap açılmamış; veresiye yazılamaz. Eczacı ya da muhasebeci Cari ekranından hesap açabilir; şimdilik nakit ya da kartla alın.";
+        $"{hasta.KisaAd} için cari hesap açılmamış; veresiye yazılamaz. Eczacı ya da muhasebeci Hastalar ekranından hesap açabilir; şimdilik nakit ya da kartla alın.";
 
     private static decimal VeresiyeToplami(Satis satis) =>
         satis.Odemeler.Where(o => o.OdemeTipi == OdemeTipi.Veresiye).Sum(o => o.Tutar);
