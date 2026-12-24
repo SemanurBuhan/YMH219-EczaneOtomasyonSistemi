@@ -22,7 +22,8 @@ YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. E
 
 Programı kullanmak için Docker, .NET ya da PostgreSQL kurmak gerekmez; hepsi kurulum dosyasının içinde gelir. `Liganta-Kurulum-0.1.0.exe` dosyasına çift tıklarsın, yönetici izni istemez, masaüstüne ve Başlat menüsüne simge koyar. Dosyada yayıncı imzası olmadığı için Windows "bilinmeyen yayıncı" uyarısı gösterebilir.
 
-- İlk açılışta program kendi veritabanını kurar ve demo verisini yükler (yaklaşık 15 saniye). Sonraki açılışlar birkaç saniye sürer.
+- İlk açılışta program kendi veritabanını kurar ve iki seçenek gösterir. "Yeni eczane kur" boş bir eczane açar; stok, çalışan ve kasa için kısa bir başlangıç listesi çıkar. "Örnek verilerle dene" demo eczanesini yükler (yaklaşık 15 saniye). Sonraki açılışlar birkaç saniye sürer.
+- Eczacı ürünlerini Stok ve ürünler > Dosyadan yükle ile Excel ya da CSV dosyasından toplu ekler. Boş şablon ve 1.200 ürünlük örnek dosya aynı pencereden indirilir.
 - Kayıtlar `%LOCALAPPDATA%\Liganta` klasöründe durur ve yalnızca bu bilgisayardan erişilir. Veritabanı parolası ve TC şifreleme anahtarı ilk açılışta üretilir, Windows kullanıcısına özel şifreli dosyada saklanır.
 - Program kaldırılırken kayıtların kalıp kalmayacağı sorulur. "Evet" denirse yeniden kurulunca kaldığı yerden açılır.
 - Asistanın genel sorulara cevap vermesi için eczacı Ayarlar > Asistan bölümünden Groq anahtarını girer.
@@ -35,8 +36,9 @@ powershell -ExecutionPolicy Bypass -File kurulum\kurulum-uret.ps1 -PostgreSql "<
 
 ## Özellikler
 
-- Ürün ve stok: ürün kartı, karekodla mal kabul, ilk biten ilk çıkar, miad ve kritik stok listeleri, depo fiyat listesi onayı, stok sayımı, Excel ve PDF'e aktarma
-- Kullanıcılar ve giriş: ilk kurulum, "Kim çalışıyor?" girişi, yol gösteren hata mesajları ve geçici kilit, rol yetkileri, kullanıcı ekleme ve pasifleştirme, parola sıfırlama ve değiştirme, işlem kaydı, demo paneli
+- Ürün ve stok: ürün kartı, karekodla mal kabul, ilk biten ilk çıkar, miad ve kritik stok listeleri, depo fiyat listesi onayı, stok sayımı, Excel ya da CSV dosyasından stok yükleme (önce kontrol, sonra onay; aynı dosya ikinci kez yüklenince stok artmaz), Excel ve PDF'e aktarma
+- İTS ve karekod: programdaki stoğu İTS ile karşılaştırma (simülatörle), kırılan ya da bozulan kutuyu deaktive etme, okunmayan karekodları depoya iade için kaydetme
+- Kullanıcılar ve giriş: ilk açılışta yeni eczane ya da örnek veri seçimi, "Kim çalışıyor?" girişi, yol gösteren hata mesajları ve geçici kilit, rol yetkileri, kullanıcı ekleme ve pasifleştirme, parola sıfırlama ve değiştirme, işlem kaydı, demo paneli
 - Reçete karşılama: e-reçeteyi MEDULA'dan sorgulama (simülatörle), kutuları karekodla reçeteye eşleme, SUT'a göre katılım payı (reçete başı ve ilaç payı), MEDULA cevap vermezse reçetenin giden kutusunda beklemesi (girilen bilgi kaybolmaz, bağlantı dönünce sırayla gönderilir), aynı hastanın reçetelerini tek ödemede ve tek fişte toplama
 - Hastalar ve veresiye: hasta kaydı (TC kimlik numarası şifreli saklanır), düzenli kullanılan ilaçların bitiş listesi, SMS ile hatırlatma (simülatörle, hastanın izniyle, mesajda eczane adı yok), veresiye tahsilat ve hesap dökümü, tüm verinin ZIP olarak dışa aktarılması
 - Asistan: üst çubuktaki Asistan düğmesi ya da F1 ile açılan yan panel; "nasıl yaparım" sorularına programdaki hazır rehberden adım adım cevap ve "Beni oraya götür" düğmesi (internet yokken de çalışır), stok, satış, reçete ve hasta sayıları için hazır sorgular (sayıları yapay zeka uydurmaz), reçetedeki SUT uyarısının sade açıklaması (kararı kural motoru verir), genel sorulara kısa cevap; kayıtlı hasta adı, TC ve telefon yapay zekaya gönderilmez
@@ -68,7 +70,7 @@ Model adları `Liganta.UI/appsettings.json` içindeki `Liganta:Asistan` bölüm�
 
 ## Demo hesapları
 
-Demo veritabanı ilk açılışta Kapitol Eczanesi'ni (Bismil/Diyarbakır) ve bu üç kullanıcıyı ekler. Bunlar yalnızca deneme içindir.
+"Örnek verilerle dene" ya da Ayarlar > Demo paneli > "Hazır demo verisine geç" seçilince program Kapitol Eczanesi'ni (Bismil/Diyarbakır) ve bu üç kullanıcıyı ekler. Bunlar yalnızca deneme içindir.
 
 | Kullanıcı adı | Parola | Ad soyad | Rol |
 |---|---|---|---|
@@ -78,7 +80,7 @@ Demo veritabanı ilk açılışta Kapitol Eczanesi'ni (Bismil/Diyarbakır) ve bu
 
 ### Demo stoğu
 
-Demo stoğunda 1.000 ilaç ve 200 ilaç dışı ürün var. İlaç adları, barkodları, ATC kodları ve reçete türleri TİTCK'nın 15.12.2026 tarihli aktif ürünler listesinden seçildi (950 normal, 30 yeşil, 12 kırmızı, 4 mor, 4 turuncu reçeteli). İlaç dışı ürünlerin markaları uydurmadır. **Fiyatlar örnektir**, resmî fiyat listesinden alınmadı. Demo verisi son 90 günün satışlarıyla gelir (hafta içi yoğun, pazar sakin); "Demo verisini sıfırla" bu verinin hepsini birkaç saniyede baştan yükler.
+Demo stoğunda 1.000 ilaç ve 200 ilaç dışı ürün var. İlaç adları, barkodları, ATC kodları ve reçete türleri TİTCK'nın 15.12.2026 tarihli aktif ürünler listesinden seçildi (950 normal, 30 yeşil, 12 kırmızı, 4 mor, 4 turuncu reçeteli). İlaç dışı ürünlerin markaları uydurmadır. **Fiyatlar örnektir**, resmî fiyat listesinden alınmadı. Demo verisi son 90 günün satışlarıyla gelir (hafta içi yoğun, pazar sakin); "Hazır demo verisine geç" bütün kayıtları silip bu verinin hepsini birkaç saniyede baştan yükler.
 
 ## Not
 
