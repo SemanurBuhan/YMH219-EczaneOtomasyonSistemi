@@ -1,5 +1,6 @@
 using Bogus;
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Cariler;
 using Liganta.Core.Denetim;
 using Liganta.Core.DisSistemler;
 using Liganta.Core.Eczane;
@@ -24,6 +25,10 @@ public sealed class DemoVeriYukleyici
     public const int KucukGecmisGunSayisi = 7;
 
     private const int KucukSecimAraligi = 20;
+
+    private const decimal VeresiyeEnAz = 90m;
+
+    private const decimal VeresiyeEnCok = 640m;
 
     private const string BarkodOneki = "869";
 
@@ -59,6 +64,8 @@ public sealed class DemoVeriYukleyici
     private readonly List<KarekodKutu> _kutular = [];
 
     private List<HazirSatis>? _satisPlani;
+
+    private readonly List<(CariHesap Hesap, int SatisSayisi)> _veresiyeliler = [];
 
     private readonly IParolaOzetleyici _parolaOzetleyici;
 
@@ -174,17 +181,28 @@ public sealed class DemoVeriYukleyici
         {
             return false;
         }
+        var veresiyeSatislari = VeresiyeSatislariniSec(plan);
         foreach (var hazir in plan)
         {
+            veresiyeSatislari.TryGetValue(hazir, out var hesap);
             var satisNo = SatisServisi.SatisNumarasi(hazir.Plan.Gun, hazir.Plan.Sira);
             var zaman = hazir.Plan.Zaman;
-            var satis = new Satis(satisNo, zaman, hazir.Plan.Eczaci ? eczaci.Id : kalfa.Id);
+            var satis = new Satis(satisNo, zaman, hazir.Plan.Eczaci ? eczaci.Id : kalfa.Id, hesap?.HastaId);
             foreach (var (urun, partiId, miktar) in hazir.Kalemler)
             {
                 satis.KalemEkle(urun.Id, urun.Ad, miktar, urun.SatisFiyati, urun.KdvOrani, islemZamani: zaman);
                 baglam.StokHareketleri.Add(new StokHareketi(urun.Id, partiId, StokHareketTuru.Satis, miktar, zaman, $"Satış {satisNo}"));
             }
             var odemeZamani = zaman.AddSeconds(40);
+            if (hesap is not null)
+            {
+                satis.OdemeEkle(OdemeTipi.Veresiye, satis.Toplam, odemeZamani);
+                satis.Tamamla(odemeZamani);
+                baglam.Satislar.Add(satis);
+                baglam.CariHareketler.Add(hesap.HareketEkle(CariHareketTuru.VeresiyeSatis, satis.Toplam, odemeZamani, satis.KullaniciId, $"Satış {satisNo}", satis.Id));
+                baglam.Entry(hesap).State = EntityState.Modified;
+                continue;
+            }
             satis.OdemeEkle(hazir.Plan.Kart ? OdemeTipi.Kart : OdemeTipi.Nakit, satis.Toplam, odemeZamani,
                 hazir.Plan.Kart ? $"D{hazir.Plan.Gun:yyMMdd}{hazir.Plan.Sira:0000}" : null);
             satis.Tamamla(odemeZamani);
@@ -192,6 +210,27 @@ public sealed class DemoVeriYukleyici
         }
         await baglam.SaveChangesAsync(iptal);
         return true;
+    }
+
+    private Dictionary<HazirSatis, CariHesap> VeresiyeSatislariniSec(IReadOnlyList<HazirSatis> plan)
+    {
+        var adaylar = plan
+            .Where(s => s.Kalemler.Sum(k => k.Urun.SatisFiyati * k.Miktar) is >= VeresiyeEnAz and <= VeresiyeEnCok)
+            .TakeLast(plan.Count / 2)
+            .ToList();
+        var sahipler = _veresiyeliler.SelectMany(v => Enumerable.Repeat(v.Hesap, v.SatisSayisi)).ToList();
+        _veresiyeliler.Clear();
+        var secilenler = new Dictionary<HazirSatis, CariHesap>(ReferenceEqualityComparer.Instance);
+        if (sahipler.Count == 0)
+        {
+            return secilenler;
+        }
+        var aralik = adaylar.Count / sahipler.Count;
+        for (var i = 0; aralik > 0 && i < sahipler.Count; i++)
+        {
+            secilenler.Add(adaylar[i * aralik], sahipler[(i * 7) % sahipler.Count]);
+        }
+        return secilenler;
     }
 
     private static async Task TumVeriyiSilAsync(LigantaDbContext baglam, CancellationToken iptal)
@@ -226,6 +265,13 @@ public sealed class DemoVeriYukleyici
         await baglam.Receteler.ExecuteDeleteAsync(iptal);
         await baglam.Raporlar.ExecuteDeleteAsync(iptal);
         await baglam.SutKurallari.ExecuteDeleteAsync(iptal);
+        await baglam.CariHareketler.ExecuteDeleteAsync(iptal);
+        await baglam.KasaHareketleri.ExecuteDeleteAsync(iptal);
+        await baglam.KasaOturumlari.ExecuteDeleteAsync(iptal);
+        await baglam.CariHesaplar.ExecuteDeleteAsync(iptal);
+        await baglam.Odemeler.ExecuteDeleteAsync(iptal);
+        await baglam.SatisKalemleri.ExecuteDeleteAsync(iptal);
+        await baglam.Satislar.ExecuteDeleteAsync(iptal);
         await baglam.KronikIlaclar.ExecuteDeleteAsync(iptal);
         await baglam.Hastalar.ExecuteDeleteAsync(iptal);
         await baglam.StokHareketleri.ExecuteDeleteAsync(iptal);
@@ -240,11 +286,12 @@ public sealed class DemoVeriYukleyici
     private static readonly IReadOnlyList<DemoHastaTanimi> DemoHastalar =
     [
         new("Mehmet Kaya", "5321234567", 1959, true, [new("Ator 20 mg 30 film tablet", -30, 30, 42), new("Glifor 1000 mg 100 film tablet", -28, 30, 42)]),
-        new("Fatma Şahin", "5332345678", 1964, false, [new("Coversyl 5 mg 30 film tablet", -20, 30, null)]),
+        new("Fatma Şahin", "5332345678", 1964, false, [new("Coversyl 5 mg 30 film tablet", -20, 30, null)], 2),
         new("Ali Demir", "5343456789", 1971, true, [new("Euthyrox 100 mcg 50 tablet", -27, 30, 4)]),
         new("Zeynep Arslan", "5354567890", 1980, false, [new("Lantus Solostar 100 U/ml 3 ml'lik kartuş içeren enjeksiyon kalemi", -5, 30, null)]),
-        new("Hasan Çelik", "5365678901", 1948, false, []),
-        new("Elif Yıldırım", "5376789012", 1992, false, [new("Diamicron MR 60 mg 30 tablet", -35, 30, null)])
+        new("Hasan Çelik", "5365678901", 1948, false, [], 1),
+        new("Elif Yıldırım", "5376789012", 1992, false, [new("Diamicron MR 60 mg 30 tablet", -35, 30, null)]),
+        .. DemoHastaListesi.Hastalar
     ];
 
     public async Task<bool> HastalariYukleAsync(LigantaDbContext baglam, DateTime simdi, CancellationToken iptal = default)
@@ -256,6 +303,7 @@ public sealed class DemoVeriYukleyici
             return false;
         }
 
+        _veresiyeliler.Clear();
         var bugun = TurkiyeSaati.Gun(simdi);
         foreach (var tanim in DemoHastalar)
         {
@@ -266,6 +314,12 @@ public sealed class DemoVeriYukleyici
                 hasta.SmsIzniDegistir(true);
             }
             baglam.Hastalar.Add(hasta);
+            if (tanim.VeresiyeSatisi is { } veresiyeSatisi)
+            {
+                var hesap = CariHesap.HastaIcin(hasta.Id, simdi.AddDays(-60));
+                baglam.CariHesaplar.Add(hesap);
+                _veresiyeliler.Add((hesap, veresiyeSatisi));
+            }
             foreach (var ilac in tanim.Ilaclar)
             {
                 var rapor = ilac.RaporGun is { } gun ? bugun.AddDays(gun) : (DateOnly?)null;
@@ -638,10 +692,6 @@ public sealed class DemoVeriYukleyici
     }
 
     public sealed record DemoHesabi(string KullaniciAdi, string AdSoyad, Rol Rol, string Parola);
-
-    private sealed record DemoHastaTanimi(string AdSoyad, string Telefon, int DogumYili, bool SmsIzni, IReadOnlyList<DemoKronikIlacTanimi> Ilaclar);
-
-    private sealed record DemoKronikIlacTanimi(string Ad, int AlimGunFarki, int SureGun, int? RaporGun);
 
     public sealed record DemoEczaneTanimi(string Ad, string Il, string Ilce);
 

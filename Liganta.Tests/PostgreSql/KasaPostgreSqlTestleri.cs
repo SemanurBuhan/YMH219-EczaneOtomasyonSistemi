@@ -81,6 +81,7 @@ public sealed class KasaPostgreSqlTestleri : IAsyncLifetime
         await _vt.DemoYukleAsync();
         var demoSatisSayisi = await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar");
         Assert.True(demoSatisSayisi > 0);
+        var demoHesapSayisi = await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hesaplar");
         await using (var baglam = _vt.YeniBaglam())
         {
             var kullanici = baglam.Kullanicilar.First();
@@ -104,10 +105,10 @@ public sealed class KasaPostgreSqlTestleri : IAsyncLifetime
             await PostgreSqlVeritabani.DemoYukleyici().SifirlaAsync(baglam, DateTime.UtcNow, "eczaci");
         }
 
-        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar WHERE satis_no = 'S-1' OR hasta_id IS NOT NULL"));
+        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar WHERE satis_no = 'S-1'"));
         Assert.Equal(demoSatisSayisi, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.satislar"));
         Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM satis.kasa_oturumlari"));
-        Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hesaplar"));
+        Assert.Equal(demoHesapSayisi, await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hesaplar"));
         Assert.Equal(0, await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.hastalar WHERE ad_soyad = 'Ayşe Yılmaz'"));
         Assert.True(await _vt.TekDegerAsync<long>("SELECT count(*) FROM cari.kronik_ilaclar") > 0);
         Assert.True(await _vt.TekDegerAsync<long>("SELECT count(*) FROM katalog.urunler") > 0);
