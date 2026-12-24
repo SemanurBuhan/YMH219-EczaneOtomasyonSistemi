@@ -18,6 +18,7 @@ using Liganta.UI.Ekranlar.SiparisVeAlim;
 using Liganta.UI.Ekranlar.StokVeUrunler;
 using Liganta.UI.Ekranlar.SutTakibi;
 using Liganta.UI.Ekranlar.UrunKarti;
+using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +27,8 @@ namespace Liganta.UI.Menu;
 
 public static class EkranKatalogu
 {
+    public const string ItsBasligi = "İTS ve karekod";
+
     public static IReadOnlyList<EkranKaydi> Ekranlar { get; } =
     [
         new EkranKaydi(EkranGrubu.GunIci, "Ana sayfa", Keys.None, MenuSimgeleri.AnaSayfa, AnaSayfaOlustur),
@@ -34,7 +37,7 @@ public static class EkranKatalogu
         new EkranKaydi(EkranGrubu.GunIci, "Kasa", Keys.None, MenuSimgeleri.Kasa, KasaOlustur),
         new EkranKaydi(EkranGrubu.Urunler, "Stok ve ürünler", Keys.None, MenuSimgeleri.StokKutusu, StokVeUrunlerOlustur, Yetki.StokGoruntuleme),
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
-        new EkranKaydi(EkranGrubu.Urunler, ItsEkrani.EkranBasligi, Keys.None, MenuSimgeleri.Karekod, ItsOlustur, Yetki.MalKabul),
+        new EkranKaydi(EkranGrubu.Urunler, ItsBasligi, Keys.None, MenuSimgeleri.Karekod, ItsOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, "Hastalar ve veresiye", Keys.None, MenuSimgeleri.Hastalar, HastalarOlustur, Yetki.Hastalar, Yetki.CariVeVeresiye),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, "SUT takibi", Keys.None, MenuSimgeleri.SutTakibi, SutTakibiOlustur, Yetki.SutTakibi, Yetki.FaturaVeKurumlar),
         new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi),
@@ -97,10 +100,23 @@ public static class EkranKatalogu
         var tema = hizmetler.GetRequiredService<TemaYoneticisi>();
         var kilit = hizmetler.GetRequiredService<EkranVeriKilidi>().Kilit;
         var isler = hizmetler.GetRequiredService<IsTakipcisi>();
-        return new ItsEkrani(tema,
+        var aktarabilir = hizmetler.GetRequiredService<IYetkiDenetleyici>().YetkisiVarMi(Yetki.DisaAktarma);
+        return new SekmeliEkran(tema, ItsBasligi,
         [
-            ("Stok karşılaştırma", () => new KarsilastirmaBolumu(tema, hizmetler.GetRequiredService<IItsKarsilastirmaServisi>(), kilit, isler))
+            ("Stok karşılaştırma", () => Aktarmali(new KarsilastirmaBolumu(tema, hizmetler.GetRequiredService<IItsKarsilastirmaServisi>(), kilit, isler), aktarabilir)),
+            ("Deaktivasyon", () => Aktarmali(new DeaktivasyonBolumu(tema, hizmetler.GetRequiredService<IDeaktivasyonServisi>(), kilit, isler), aktarabilir)),
+            ("Bozuk karekodlar", () => Aktarmali(new BozukKarekodBolumu(tema, hizmetler.GetRequiredService<IBozukKarekodServisi>(), kilit, isler), aktarabilir))
         ]);
+    }
+
+    private static Control Aktarmali<TSatir>(TabloBolumu<TSatir> bolum, bool aktarabilir)
+        where TSatir : class
+    {
+        if (aktarabilir)
+        {
+            bolum.AktarmayiAc();
+        }
+        return bolum;
     }
 
     private static Control SutTakibiOlustur(IServiceProvider hizmetler) =>

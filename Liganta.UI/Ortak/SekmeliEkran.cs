@@ -1,27 +1,25 @@
 using DevExpress.XtraEditors;
-using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 
-namespace Liganta.UI.Ekranlar.ItsVeKarekod;
+namespace Liganta.UI.Ortak;
 
-public sealed class ItsEkrani : UserControl, IEnAzYukseklikBildiren
+public sealed class SekmeliEkran : UserControl, IEnAzYukseklikBildiren
 {
-    public const string EkranBasligi = "İTS ve karekod";
-
     private readonly TemaYoneticisi _tema;
-    private readonly LabelControl _baslik = new() { Text = EkranBasligi, AutoSizeMode = LabelAutoSizeMode.None };
+    private readonly LabelControl _baslik = new() { AutoSizeMode = LabelAutoSizeMode.None };
     private readonly List<(SimpleButton Dugme, Func<Control> Fabrika)> _sekmeler = [];
     private Control? _bolum;
     private SimpleButton? _secili;
     private bool _yerlesiyor;
 
-    public ItsEkrani(TemaYoneticisi tema, IReadOnlyList<(string Ad, Func<Control> Fabrika)> bolumler)
+    public SekmeliEkran(TemaYoneticisi tema, string baslik, IReadOnlyList<(string Ad, Func<Control> Fabrika)> bolumler)
     {
         ArgumentNullException.ThrowIfNull(tema);
         ArgumentNullException.ThrowIfNull(bolumler);
         ArgumentOutOfRangeException.ThrowIfZero(bolumler.Count);
         _tema = tema;
-        Name = "ItsEkrani";
+        Name = "SekmeliEkran";
+        _baslik.Text = baslik;
         Size = new Size(1000, 700);
         _baslik.Appearance.Font = new Font("Segoe UI Variable Display", 18F, FontStyle.Bold);
         _baslik.Appearance.Options.UseFont = true;

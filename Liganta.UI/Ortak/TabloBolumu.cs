@@ -4,19 +4,14 @@ using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Views.Grid;
 using Liganta.Core.Gunluk;
 using Liganta.Core.Isler;
-using Liganta.Core.Its;
-using Liganta.Core.Kalicilik;
-using Liganta.Core.Kimlik;
-using Liganta.Core.Stok.Hatalar;
 using Liganta.Core.Zaman;
 using Liganta.UI.Ekranlar.SutTakibi;
-using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 using Liganta.UI.Uygulama;
 
-namespace Liganta.UI.Ekranlar.ItsVeKarekod;
+namespace Liganta.UI.Ortak;
 
-public abstract class ItsBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
+public abstract class TabloBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
     where TSatir : class
 {
     private const int TabloEnAz = 260;
@@ -29,23 +24,29 @@ public abstract class ItsBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
     private readonly LabelControl _bos = Etiket();
     private readonly GridControl _tablo = new();
     private readonly GridView _gorunum = new();
-    private readonly SimpleButton[] _dugmeler;
+    private readonly SimpleButton _olcuDugmesi = new();
+    private readonly Control[] _araclar;
+    private readonly string _ad;
     private readonly string _islemAlani;
+    private DisaAktarmaCubugu? _aktarma;
     private Font? _baglantiYazisi;
     private bool _mesgul;
+    private bool _bosMu;
     private bool _yerlesiyor;
 
-    protected ItsBolumu(TemaYoneticisi tema, SemaphoreSlim kilit, IsTakipcisi isler, string islemAlani, IEnumerable<TabloSutunu> sutunlar, params SimpleButton[] dugmeler)
+    protected TabloBolumu(TemaYoneticisi tema, SemaphoreSlim kilit, IsTakipcisi isler, string ad, string islemAlani, IEnumerable<TabloSutunu> sutunlar, params Control[] araclar)
     {
         ArgumentNullException.ThrowIfNull(tema);
         ArgumentNullException.ThrowIfNull(kilit);
         ArgumentNullException.ThrowIfNull(isler);
-        ArgumentNullException.ThrowIfNull(dugmeler);
+        ArgumentNullException.ThrowIfNull(araclar);
+        ArgumentException.ThrowIfNullOrWhiteSpace(ad);
         _tema = tema;
         _kilit = kilit;
         _isler = isler;
+        _ad = ad;
         _islemAlani = islemAlani;
-        _dugmeler = dugmeler;
+        _araclar = araclar;
         Size = new Size(1000, 560);
         _tablo.MainView = _gorunum;
         _tablo.ViewCollection.Add(_gorunum);
@@ -55,8 +56,10 @@ public abstract class ItsBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
         _gorunum.RowCellStyle += HucreBicimi;
         _tablo.DataSource = new List<TSatir>();
         _mesaj.Visible = false;
-        _bos.Visible = false;
-        Controls.AddRange([_aciklama, _mesaj, _bos, _tablo, .. dugmeler]);
+        _bosMu = true;
+        _bos.Text = "Yükleniyor…";
+        _tablo.Visible = false;
+        Controls.AddRange([_aciklama, _mesaj, _bos, _tablo, .. araclar]);
         _tema.TemaDegisti += TemaDegisti;
         RenkleriUygula();
     }
@@ -73,7 +76,21 @@ public abstract class ItsBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
 
     protected abstract Task YukleAsync();
 
-    protected abstract void IslemTiklandi(TSatir satir);
+    protected virtual void IslemTiklandi(TSatir satir)
+    {
+    }
+
+    protected GridView Gorunum => _gorunum;
+
+    public void AktarmayiAc()
+    {
+        if (_aktarma is null)
+        {
+            _aktarma = new DisaAktarmaCubugu { Tablo = _tablo, EkranAdi = _ad, Dock = DockStyle.None, Padding = new Padding(0, Olcu.Ol(this, 10), 0, 0), Visible = !_bosMu };
+            Controls.Add(_aktarma);
+            PerformLayout();
+        }
+    }
 
     protected static string ZamanMetni(DateTime zaman) => TurkiyeSaati.Yerel(zaman).ToString("d MMM yyyy HH:mm", Turkce);
 
@@ -83,8 +100,13 @@ public abstract class ItsBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
     {
         _tablo.DataSource = satirlar.ToList();
         _bos.Text = bosMetni;
-        _bos.Visible = satirlar.Count == 0;
-        _tablo.Visible = satirlar.Count > 0;
+        _bosMu = satirlar.Count == 0;
+        _bos.Visible = _bosMu;
+        _tablo.Visible = !_bosMu;
+        if (_aktarma is not null)
+        {
+            _aktarma.Visible = !_bosMu;
+        }
         TabloSutunlari.BolunmeyenGenislikleriAyarla(_gorunum);
         PerformLayout();
     }
@@ -150,14 +172,14 @@ public abstract class ItsBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
         base.OnLoad(e);
         if (!DesignMode)
         {
-            Calistir(YukleAsync, "its-yukle");
+            Calistir(YukleAsync, "yukle");
         }
     }
 
     protected override void OnLayout(LayoutEventArgs e)
     {
         base.OnLayout(e);
-        if (_yerlesiyor || _dugmeler is null)
+        if (_yerlesiyor || _araclar is null)
         {
             return;
         }
@@ -178,6 +200,7 @@ public abstract class ItsBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
         {
             _tema.TemaDegisti -= TemaDegisti;
             _baglantiYazisi?.Dispose();
+            _olcuDugmesi.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -195,10 +218,10 @@ public abstract class ItsBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
         var y = MetinKoy(_aciklama, uygula, 0, genislik) + Olcu.Ol(this, 10);
         var x = 0;
         var dugmeYuk = 0;
-        foreach (var dugme in _dugmeler.Where(d => d.Tag is not false))
+        foreach (var arac in _araclar)
         {
-            var g = Olcu.DugmeGenisligi(dugme);
-            dugmeYuk = Olcu.DugmeYuksekligi(dugme);
+            var g = Math.Min(genislik, arac is SimpleButton dugme ? Olcu.DugmeGenisligi(dugme) : Math.Max(Olcu.Ol(this, arac.MinimumSize.Width), Olcu.Genislik(arac)));
+            dugmeYuk = Olcu.DugmeYuksekligi(arac as SimpleButton ?? _olcuDugmesi);
             if (x > 0 && x + g > genislik)
             {
                 x = 0;
@@ -206,25 +229,28 @@ public abstract class ItsBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
             }
             if (uygula)
             {
-                dugme.SetBounds(x, y, g, dugmeYuk);
+                var h = arac is SimpleButton ? dugmeYuk : Math.Min(dugmeYuk, Math.Max(arac.PreferredSize.Height, Olcu.SatirYuksekligi(Olcu.Yazi(arac))));
+                arac.SetBounds(x, y + (dugmeYuk - h) / 2, g, h);
             }
             x += g + Olcu.Ol(this, 8);
         }
-        y += dugmeYuk + Olcu.Ol(this, 12);
+        y += dugmeYuk > 0 ? dugmeYuk + Olcu.Ol(this, 12) : 0;
         if (_mesaj.Visible)
         {
             y = MetinKoy(_mesaj, uygula, y, genislik) + Olcu.Ol(this, 10);
         }
-        if (_bos.Visible)
+        if (_bosMu)
         {
             return MetinKoy(_bos, uygula, y, genislik);
         }
-        var tabloYuk = Math.Max(Olcu.Ol(this, TabloEnAz), yukseklik - y);
+        var aktarmaYuk = _aktarma is null ? 0 : Olcu.DugmeYuksekligi(_olcuDugmesi) + Olcu.Ol(this, 12);
+        var tabloYuk = Math.Max(Olcu.Ol(this, TabloEnAz), yukseklik - y - aktarmaYuk);
         if (uygula)
         {
             _tablo.SetBounds(0, y, Math.Max(1, genislik), tabloYuk);
+            _aktarma?.SetBounds(0, y + tabloYuk, Math.Max(1, genislik), aktarmaYuk);
         }
-        return y + tabloYuk;
+        return y + tabloYuk + aktarmaYuk;
     }
 
     private static int MetinKoy(LabelControl etiket, bool uygula, int y, int genislik)
@@ -240,18 +266,18 @@ public abstract class ItsBolumu<TSatir> : UserControl, IEnAzYukseklikBildiren
     private void MesgulAyarla(bool mesgul)
     {
         _mesgul = mesgul;
-        foreach (var dugme in _dugmeler)
+        foreach (var arac in _araclar)
         {
-            dugme.Enabled = !mesgul;
+            arac.Enabled = !mesgul;
         }
     }
 
     private void HatayiGoster(Exception hata)
     {
-        var bilinen = hata is ItsHatasi or StokHatasi or YetkisizIslemHatasi or OturumGecersizHatasi or KayitCakismasiHatasi or ArgumentException;
+        var bilinen = BilinenHatalar.KullaniciyaAitMi(hata);
         if (!bilinen)
         {
-            HataYoneticisi.Gunluge("İTS ve karekod", hata);
+            HataYoneticisi.Gunluge(_ad, hata);
         }
         MesajGoster(bilinen ? hata.Message : KullaniciHataMesaji.Olustur(hata, HataYoneticisi.GunlukKlasoru), DurumRengi.Risk);
     }

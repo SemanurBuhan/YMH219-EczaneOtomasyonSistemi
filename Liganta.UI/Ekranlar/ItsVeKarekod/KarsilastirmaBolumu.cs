@@ -23,7 +23,7 @@ public sealed record FarkSatiri(ItsFarki Fark)
     public string Islem => Fark.IslemAdi;
 }
 
-public sealed class KarsilastirmaBolumu : ItsBolumu<FarkSatiri>
+public sealed class KarsilastirmaBolumu : TabloBolumu<FarkSatiri>
 {
     private readonly IItsKarsilastirmaServisi _servis;
     private readonly SimpleButton _karsilastir;
@@ -37,7 +37,7 @@ public sealed class KarsilastirmaBolumu : ItsBolumu<FarkSatiri>
     }
 
     private KarsilastirmaBolumu(TemaYoneticisi tema, IItsKarsilastirmaServisi servis, SemaphoreSlim kilit, IsTakipcisi isler, SimpleButton karsilastir)
-        : base(tema, kilit, isler, nameof(FarkSatiri.Islem),
+        : base(tema, kilit, isler, "İTS stok karşılaştırma", nameof(FarkSatiri.Islem),
         [
             new(nameof(FarkSatiri.Urun), "Ürün", 230, 120),
             new(nameof(FarkSatiri.SeriNo), "Seri no", 130, 110),

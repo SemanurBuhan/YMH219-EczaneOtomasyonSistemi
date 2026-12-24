@@ -184,7 +184,7 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
     {
         if (isBilgisi.Tur == IlgilenilecekIsTuru.ItsFarki)
         {
-            EkranAcilmasiIstendi?.Invoke(this, ItsEkrani.EkranBasligi);
+            EkranAcilmasiIstendi?.Invoke(this, EkranKatalogu.ItsBasligi);
             return;
         }
         var filtre = isBilgisi.Tur switch
