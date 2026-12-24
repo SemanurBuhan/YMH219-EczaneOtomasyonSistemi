@@ -102,7 +102,7 @@ public sealed class EkranKapanisiTestleri : IAsyncLifetime
 
         Assert.Equal(0, kapsam.Isler.CalisanIsSayisi);
         var asili = await _vt.TekDegerAsync<long>(
-            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND state = 'active' AND pid <> pg_backend_pid()");
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend' AND state = 'active' AND pid <> pg_backend_pid()");
         Assert.Equal(0, asili);
     }
 

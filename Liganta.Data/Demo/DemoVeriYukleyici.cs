@@ -104,6 +104,7 @@ public sealed class DemoVeriYukleyici
             var kesintilerEklendi = await KesintileriYukleAsync(baglam, simdi, iptal);
             ilerleme?.Report(IlerlemeSatislar);
             var satislarEklendi = await SatisGecmisiniYukleAsync(baglam, iptal);
+            await TabloIstatistikleri.YenileAsync(baglam, iptal);
             return urunlerEklendi || kullanicilarEklendi || eczaneEklendi || hastalarEklendi || kurallarEklendi || kesintilerEklendi || satislarEklendi;
         }
         finally

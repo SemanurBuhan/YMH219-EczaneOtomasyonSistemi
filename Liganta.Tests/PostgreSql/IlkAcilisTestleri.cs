@@ -56,6 +56,9 @@ public sealed class IlkAcilisTestleri : IAsyncLifetime
         Assert.True(await baglam.SutKurallari.AnyAsync());
         var kayit = await baglam.DenetimKayitlari.SingleAsync(k => k.Islem == DenetimIslemi.DemoVerisiSifirlandi);
         Assert.Equal(DemoVeriYukleyici.OrnekVeriAciklamasi, kayit.Aciklama);
+        Assert.Equal(
+            await baglam.KarekodKutulari.LongCountAsync(),
+            await _vt.TekDegerAsync<long>("SELECT reltuples::bigint FROM pg_class WHERE oid = 'stok.karekod_kutulari'::regclass"));
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using Liganta.Core.Arayuzler;
 using Liganta.Core.Its;
 using Liganta.Core.StokDosyasi;
 using Liganta.Core.Urunler;
+using Liganta.Data.Isler;
 using Liganta.Data.Its;
 using Microsoft.EntityFrameworkCore;
 
@@ -46,6 +47,7 @@ public sealed class StokDosyasiRepository : IStokDosyasiRepository
                 .Where(k => !bilinenler.Contains((k.Gtin.Gtin14, k.SeriNo)))
                 .Select(k => new ItsSimulatorKutusu(new ItsKutuKaydi(k.Gtin.Gtin14, k.SeriNo, k.PartiNo, k.SonKullanmaTarihi, ItsKutuDurumu.Eczanede))));
             await _baglam.SaveChangesAsync(iptal);
+            await TabloIstatistikleri.YenileAsync(_baglam, iptal);
         }
         finally
         {
