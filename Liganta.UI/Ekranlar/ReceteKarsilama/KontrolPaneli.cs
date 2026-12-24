@@ -109,7 +109,7 @@ public sealed class KontrolPaneli : Control
 
     private Font KalinYazi => _kalinYazi ??= new Font(Font, FontStyle.Bold);
 
-    private Font KucukYazi => _kucukYazi ??= new Font(Font.FontFamily, Math.Max(8F, Font.Size - 1.5F));
+    private Font KucukYazi => _kucukYazi ??= YaziBoyutu.Kucuk(Font);
 
     protected override void OnFontChanged(EventArgs e)
     {

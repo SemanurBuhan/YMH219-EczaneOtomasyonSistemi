@@ -28,9 +28,9 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
     private static readonly string[] AdimAdlari = ["Reçeteyi bul", "Karekodları okut", "Kontrol et", "MEDULA'ya gönder", "Ödeme"];
 
     private readonly TemaYoneticisi _tema;
-    private readonly Font _adimYazisi = new("Segoe UI Variable Text", 9F);
-    private readonly Font _etkinAdimYazisi = new("Segoe UI Variable Text", 9F, FontStyle.Bold);
-    private readonly Font _alanYazisi = new("Segoe UI Variable Text", 9.5F, FontStyle.Bold);
+    private readonly Font _adimYazisi = new("Segoe UI Variable Text", 10F);
+    private readonly Font _etkinAdimYazisi = new("Segoe UI Variable Text", 10F, FontStyle.Bold);
+    private readonly Font _alanYazisi = new("Segoe UI Variable Text", 10F, FontStyle.Bold);
     private readonly Font _toplamYazisi = new("Segoe UI Variable Text", 10F, FontStyle.Bold);
     private Font? _kalinHucreYazisi;
     private Font? _ilacAdiYazisi;

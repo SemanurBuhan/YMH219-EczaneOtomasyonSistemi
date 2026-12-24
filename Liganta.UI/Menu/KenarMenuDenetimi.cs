@@ -190,8 +190,8 @@ public sealed class KenarMenuDenetimi : Control
             }
             else
             {
-                satirlar.Add(new Satir(new Rectangle(yanBosluk + Ol(10), y, ogeGenisligi - Ol(10), Ol(17)), grup.Baslik, null));
-                y += Ol(21) + Ol(2);
+                satirlar.Add(new Satir(new Rectangle(yanBosluk + Ol(10), y, ogeGenisligi - Ol(10), Ol(20)), grup.Baslik, null));
+                y += Ol(24) + Ol(2);
             }
             foreach (var oge in grup.Ogeler)
             {
@@ -279,7 +279,7 @@ public sealed class KenarMenuDenetimi : Control
             }
             else
             {
-                MetinCiz(g, satir.Etiket!, YaziTipi(12, false), satir.Alan, _renkler.GrupEtiketi);
+                MetinCiz(g, satir.Etiket!, YaziTipi(YaziBoyutu.EnAzPiksel, false), satir.Alan, _renkler.GrupEtiketi);
             }
         }
         foreach (var satir in yerlesim.Satirlar.Where(s => s.Oge is not null && !ReferenceEquals(s.Oge, _secili)))
@@ -326,7 +326,7 @@ public sealed class KenarMenuDenetimi : Control
         var metinGenisligi = Width - metinX - Ol(14);
         var ust = alan.Top + (alan.Height - Ol(36)) / 2;
         MetinCiz(g, _markaAdi, YaziTipi(15, true), new Rectangle(metinX, ust, metinGenisligi, Ol(20)), _renkler.Vurgu);
-        MetinCiz(g, _markaAciklamasi, YaziTipi(12.5f, false), new Rectangle(metinX, ust + Ol(19), metinGenisligi, Ol(17)), _renkler.IkincilYazi);
+        MetinCiz(g, _markaAciklamasi, YaziTipi(YaziBoyutu.EnAzPiksel, false), new Rectangle(metinX, ust + Ol(20), metinGenisligi, Ol(20)), _renkler.IkincilYazi);
     }
 
     private void OgeCiz(Graphics g, Rectangle alan, KenarMenuOgesi oge, bool secili, bool ustunde)
@@ -358,7 +358,7 @@ public sealed class KenarMenuDenetimi : Control
         var metinSol = alan.Left + Ol(10) + simgeBoyutu + Ol(11);
         if (oge.KisayolMetni is { } kisayol)
         {
-            var kisayolFontu = YaziTipi(11.5f, false);
+            var kisayolFontu = YaziTipi(YaziBoyutu.EnAzPiksel, false);
             var olcu = TextRenderer.MeasureText(g, kisayol, kisayolFontu, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
             var kutu = new Rectangle(sagKenar - olcu.Width - Ol(10), alan.Top + (alan.Height - Ol(20)) / 2, olcu.Width + Ol(10), Ol(20));
             using (var yol = YuvarlakDikdortgen(kutu, Ol(5)))
@@ -378,14 +378,14 @@ public sealed class KenarMenuDenetimi : Control
         {
             g.FillEllipse(firca, yerlesim.Avatar);
         }
-        MetinCiz(g, BasHarfler(_kullaniciAdi), YaziTipi(13, true), yerlesim.Avatar, _renkler.Vurgu, ortala: true);
+        MetinCiz(g, BasHarfler(_kullaniciAdi), YaziTipi(YaziBoyutu.EnAzPiksel, true), yerlesim.Avatar, _renkler.Vurgu, ortala: true);
 
         if (!_dar)
         {
             var metinSol = yerlesim.Avatar.Right + Ol(10);
             var metinGenisligi = Math.Max(0, yerlesim.Cikis.Left - metinSol);
             MetinCiz(g, _kullaniciAdi, YaziTipi(14, true), new Rectangle(metinSol, yerlesim.Avatar.Top - Ol(1), metinGenisligi, Ol(20)), _renkler.Vurgu);
-            MetinCiz(g, _kullaniciRolu, YaziTipi(12.5f, false), new Rectangle(metinSol, yerlesim.Avatar.Top + Ol(18), metinGenisligi, Ol(17)), _renkler.IkincilYazi);
+            MetinCiz(g, _kullaniciRolu, YaziTipi(YaziBoyutu.EnAzPiksel, false), new Rectangle(metinSol, yerlesim.Avatar.Top + Ol(19), metinGenisligi, Ol(20)), _renkler.IkincilYazi);
         }
 
         if (_cikisUstunde)

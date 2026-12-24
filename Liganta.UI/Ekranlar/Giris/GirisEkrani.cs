@@ -345,8 +345,8 @@ public partial class GirisEkrani : XtraForm, IGirisGorunumu
         girisDuzeni.BackColor = palet.SayfaZemini;
         kurulumDuzeni.BackColor = palet.SayfaZemini;
         kutucukListesi.BackColor = palet.SayfaZemini;
-        var beyaz = Color.White;
-        var ikincil = Color.FromArgb(0x9F, 0xB9, 0xB1);
+        var beyaz = Color.FromArgb(0xF4, 0xF8, 0xF6);
+        var ikincil = Color.FromArgb(0xBD, 0xD0, 0xC9);
         markaEtiketi.Appearance.ForeColor = beyaz;
         selamEtiketi.Appearance.ForeColor = beyaz;
         maddeEtiketi.Appearance.ForeColor = Color.FromArgb(0xD5, 0xE3, 0xDE);

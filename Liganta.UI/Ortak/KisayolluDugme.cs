@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using DevExpress.XtraEditors;
+using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ortak;
 
@@ -27,7 +28,7 @@ public class KisayolluDugme : SimpleButton
         {
             return (int)Math.Ceiling(metin * 1.08) + bosluk * 2;
         }
-        using var kucuk = new Font(yazi.FontFamily, yazi.Size * 0.8f, yazi.Style & ~FontStyle.Bold);
+        using var kucuk = YaziBoyutu.Kucuk(yazi, yazi.Style & ~FontStyle.Bold);
         var rozet = TextRenderer.MeasureText(_kisayol, kucuk, Size.Empty, TextFormatFlags.NoPadding).Width + 12 + 10;
         return (int)Math.Ceiling(metin * 1.08) + (rozet + bosluk / 2) * 2 + bosluk;
     }
@@ -42,7 +43,7 @@ public class KisayolluDugme : SimpleButton
         var renk = Enabled
             ? Appearance.GetForeColor()
             : DevExpress.Skins.CommonSkins.GetSkin(LookAndFeel).Colors.GetColor(DevExpress.Skins.CommonColors.DisabledText);
-        using var yazi = new Font(Font.FontFamily, Font.Size * 0.8f);
+        using var yazi = YaziBoyutu.Kucuk(Font, Font.Style & ~FontStyle.Bold);
         var olcu = TextRenderer.MeasureText(e.Graphics, _kisayol, yazi, Size.Empty, TextFormatFlags.NoPadding);
         var genislik = olcu.Width + 12;
         var yukseklik = olcu.Height + 4;

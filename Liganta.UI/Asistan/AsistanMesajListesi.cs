@@ -55,7 +55,7 @@ public sealed class AsistanMesajListesi : Control
 
     private Font KalinYazi => _kalinYazi ??= new Font(Font, FontStyle.Bold);
 
-    private Font KucukYazi => _kucukYazi ??= new Font(Font.FontFamily, Font.Size - 1f);
+    private Font KucukYazi => _kucukYazi ??= YaziBoyutu.Kucuk(Font);
 
     private int Ol(int piksel) => Olcu.Ol(this, piksel);
 

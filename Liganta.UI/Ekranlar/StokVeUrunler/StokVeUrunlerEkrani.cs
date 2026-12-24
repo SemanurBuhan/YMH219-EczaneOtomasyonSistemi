@@ -498,7 +498,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         {
             e.Appearance.FillRectangle(e.Cache, e.Bounds);
             using var kalin = new Font(e.Appearance.Font, FontStyle.Bold);
-            using var kucuk = new Font(e.Appearance.Font.FontFamily, e.Appearance.Font.Size * 0.9f, FontStyle.Regular);
+            using var kucuk = YaziBoyutu.Kucuk(e.Appearance.Font, FontStyle.Regular);
             var yarim = e.Bounds.Height / 2;
             var ust = new Rectangle(e.Bounds.X + 10, e.Bounds.Y + 4, e.Bounds.Width - 16, yarim - 2);
             var alt = new Rectangle(e.Bounds.X + 10, e.Bounds.Y + yarim, e.Bounds.Width - 16, yarim - 4);
@@ -517,7 +517,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
             }
             var renk = satir.Durum == StokDurumu.MiadiYaklasiyor ? DurumRengi.Uyari : DurumRengi.Risk;
             var cift = _tema.DurumRenginiGetir(renk);
-            using var rozetFontu = new Font(e.Appearance.Font.FontFamily, e.Appearance.Font.Size * 0.9f, FontStyle.Bold);
+            using var rozetFontu = YaziBoyutu.Kucuk(e.Appearance.Font, FontStyle.Bold);
             var olcu = TextRenderer.MeasureText(e.Graphics, satir.DurumMetni, rozetFontu, Size.Empty, TextFormatFlags.NoPadding);
             var yukseklik = olcu.Height + 8;
             var rozet = new Rectangle(e.Bounds.X + 8, e.Bounds.Y + (e.Bounds.Height - yukseklik) / 2, Math.Min(e.Bounds.Width - 12, olcu.Width + 20), yukseklik);

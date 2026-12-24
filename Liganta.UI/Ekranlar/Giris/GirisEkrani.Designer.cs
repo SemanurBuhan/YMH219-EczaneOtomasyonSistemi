@@ -95,11 +95,11 @@ partial class GirisEkrani
         markaEtiketi.Size = new System.Drawing.Size(300, 20);
         eczaneEtiketi.Name = "eczaneEtiketi";
         eczaneEtiketi.TabIndex = 2;
-        eczaneEtiketi.Appearance.Font = new System.Drawing.Font("Segoe UI Variable Display", 9F, System.Drawing.FontStyle.Regular);
+        eczaneEtiketi.Appearance.Font = new System.Drawing.Font("Segoe UI Variable Display", 10F, System.Drawing.FontStyle.Regular);
         eczaneEtiketi.Appearance.Options.UseFont = true;
         eczaneEtiketi.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
         eczaneEtiketi.Location = new System.Drawing.Point(88, 57);
-        eczaneEtiketi.Size = new System.Drawing.Size(340, 18);
+        eczaneEtiketi.Size = new System.Drawing.Size(340, 22);
         selamEtiketi.Name = "selamEtiketi";
         selamEtiketi.TabIndex = 3;
         selamEtiketi.Text = "Günaydın.";
@@ -124,7 +124,7 @@ partial class GirisEkrani
         surumEtiketi.Name = "surumEtiketi";
         surumEtiketi.TabIndex = 5;
         surumEtiketi.Text = "Sürüm 0.1.0";
-        surumEtiketi.Appearance.Font = new System.Drawing.Font("Segoe UI Variable Display", 9.5F, System.Drawing.FontStyle.Regular);
+        surumEtiketi.Appearance.Font = new System.Drawing.Font("Segoe UI Variable Display", 10F, System.Drawing.FontStyle.Regular);
         surumEtiketi.Appearance.Options.UseFont = true;
         surumEtiketi.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.None;
         surumEtiketi.Location = new System.Drawing.Point(44, 560);

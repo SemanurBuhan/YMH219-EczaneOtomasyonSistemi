@@ -80,7 +80,7 @@ public sealed class GirisKutucuguDenetimi : Control
         }
         var yaziTipi = Font;
         using var kalin = new Font(yaziTipi, FontStyle.Bold);
-        using var kucuk = new Font(yaziTipi.FontFamily, yaziTipi.Size * 0.85f);
+        using var kucuk = YaziBoyutu.Kucuk(yaziTipi);
         var bayrak = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
         TextRenderer.DrawText(g, BasHarfler, kalin, avatar, _secili ? Color.White : _palet.Baslik, bayrak);
         var adYuksekligi = kalin.Height + 6;

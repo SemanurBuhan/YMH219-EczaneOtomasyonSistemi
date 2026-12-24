@@ -45,7 +45,7 @@ public sealed class AcilisEkrani : XtraForm
         _amblem.TabStop = false;
         EtiketAyarla(_baslik, new Font("Segoe UI Variable Display", 18F, FontStyle.Bold), palet.Baslik);
         EtiketAyarla(_durum, new Font("Segoe UI", 10F), palet.Metin);
-        EtiketAyarla(_not, new Font("Segoe UI", 9F), palet.IkincilMetin);
+        EtiketAyarla(_not, new Font("Segoe UI", 10F), palet.IkincilMetin);
         _cubuk.Properties.MarqueeAnimationSpeed = 40;
         AnaDugmeBicimi.Uygula(_yeniden, palet);
         _yeniden.Click += async (_, _) => await CalistirAsync();
