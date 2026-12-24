@@ -336,6 +336,13 @@ public sealed class ReceteServisi : IReceteServisi
             throw;
         }
 
+        var guncelReceteler = new List<Recete>();
+        foreach (var recete in receteler)
+        {
+            guncelReceteler.Add(await ReceteBulAsync(recete.Id, iptal));
+        }
+        receteler = guncelReceteler;
+
         var simdi = Simdi;
         foreach (var recete in receteler)
         {

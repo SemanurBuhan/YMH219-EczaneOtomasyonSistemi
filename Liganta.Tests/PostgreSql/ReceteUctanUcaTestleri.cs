@@ -145,4 +145,25 @@ public sealed class ReceteUctanUcaTestleri : IAsyncLifetime
         Assert.Equal(2L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM stok.karekod_kutulari WHERE durum = 'Satildi'"));
         Assert.Equal(toplu.KurumToplami, await _vt.TekDegerAsync<decimal>($"SELECT tutar FROM satis.odemeler WHERE satis_id = '{toplu.Satis.Id}' AND odeme_tipi = 'Kurum'"));
     }
+
+    [Fact]
+    public async Task E09_Kurumun_Tamamini_Odedigi_Recete_Satisa_Baglanir_Ve_Fis_Kapanir()
+    {
+        var receteId = await KapsamdaAsync(async sp => (await sp.GetRequiredService<IReceteServisi>().EReceteSorgulaAsync("2FS2601")).Recete!.Id);
+        foreach (var karekod in _karekodlar)
+        {
+            await KapsamdaAsync(sp => sp.GetRequiredService<IReceteServisi>().KarekodEsleAsync(receteId, karekod));
+        }
+        await KapsamdaAsync(sp => sp.GetRequiredService<IReceteServisi>().KarsilaAsync(receteId));
+        await _vt.SatirlarAsync("UPDATE recete.receteler SET recete_katilim_payi = 0 RETURNING id::text");
+        await _vt.SatirlarAsync("UPDATE recete.recete_kalemleri SET katilim_payi = 0 RETURNING id::text");
+        var hastaId = await _vt.TekDegerAsync<Guid>("SELECT id FROM cari.hastalar");
+
+        var toplu = await KapsamdaAsync(sp => sp.GetRequiredService<IReceteServisi>().TekOdemedeToplaAsync(hastaId, [receteId]));
+
+        Assert.Equal(0m, toplu.HastaninOdeyecegi);
+        Assert.False(toplu.Satis.AcikMi);
+        Assert.Equal(toplu.Satis.Id, await _vt.TekDegerAsync<Guid>($"SELECT satis_id FROM recete.receteler WHERE id = '{receteId}'"));
+        Assert.Equal(2L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM stok.karekod_kutulari WHERE durum = 'Satildi'"));
+    }
 }
