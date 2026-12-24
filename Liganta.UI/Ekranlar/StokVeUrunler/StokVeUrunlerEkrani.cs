@@ -304,12 +304,32 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
             return;
         }
         urunTablosu.DataSource = satirlar;
-        ParaSutunlari.Genislet(urunGorunumu, sutunSatisFiyati, ParaSutunlari.UzunFiyatOrnegi);
+        KisaSutunlariSabitle();
         ozetEtiketi.Appearance.ForeColor = Color.Empty;
         ozetEtiketi.Text = satirlar.Count == toplamUrunSayisi
             ? $"{toplamUrunSayisi} ürün, stok değeri {Liganta.Core.Urunler.Para.Metin(stokDegeri)}."
             : $"{toplamUrunSayisi} üründen {satirlar.Count} tanesi gösteriliyor.";
         SeciliUrunuBildir();
+    }
+
+    private void KisaSutunlariSabitle()
+    {
+        var yazi = urunGorunumu.PaintAppearance.Row.GetFont() ?? Olcu.Yazi(urunTablosu);
+        urunGorunumu.BeginUpdate();
+        foreach (var (sutun, ornek) in new[]
+        {
+            (sutunToplamStok, "9.999"),
+            (sutunEnYakinMiad, "Haziran 2028"),
+            (sutunSatisFiyati, ParaSutunlari.UzunFiyatOrnegi),
+            (sutunDurum, "Miadı yaklaşıyor")
+        })
+        {
+            var genislik = Math.Max(Olcu.Genislik(sutun.GetCaption(), yazi), Olcu.Genislik(ornek, yazi)) + Olcu.Ol(urunTablosu, 24);
+            sutun.OptionsColumn.FixedWidth = true;
+            sutun.MinWidth = genislik;
+            sutun.Width = genislik;
+        }
+        urunGorunumu.EndUpdate();
     }
 
     public void PartileriGoster(string urunAdi, IReadOnlyList<PartiSatiri> partiler)
