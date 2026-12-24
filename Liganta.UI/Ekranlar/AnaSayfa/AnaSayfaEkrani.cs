@@ -31,7 +31,7 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         _tema = tema;
         InitializeComponent();
         BaslikPaneliYerlesimi.Bagla(baslikPaneli);
-        foreach (var alt in new[] { toplamAlt, kritikAlt, miatAlt, toplamDeger, kritikDeger, miatDeger })
+        foreach (var alt in new[] { toplamAlt, kritikAlt, miadAlt, toplamDeger, kritikDeger, miadDeger })
         {
             alt.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
             alt.Appearance.Options.UseTextOptions = true;
@@ -88,8 +88,8 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
         toplamAlt.Text = satis?.AciklamaMetni ?? "Stok kartı açık ürünler";
         kritikDeger.Text = stok.KritikVeTukenenMetni;
         kritikAlt.Text = "Sipariş verilmesi gereken ürünler";
-        miatDeger.Text = $"{stok.MiadiYaklasanKutuSayisi.ToString("N0", Turkce)} kutu";
-        miatAlt.Text = $"{stok.MiadiYaklasanPartiSayisi} parti, satış değeri {Para.Metin(stok.MiadiYaklasanToplamDeger)}";
+        miadDeger.Text = $"{stok.MiadiYaklasanKutuSayisi.ToString("N0", Turkce)} kutu";
+        miadAlt.Text = $"{stok.MiadiYaklasanPartiSayisi} parti, satış değeri {Para.Metin(stok.MiadiYaklasanToplamDeger)}";
         KartlariYerlestir();
     }
 
@@ -189,14 +189,14 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
             return;
         }
         var kartGen = Math.Max(Olcu.Ol(this, 80), (ClientSize.Width - Padding.Horizontal) / 3 - toplamKarti.Margin.Horizontal - toplamKarti.Padding.Horizontal);
-        var altYuk = new[] { toplamAlt, kritikAlt, miatAlt }.Max(a => Olcu.Yukseklik(a, kartGen));
+        var altYuk = new[] { toplamAlt, kritikAlt, miadAlt }.Max(a => Olcu.Yukseklik(a, kartGen));
         var baslikYuk = Olcu.SatirYuksekligi(Olcu.Yazi(toplamBaslik)) + Olcu.Ol(this, 4);
-        var degerYuk = new[] { toplamDeger, kritikDeger, miatDeger }.Max(d => Olcu.Yukseklik(d, kartGen)) + Olcu.Ol(this, 2);
-        foreach (var baslik in new[] { toplamBaslik, kritikBaslik, miatBaslik })
+        var degerYuk = new[] { toplamDeger, kritikDeger, miadDeger }.Max(d => Olcu.Yukseklik(d, kartGen)) + Olcu.Ol(this, 2);
+        foreach (var baslik in new[] { toplamBaslik, kritikBaslik, miadBaslik })
         {
             baslik.Height = baslikYuk;
         }
-        foreach (var deger in new[] { toplamDeger, kritikDeger, miatDeger })
+        foreach (var deger in new[] { toplamDeger, kritikDeger, miadDeger })
         {
             deger.Height = degerYuk;
         }
@@ -257,17 +257,17 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
             return;
         }
         var palet = _tema.Etkin;
-        foreach (var kart in new[] { toplamKarti, kritikKarti, miatKarti, islerKarti })
+        foreach (var kart in new[] { toplamKarti, kritikKarti, miadKarti, islerKarti })
         {
             kart.Appearance.BackColor = palet.Yuzey;
             kart.Appearance.Options.UseBackColor = true;
         }
-        foreach (var baslik in new[] { toplamBaslik, kritikBaslik, miatBaslik, toplamAlt, kritikAlt, miatAlt, islerAciklamasi, tarihEtiketi })
+        foreach (var baslik in new[] { toplamBaslik, kritikBaslik, miadBaslik, toplamAlt, kritikAlt, miadAlt, islerAciklamasi, tarihEtiketi })
         {
             baslik.Appearance.ForeColor = palet.IkincilMetin;
             baslik.Appearance.Options.UseForeColor = true;
         }
-        foreach (var deger in new[] { toplamDeger, kritikDeger, miatDeger, selamEtiketi, islerBasligi })
+        foreach (var deger in new[] { toplamDeger, kritikDeger, miadDeger, selamEtiketi, islerBasligi })
         {
             deger.Appearance.ForeColor = palet.Baslik;
             deger.Appearance.Options.UseForeColor = true;

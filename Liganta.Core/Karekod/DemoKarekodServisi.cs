@@ -11,7 +11,7 @@ public sealed class DemoKarekodServisi : IDemoKarekodServisi
     private const string Karakterler = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private const int SeriNoUzunlugu = 14;
     private const int PartiNoUzunlugu = 7;
-    private const int MiatAy = 24;
+    private const int MiadAy = 24;
     private const decimal AlisOrani = 0.78m;
 
     private readonly IUrunRepository _urunler;
@@ -70,9 +70,9 @@ public sealed class DemoKarekodServisi : IDemoKarekodServisi
             return null;
         }
         var ilac = ilaclar[Random.Shared.Next(ilaclar.Count)];
-        var ay = TurkiyeSaati.Bugun(_saat).AddMonths(MiatAy);
-        var miat = new DateOnly(ay.Year, ay.Month, DateTime.DaysInMonth(ay.Year, ay.Month));
-        var karekod = KarekodYaz(ilac.Barkod, miat, RastgeleMetin(PartiNoUzunlugu), RastgeleMetin(SeriNoUzunlugu));
+        var ay = TurkiyeSaati.Bugun(_saat).AddMonths(MiadAy);
+        var miad = new DateOnly(ay.Year, ay.Month, DateTime.DaysInMonth(ay.Year, ay.Month));
+        var karekod = KarekodYaz(ilac.Barkod, miad, RastgeleMetin(PartiNoUzunlugu), RastgeleMetin(SeriNoUzunlugu));
         return new DemoKutu(karekod, Math.Max(0.01m, Para.Kurusa(ilac.SatisFiyati * AlisOrani)));
     }
 

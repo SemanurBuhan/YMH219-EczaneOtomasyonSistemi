@@ -13,7 +13,7 @@ public static class OrnekStokDosyasi
     private const string SeriKarakterleri = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
 
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
-    private static readonly DateOnly IlkMiat = new(2028, 1, 1);
+    private static readonly DateOnly IlkMiad = new(2028, 1, 1);
 
     public static IEnumerable<IReadOnlyList<string>> Satirlar()
     {
@@ -36,13 +36,13 @@ public static class OrnekStokDosyasi
     private static string[] Satir(string barkod, string ad, string tur, string etkenMadde, string atc, string receteTuru, string receteli,
         string kategori, string marka, decimal fiyat, int kdv, int miktar, Randomizer zar, string seriler)
     {
-        var ay = IlkMiat.AddMonths(zar.Int(0, 23));
-        var miat = new DateOnly(ay.Year, ay.Month, DateTime.DaysInMonth(ay.Year, ay.Month));
+        var ay = IlkMiad.AddMonths(zar.Int(0, 23));
+        var miad = new DateOnly(ay.Year, ay.Month, DateTime.DaysInMonth(ay.Year, ay.Month));
         var alis = Para.Kurusa(fiyat * zar.Decimal(0.68m, 0.85m));
         return
         [
             barkod, ad, tur, etkenMadde, atc, receteTuru, receteli, kategori, marka, Tutar(fiyat), kdv.ToString(Turkce), DemoStokPlani.EnAzKritikStok(fiyat).ToString(Turkce),
-            miktar.ToString(Turkce), zar.String2(7, SeriKarakterleri), miat.ToString("dd.MM.yyyy", Turkce), Tutar(alis), seriler
+            miktar.ToString(Turkce), zar.String2(7, SeriKarakterleri), miad.ToString("dd.MM.yyyy", Turkce), Tutar(alis), seriler
         ];
     }
 

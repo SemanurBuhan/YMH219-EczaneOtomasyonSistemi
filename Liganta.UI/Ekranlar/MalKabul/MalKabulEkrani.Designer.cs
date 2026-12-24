@@ -232,7 +232,7 @@ partial class MalKabulEkrani
         sutunPartiNo.Visible = true;
         sutunPartiNo.VisibleIndex = 5;
         sutunPartiNo.Width = 90;
-        sutunSonKullanma.Caption = "Miat";
+        sutunSonKullanma.Caption = "Miad";
         sutunSonKullanma.FieldName = "SonKullanmaTarihi";
         sutunSonKullanma.Name = "sutunSonKullanma";
         sutunSonKullanma.Visible = true;

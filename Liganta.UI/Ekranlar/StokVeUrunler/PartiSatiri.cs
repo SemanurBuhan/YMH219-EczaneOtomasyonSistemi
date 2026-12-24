@@ -2,7 +2,7 @@ using Liganta.Core.Stok;
 
 namespace Liganta.UI.Ekranlar.StokVeUrunler;
 
-public enum MiatDurumu
+public enum MiadDurumu
 {
     Uygun,
     Yaklasiyor,
@@ -15,14 +15,14 @@ public sealed record PartiSatiri(
     int Miktar,
     decimal AlisFiyati,
     int KalanGun,
-    MiatDurumu Durum)
+    MiadDurumu Durum)
 {
     public const int YaklasanGunSayisi = 60;
 
     public string DurumMetni => Durum switch
     {
-        MiatDurumu.Gecti => "Miadı geçti",
-        MiatDurumu.Yaklasiyor => $"{KalanGun} gün kaldı",
+        MiadDurumu.Gecti => "Miadı geçti",
+        MiadDurumu.Yaklasiyor => $"{KalanGun} gün kaldı",
         _ => "Uygun"
     };
 
@@ -30,7 +30,7 @@ public sealed record PartiSatiri(
     {
         ArgumentNullException.ThrowIfNull(parti);
         var kalan = parti.MiadinaKalanGun(bugun);
-        var durum = kalan < 0 ? MiatDurumu.Gecti : kalan <= YaklasanGunSayisi ? MiatDurumu.Yaklasiyor : MiatDurumu.Uygun;
+        var durum = kalan < 0 ? MiadDurumu.Gecti : kalan <= YaklasanGunSayisi ? MiadDurumu.Yaklasiyor : MiadDurumu.Uygun;
         return new PartiSatiri(
             parti.PartiNo,
             parti.SonKullanmaTarihi.ToDateTime(TimeOnly.MinValue),

@@ -641,7 +641,7 @@ public sealed class DemoVeriYukleyici
         (BozukKarekodSorunu Sorun, string Depo, string Not, int Adim)[] bozuklar =
         [
             (BozukKarekodSorunu.Okunmuyor, "Örnek Ecza Deposu", "Baskı silik, okuyucu görmüyor", 0),
-            (BozukKarekodSorunu.BilgisiYanlis, "Örnek Ecza Deposu", "Kutudaki miat ile karekoddaki miat farklı", 1),
+            (BozukKarekodSorunu.BilgisiYanlis, "Örnek Ecza Deposu", "Kutudaki miad ile karekoddaki miad farklı", 1),
             (BozukKarekodSorunu.ItsKabulEtmiyor, "Deneme Ecza Deposu", "Yeni kutu gönderildi", 2)
         ];
         var partiIdleri = ornekler.Select(k => k.StokPartisiId).ToList();

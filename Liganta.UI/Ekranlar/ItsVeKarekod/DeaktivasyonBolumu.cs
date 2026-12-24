@@ -8,7 +8,7 @@ using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ekranlar.ItsVeKarekod;
 
-public sealed record DeaktivasyonTabloSatiri(string Urun, string SeriNo, string Parti, string Miat, string Neden, string Aciklama, string Zaman, string Yapan, string Its);
+public sealed record DeaktivasyonTabloSatiri(string Urun, string SeriNo, string Parti, string Miad, string Neden, string Aciklama, string Zaman, string Yapan, string Its);
 
 public sealed class DeaktivasyonBolumu : TabloBolumu<DeaktivasyonTabloSatiri>
 {
@@ -25,7 +25,7 @@ public sealed class DeaktivasyonBolumu : TabloBolumu<DeaktivasyonTabloSatiri>
             new(nameof(DeaktivasyonTabloSatiri.Urun), "Ürün", 220, 120),
             new(nameof(DeaktivasyonTabloSatiri.SeriNo), "Seri no", 130, 110),
             new(nameof(DeaktivasyonTabloSatiri.Parti), "Parti", 80, 70),
-            new(nameof(DeaktivasyonTabloSatiri.Miat), "Miat", 70, 70),
+            new(nameof(DeaktivasyonTabloSatiri.Miad), "Miad", 70, 70),
             new(nameof(DeaktivasyonTabloSatiri.Neden), "Neden", 130, 90),
             new(nameof(DeaktivasyonTabloSatiri.Aciklama), "Açıklama", 200, 110),
             new(nameof(DeaktivasyonTabloSatiri.Zaman), "Zaman", 120, 90),

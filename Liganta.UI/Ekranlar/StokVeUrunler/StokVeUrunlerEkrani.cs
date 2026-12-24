@@ -85,15 +85,15 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
                 if (ikiSatir)
                 {
                     tumuOgesi.Move(aramaOgesi, InsertType.Bottom);
-                    miatOgesi.Move(tumuOgesi, InsertType.Right);
-                    kritikOgesi.Move(miatOgesi, InsertType.Right);
+                    miadOgesi.Move(tumuOgesi, InsertType.Right);
+                    kritikOgesi.Move(miadOgesi, InsertType.Right);
                     tukenenOgesi.Move(kritikOgesi, InsertType.Right);
                 }
                 else
                 {
                     tumuOgesi.Move(turOgesi, InsertType.Right);
-                    miatOgesi.Move(tumuOgesi, InsertType.Right);
-                    kritikOgesi.Move(miatOgesi, InsertType.Right);
+                    miadOgesi.Move(tumuOgesi, InsertType.Right);
+                    kritikOgesi.Move(miadOgesi, InsertType.Right);
                     tukenenOgesi.Move(kritikOgesi, InsertType.Right);
                 }
                 filtreDuzeni.EndUpdate();
@@ -241,7 +241,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
     {
         var cip = filtre switch
         {
-            StokFiltresi.MiadiYaklasan => miatCipi,
+            StokFiltresi.MiadiYaklasan => miadCipi,
             StokFiltresi.Kritik => kritikCipi,
             StokFiltresi.Tukenen => tukenenCipi,
             _ => tumuCipi
@@ -256,7 +256,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
             return;
         }
         tumuCipi.Text = $"Tümü  {tumu}";
-        miatCipi.Text = $"Miadı 60 gün içinde  {miadiYaklasan}";
+        miadCipi.Text = $"Miadı 60 gün içinde  {miadiYaklasan}";
         kritikCipi.Text = $"Kritik seviyede  {kritik}";
         tukenenCipi.Text = $"Tükenenler  {tukenen}";
     }
@@ -478,7 +478,7 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
         {
             return;
         }
-        var filtre = cip == miatCipi ? StokFiltresi.MiadiYaklasan
+        var filtre = cip == miadCipi ? StokFiltresi.MiadiYaklasan
             : cip == kritikCipi ? StokFiltresi.Kritik
             : cip == tukenenCipi ? StokFiltresi.Tukenen
             : StokFiltresi.Tumu;
@@ -506,14 +506,14 @@ public partial class StokVeUrunlerEkrani : UserControl, IStokVeUrunlerGorunumu, 
 
     private void PartiHucresiBoyaniyor(object? gonderen, RowCellStyleEventArgs e)
     {
-        if (_tema is null || e.Column != sutunMiatDurumu || partiGorunumu.GetRow(e.RowHandle) is not PartiSatiri parti)
+        if (_tema is null || e.Column != sutunMiadDurumu || partiGorunumu.GetRow(e.RowHandle) is not PartiSatiri parti)
         {
             return;
         }
         var renk = parti.Durum switch
         {
-            MiatDurumu.Gecti => DurumRengi.Risk,
-            MiatDurumu.Yaklasiyor => DurumRengi.Uyari,
+            MiadDurumu.Gecti => DurumRengi.Risk,
+            MiadDurumu.Yaklasiyor => DurumRengi.Uyari,
             _ => DurumRengi.Uygun
         };
         var cift = _tema.DurumRenginiGetir(renk);
