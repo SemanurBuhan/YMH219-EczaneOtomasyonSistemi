@@ -10,7 +10,7 @@ public enum Yetki
     UrunKarti = 5,
     Hastalar = 6,
     SiparisOnerisi = 7,
-    FaturaVeKurumlar = 8,
+    KesintiTakibi = 8,
     CariVeVeresiye = 9,
     KasaRaporlari = 10,
     Raporlar = 11,

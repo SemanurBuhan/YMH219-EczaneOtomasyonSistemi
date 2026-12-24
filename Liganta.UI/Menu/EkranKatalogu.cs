@@ -50,7 +50,7 @@ public static class EkranKatalogu
         new EkranKaydi(EkranGrubu.Urunler, "Sipariş ve alım", Keys.F7, MenuSimgeleri.SiparisVeAlim, SiparisVeAlimOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.Urunler, ItsBasligi, Keys.None, MenuSimgeleri.Karekod, ItsOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, HastalarBasligi, Keys.None, MenuSimgeleri.Hastalar, HastalarOlustur, Yetki.Hastalar, Yetki.CariVeVeresiye),
-        new EkranKaydi(EkranGrubu.HastalarVeKurum, SutTakibiBasligi, Keys.None, MenuSimgeleri.SutTakibi, SutTakibiOlustur, Yetki.SutTakibi, Yetki.FaturaVeKurumlar),
+        new EkranKaydi(EkranGrubu.HastalarVeKurum, SutTakibiBasligi, Keys.None, MenuSimgeleri.SutTakibi, SutTakibiOlustur, Yetki.SutTakibi, Yetki.KesintiTakibi),
         new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.Raporlar, Yetki.DenetimKaydi),
         new EkranKaydi(EkranGrubu.Yonetim, AyarlarBasligi, Keys.None, MenuSimgeleri.Ayarlar, AyarlarOlustur, Yetki.Ayarlar, Yetki.DisaAktarma)
     ];

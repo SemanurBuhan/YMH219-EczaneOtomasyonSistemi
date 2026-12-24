@@ -21,7 +21,7 @@ public static class RolYetkileri
         }.ToFrozenSet(),
         [Rol.Muhasebeci] = new[]
         {
-            Yetki.FaturaVeKurumlar,
+            Yetki.KesintiTakibi,
             Yetki.CariVeVeresiye,
             Yetki.KasaRaporlari,
             Yetki.Raporlar,
@@ -71,7 +71,7 @@ public static class RolYetkileri
         Yetki.UrunKarti => "ürün kartı",
         Yetki.Hastalar => "hastalar",
         Yetki.SiparisOnerisi => "sipariş",
-        Yetki.FaturaVeKurumlar => "fatura",
+        Yetki.KesintiTakibi => "SGK kesintileri",
         Yetki.CariVeVeresiye => "veresiye",
         Yetki.KasaRaporlari => "kasa",
         Yetki.Raporlar => "raporlar",
@@ -96,7 +96,7 @@ public static class RolYetkileri
         Yetki.UrunKarti => "Ürün kartı",
         Yetki.Hastalar => "Hastalar",
         Yetki.SiparisOnerisi => "Sipariş önerisi",
-        Yetki.FaturaVeKurumlar => "Fatura ve kurumlar",
+        Yetki.KesintiTakibi => "SGK kesintileri",
         Yetki.CariVeVeresiye => "Cari ve veresiye",
         Yetki.KasaRaporlari => "Kasa raporları",
         Yetki.Raporlar => "Raporlar",

@@ -138,7 +138,7 @@ public sealed class SutTakipServisi : ISutTakipServisi
 
     private void HerhangiGerektir()
     {
-        if (!_yetki.YetkisiVarMi(Yetki.SutTakibi) && !_yetki.YetkisiVarMi(Yetki.FaturaVeKurumlar))
+        if (!_yetki.YetkisiVarMi(Yetki.SutTakibi) && !_yetki.YetkisiVarMi(Yetki.KesintiTakibi))
         {
             _yetki.Gerektir(Yetki.SutTakibi);
         }

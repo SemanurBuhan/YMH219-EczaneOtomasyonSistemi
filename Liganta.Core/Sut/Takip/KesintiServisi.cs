@@ -54,7 +54,7 @@ public sealed class KesintiServisi : IKesintiServisi
     {
         ArgumentNullException.ThrowIfNull(girdi);
         HerhangiGerektir();
-        var kullaniciId = _oturum.KullaniciId ?? throw new YetkisizIslemHatasi(Yetki.FaturaVeKurumlar, false);
+        var kullaniciId = _oturum.KullaniciId ?? throw new YetkisizIslemHatasi(Yetki.KesintiTakibi, false);
         var bugun = TurkiyeSaati.Bugun(_saat);
         if (girdi.Tarih > bugun)
         {
@@ -194,9 +194,9 @@ public sealed class KesintiServisi : IKesintiServisi
 
     private void HerhangiGerektir()
     {
-        if (!_yetki.YetkisiVarMi(Yetki.FaturaVeKurumlar) && !_yetki.YetkisiVarMi(Yetki.SutTakibi))
+        if (!_yetki.YetkisiVarMi(Yetki.KesintiTakibi) && !_yetki.YetkisiVarMi(Yetki.SutTakibi))
         {
-            _yetki.Gerektir(Yetki.FaturaVeKurumlar);
+            _yetki.Gerektir(Yetki.KesintiTakibi);
         }
     }
 }

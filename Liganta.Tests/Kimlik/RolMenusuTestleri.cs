@@ -13,7 +13,7 @@ public class RolMenusuTestleri
 
     private static readonly Yetki[] MuhasebeciYetkileri =
     [
-        Yetki.FaturaVeKurumlar, Yetki.CariVeVeresiye, Yetki.KasaRaporlari, Yetki.Raporlar,
+        Yetki.KesintiTakibi, Yetki.CariVeVeresiye, Yetki.KasaRaporlari, Yetki.Raporlar,
         Yetki.DisaAktarma, Yetki.StokGoruntuleme
     ];
 
@@ -132,7 +132,9 @@ public class RolMenusuTestleri
     {
         var metin = RolYetkileri.NelerYapabilir(Rol.Muhasebeci);
 
-        Assert.Contains("fatura", metin);
+        Assert.Contains("SGK kesintileri", metin);
+        Assert.DoesNotContain("fatura", metin, StringComparison.CurrentCultureIgnoreCase);
+        Assert.All(Enum.GetValues<Yetki>(), y => Assert.DoesNotContain("fatura", RolYetkileri.YetkiAdi(y), StringComparison.CurrentCultureIgnoreCase));
         Assert.Contains("veresiye", metin);
         Assert.Contains("dışa aktarma", metin);
         Assert.DoesNotContain("mal kabul", metin);

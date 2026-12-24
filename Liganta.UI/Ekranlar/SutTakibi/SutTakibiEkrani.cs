@@ -71,7 +71,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         _kilit = kilit;
         _isler = isler;
         _kararVerebilir = yetki.YetkisiVarMi(Yetki.SutTakibi);
-        _kesintiKarti = new KesintiOneriKarti(yetki.YetkisiVarMi(Yetki.SutTakibi) || yetki.YetkisiVarMi(Yetki.FaturaVeKurumlar));
+        _kesintiKarti = new KesintiOneriKarti(yetki.YetkisiVarMi(Yetki.SutTakibi) || yetki.YetkisiVarMi(Yetki.KesintiTakibi));
         Name = "SutTakibiEkrani";
         Size = new Size(1000, 700);
         Kur();

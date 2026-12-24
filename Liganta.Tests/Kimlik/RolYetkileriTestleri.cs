@@ -39,7 +39,7 @@ public class RolYetkileriTestleri
     [InlineData(Yetki.DenetimKaydi)]
     [InlineData(Yetki.DemoPaneli)]
     [InlineData(Yetki.Ayarlar)]
-    [InlineData(Yetki.FaturaVeKurumlar)]
+    [InlineData(Yetki.KesintiTakibi)]
     [InlineData(Yetki.CariVeVeresiye)]
     [InlineData(Yetki.KasaRaporlari)]
     [InlineData(Yetki.DisaAktarma)]
@@ -49,7 +49,7 @@ public class RolYetkileriTestleri
     }
 
     [Theory]
-    [InlineData(Yetki.FaturaVeKurumlar)]
+    [InlineData(Yetki.KesintiTakibi)]
     [InlineData(Yetki.CariVeVeresiye)]
     [InlineData(Yetki.KasaRaporlari)]
     [InlineData(Yetki.Raporlar)]
