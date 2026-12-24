@@ -83,11 +83,11 @@ Model adları `Liganta.UI/appsettings.json` içindeki `Liganta:Asistan` bölüm�
 |---|---|---|---|
 | eczaci | Eczaci2026 | Yakup Buhan | Eczacı: her şeyi yapar |
 | kalfa | Kalfa2026 | Oğuzhan Dereköylü | Kalfa: satış, reçete, mal kabul, stok |
-| muhasebeci | Muhasebe2026 | Sevgül Ilgaztepe | Muhasebeci: fatura, cari, kasa raporları, dışa aktarma |
+| muhasebeci | Muhasebe2026 | Sevgül Ilgaztepe | Muhasebeci: SGK kesintileri, cari, kasa raporları, dışa aktarma |
 
 ### Demo stoğu
 
-Demo stoğunda 1.000 ilaç ve 200 ilaç dışı ürün var. İlaç adları, barkodları, ATC kodları ve reçete türleri TİTCK'nın 15.12.2026 tarihli aktif ürünler listesinden seçildi (950 normal, 30 yeşil, 12 kırmızı, 4 mor, 4 turuncu reçeteli). İlaç dışı ürünlerin markaları uydurmadır. İlaç fiyatlarının çoğu güncel fiyat listesinden alındı, listede olmayanlar yaklaşık; ilaç dışı fiyatlar örnek. 5.000 TL'nin üstündeki ilaçlardan rafta en fazla bir kutu bulunur. Demo verisi son 90 günün satışlarıyla gelir (hafta içi yoğun, pazar sakin); "Hazır demo verisine geç" bütün kayıtları silip bu verinin hepsini birkaç saniyede baştan yükler.
+Demo stoğunda 1.000 ilaç ve 200 ilaç dışı ürün var. İlaç adları, barkodları, ATC kodları ve reçete türleri TİTCK'nın 15.12.2026 tarihli aktif ürünler listesinden seçildi (950 normal, 30 yeşil, 12 kırmızı, 4 mor, 4 turuncu reçeteli). İlaç dışı ürünlerin markaları uydurmadır. İlaç fiyatlarının çoğu güncel fiyat listesinden alındı, listede olmayanlar yaklaşık; ilaç dışı fiyatlar örnek. 5.000 TL'nin üstündeki ilaçlardan rafta en fazla bir kutu bulunur. Demo verisi son 90 günün satışlarıyla gelir (hafta içi yoğun, pazar sakin). Satışların yaklaşık yarısı reçetelidir: uydurma e-reçetelere bağlıdır, hasta ve kurum payı programın kendi hesabıyla bulunur. Demo verisinde bu reçeteler için de uydurma hastalar vardır, toplam 280 hasta; "Hazır demo verisine geç" bütün kayıtları silip bu verinin hepsini birkaç saniyede baştan yükler.
 
 ## Not
 
