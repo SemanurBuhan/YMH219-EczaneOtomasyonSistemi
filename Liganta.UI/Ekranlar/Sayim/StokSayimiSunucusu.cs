@@ -201,7 +201,7 @@ public sealed class StokSayimiSunucusu
         _sonSayilan = hedef;
         _gorunum.SatirlariYenile();
         _gorunum.SatiriSec(hedef);
-        OzetiGuncelle();
+        SayilanDegisti();
         _gorunum.MesajGoster($"{hedef.UrunAdi}, {hedef.PartiNo} partisi: sayılan {hedef.SayilanMiktar}, sistemde {hedef.SistemMiktari}.", DurumRengi.Bilgi);
         _gorunum.OkutmayiTemizle();
         _gorunum.OkutmayaOdaklan();
