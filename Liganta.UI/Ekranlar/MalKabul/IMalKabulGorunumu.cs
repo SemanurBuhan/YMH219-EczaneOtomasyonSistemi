@@ -22,6 +22,8 @@ public interface IMalKabulGorunumu
 
     void OkutmayiTemizle();
 
+    void OkutmayaYaz(string karekod, decimal alisFiyati);
+
     void OkutmayaOdaklan();
 
     void AlisFiyatinaOdaklan();

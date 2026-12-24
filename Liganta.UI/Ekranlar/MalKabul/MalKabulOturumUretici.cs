@@ -1,4 +1,5 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Karekod;
 using Liganta.Core.MalKabul;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +15,12 @@ public sealed class MalKabulOturumUretici : IMalKabulOturumUretici
         _kapsamUretici = kapsamUretici;
     }
 
+    public async Task<DemoKutu?> DemoKutuUretAsync(CancellationToken iptal = default)
+    {
+        await using var kapsam = _kapsamUretici.CreateAsyncScope();
+        return await kapsam.ServiceProvider.GetRequiredService<IDemoKarekodServisi>().MalKabulIcinUretAsync(iptal);
+    }
+
     public IMalKabulOturumu Uret()
     {
         var kapsam = _kapsamUretici.CreateAsyncScope();
@@ -22,7 +29,7 @@ public sealed class MalKabulOturumUretici : IMalKabulOturumUretici
             var hizmetler = kapsam.ServiceProvider;
             var oturum = new MalKabulOturumu(
                 new IslemBasinaKapsamliStokServisi(_kapsamUretici),
-                hizmetler.GetRequiredService<Liganta.Core.Karekod.IKarekodCozucu>(),
+                hizmetler.GetRequiredService<IKarekodCozucu>(),
                 hizmetler.GetRequiredService<TimeProvider>(),
                 hizmetler.GetRequiredService<IYetkiDenetleyici>());
             return new KapsamliMalKabulOturumu(kapsam, oturum);

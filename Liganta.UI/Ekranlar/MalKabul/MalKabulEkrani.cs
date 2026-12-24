@@ -18,6 +18,8 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
     private IsTakipcisi? _isler;
     private MalKabulOzeti _sonOzet = MalKabulOzeti.Bos;
     private bool _girisKapali;
+    private bool _yerlesiyor;
+    private bool? _darSutunlar;
 
     public MalKabulEkrani()
         : this(null)
@@ -118,6 +120,7 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
         if (!IsDisposed)
         {
             mesajEtiketi.Text = string.Empty;
+            mesajEtiketi.Visible = false;
             mesajEtiketi.Appearance.BackColor = Color.Transparent;
         }
     }
@@ -137,6 +140,15 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
         if (!IsDisposed)
         {
             okutmaKutusu.Text = string.Empty;
+        }
+    }
+
+    public void OkutmayaYaz(string karekod, decimal alisFiyati)
+    {
+        if (!IsDisposed)
+        {
+            okutmaKutusu.Text = karekod;
+            alisFiyatiKutusu.Value = alisFiyati;
         }
     }
 
@@ -166,6 +178,7 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
         _girisKapali = true;
         okutmaKutusu.Enabled = false;
         alisFiyatiKutusu.Enabled = false;
+        demoDugmesi.Enabled = false;
         bitirDugmesi.Enabled = false;
         MesajGoster(mesaj, DurumRengi.Risk);
     }
@@ -178,6 +191,131 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
             return true;
         }
         return false;
+    }
+
+    private int Ol(int piksel) => Olcu.Ol(this, piksel);
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        if (!_yerlesiyor && kayitGorunumu is not null && ClientSize.Width >= Ol(240))
+        {
+            _yerlesiyor = true;
+            try
+            {
+                SayaclariYerlestir();
+                OkutmayiYerlestir();
+                SutunlariAyarla();
+                if (mesajEtiketi.Visible)
+                {
+                    mesajEtiketi.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+                    BoyutVer(mesajEtiketi, Olcu.Yukseklik(mesajEtiketi, ClientSize.Width - mesajEtiketi.Padding.Horizontal) + Ol(16));
+                }
+            }
+            finally
+            {
+                _yerlesiyor = false;
+            }
+        }
+        base.OnLayout(e);
+    }
+
+    private static void BoyutVer(Control kontrol, int yukseklik)
+    {
+        if (kontrol.Height != yukseklik)
+        {
+            kontrol.Height = yukseklik;
+        }
+    }
+
+    private void SayaclariYerlestir()
+    {
+        var kenar = Ol(24);
+        var bosluk = Ol(12);
+        DevExpress.XtraEditors.LabelControl[] sayaclar = [okutulanEtiketi, kabulEtiketi, hataEtiketi, bekleyenEtiketi];
+        var alan = ClientSize.Width - 2 * kenar;
+        var enGenis = sayaclar.Max(s => Olcu.Genislik(s)) + Ol(24);
+        var sutun = alan >= 4 * enGenis + 3 * bosluk ? 4 : 2;
+        var gen = Math.Min(Ol(220), (alan - (sutun - 1) * bosluk) / sutun);
+        var yuk = Ol(sutun == 4 ? 44 : 36);
+        for (var i = 0; i < sayaclar.Length; i++)
+        {
+            sayaclar[i].SetBounds(kenar + i % sutun * (gen + bosluk), Ol(8) + i / sutun * (yuk + Ol(8)), gen, yuk);
+        }
+        BoyutVer(ozetPaneli, sayaclar[^1].Bottom + Ol(8));
+    }
+
+    private void OkutmayiYerlestir()
+    {
+        var kenar = Ol(24);
+        var bosluk = Ol(8);
+        var alan = ClientSize.Width - 2 * kenar;
+        var baslikYuk = Olcu.SatirYuksekligi(Olcu.Yazi(okutmaBasligi));
+        var kutuYuk = Math.Max(Ol(40), okutmaKutusu.PreferredSize.Height);
+        var ust = Ol(4) + baslikYuk + Ol(6);
+        var alisGen = Ol(140);
+        var demoGen = Olcu.DugmeGenisligi(demoDugmesi);
+        var bitirGen = Olcu.DugmeGenisligi(bitirDugmesi);
+        var dugmeler = demoGen + bitirGen + 2 * bosluk;
+        var altta = alan - alisGen - bosluk - dugmeler < Ol(320);
+        var kutuGen = alan - alisGen - bosluk - (altta ? 0 : dugmeler);
+        okutmaBasligi.Text = Olcu.Genislik("Karekod okutma alanı (imleç her zaman burada)", Olcu.Yazi(okutmaBasligi)) <= kutuGen
+            ? "Karekod okutma alanı (imleç her zaman burada)"
+            : "Karekod okutma alanı";
+        okutmaBasligi.Location = new Point(kenar, Ol(4));
+        okutmaKutusu.SetBounds(kenar, ust, kutuGen, kutuYuk);
+        alisBasligi.Location = new Point(okutmaKutusu.Right + bosluk, Ol(4));
+        alisFiyatiKutusu.SetBounds(okutmaKutusu.Right + bosluk, ust, alisGen, kutuYuk);
+        var dugmeX = altta ? kenar : alisFiyatiKutusu.Right + bosluk;
+        var dugmeY = altta ? ust + kutuYuk + bosluk : ust;
+        demoDugmesi.SetBounds(dugmeX, dugmeY, demoGen, kutuYuk);
+        bitirDugmesi.SetBounds(demoDugmesi.Right + bosluk, dugmeY, bitirGen, kutuYuk);
+        BoyutVer(okutmaDuzeni, bitirDugmesi.Bottom + Ol(12));
+    }
+
+    private void SutunlariAyarla()
+    {
+        var dar = ClientSize.Width < Ol(1000);
+        if (_darSutunlar != dar)
+        {
+            _darSutunlar = dar;
+            DevExpress.XtraGrid.Columns.GridColumn[] genisSira = [sutunSira, sutunDurum, sutunUrun, sutunGtin, sutunSeriNo, sutunPartiNo, sutunSonKullanma, sutunAlisFiyati, sutunAciklama];
+            DevExpress.XtraGrid.Columns.GridColumn[] darSira = [sutunDurum, sutunUrun, sutunSeriNo, sutunAlisFiyati, sutunAciklama];
+            kayitGorunumu.BeginUpdate();
+            foreach (var sutun in genisSira)
+            {
+                sutun.Visible = false;
+            }
+            var gorunenler = dar ? darSira : genisSira;
+            for (var i = 0; i < gorunenler.Length; i++)
+            {
+                gorunenler[i].VisibleIndex = i;
+            }
+            sutunUrun.MinWidth = Ol(170);
+            sutunUrun.Width = Ol(320);
+            sutunAciklama.MinWidth = Ol(120);
+            sutunAciklama.Width = Ol(240);
+            kayitGorunumu.EndUpdate();
+        }
+        var baslikYazisi = kayitGorunumu.Appearance.HeaderPanel.GetFont();
+        var hucreYazisi = kayitGorunumu.Appearance.Row.GetFont();
+        foreach (var (sutun, ornek) in new[]
+        {
+            (sutunSira, "999"),
+            (sutunDurum, "Kabul edildi"),
+            (sutunGtin, "08699504010015"),
+            (sutunSeriNo, dar ? "WWWWWWWW" : "WWWWWWWWWWWW"),
+            (sutunPartiNo, "WWWWWWW"),
+            (sutunSonKullanma, "31.12.2028"),
+            (sutunAlisFiyati, "₺9.999,99")
+        })
+        {
+            var enAz = Math.Max(Olcu.Genislik(sutun.GetCaption(), baslikYazisi), Olcu.Genislik(ornek, hucreYazisi)) + Ol(24);
+            if (sutun.MinWidth != enAz)
+            {
+                sutun.MinWidth = enAz;
+                sutun.Width = enAz;
+            }
+        }
     }
 
     protected override void OnLoad(EventArgs e)
@@ -217,6 +355,8 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
             return;
         }
         mesajEtiketi.Text = mesaj;
+        mesajEtiketi.Visible = true;
+        PerformLayout();
         if (_tema is not null)
         {
             var cift = _tema.DurumRenginiGetir(renk);
@@ -275,6 +415,14 @@ public partial class MalKabulEkrani : UserControl, IMalKabulGorunumu, IEkranKisa
         }
         e.Handled = true;
         okutmaKutusu.SelectedText = MalKabulSunucusu.GorunurAyirici;
+    }
+
+    private void DemoDugmesiTiklandi(object? gonderen, EventArgs e)
+    {
+        if (_sunucu is { } sunucu)
+        {
+            _isler?.Baslat(sunucu.DemoKutuOkutAsync, "demo-kutu");
+        }
     }
 
     private void BitirDugmesiTiklandi(object? gonderen, EventArgs e)

@@ -1,6 +1,7 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Kimlik;
 using Liganta.Core.MalKabul;
+using Liganta.UI.Uygulama;
 
 namespace Liganta.UI.Ekranlar.MalKabul;
 
@@ -101,6 +102,32 @@ public sealed class MalKabulSunucusu : IAsyncDisposable
             _gorunum.HataGoster(BeklenmeyenHataMesaji);
         }
         _gorunum.OkutmayaOdaklan();
+    }
+
+    public async Task DemoKutuOkutAsync(CancellationToken iptal = default)
+    {
+        if (_oturum is null || _bitiriliyor || _kapandi)
+        {
+            return;
+        }
+        try
+        {
+            if (await _uretici.DemoKutuUretAsync(iptal) is not { } kutu)
+            {
+                _gorunum.HataGoster("Kayıtlı ilaç yok. Önce ürün kartı açın ya da stok dosyası yükleyin.");
+                return;
+            }
+            _gorunum.OkutmayaYaz(kutu.Karekod, kutu.AlisFiyati);
+            Okut(kutu.Karekod, kutu.AlisFiyati);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception hata)
+        {
+            HataYoneticisi.Gunluge("Demo kutu okut", hata);
+            _gorunum.HataGoster("Demo kutu üretilemedi. Yeniden deneyin.");
+        }
     }
 
     public async Task BitirAsync(CancellationToken iptal = default)
