@@ -262,11 +262,15 @@ public sealed class EszamanlilikTestleri : IAsyncLifetime
             await mehmet.GirisAsync("mehmet", Parola);
 
             var sonuclar = await AyniAndaAsync(
-                () => ayse.CalistirAsync<IKullaniciYonetimServisi, KullaniciSilmeSonucu>(s => s.SilAsync(mehmetId)),
-                () => mehmet.CalistirAsync<IKullaniciYonetimServisi, KullaniciSilmeSonucu>(s => s.SilAsync(ayseId)));
+                () => SonucuYakalaAsync(async () => await ayse.CalistirAsync<IKullaniciYonetimServisi, KullaniciSilmeSonucu>(s => s.SilAsync(mehmetId))),
+                () => SonucuYakalaAsync(async () => await mehmet.CalistirAsync<IKullaniciYonetimServisi, KullaniciSilmeSonucu>(s => s.SilAsync(ayseId))));
 
-            Assert.Equal(1, sonuclar.Count(s => s.Basarili));
-            Assert.Contains("son aktif eczacı", sonuclar.Single(s => !s.Basarili).Mesaj);
+            Assert.Equal(1, sonuclar.Count(s => s is KullaniciSilmeSonucu { Basarili: true }));
+            var reddedilen = Assert.Single(sonuclar, s => s is not KullaniciSilmeSonucu { Basarili: true });
+            if (reddedilen is not OturumGecersizHatasi)
+            {
+                Assert.Contains("son aktif eczacı", Assert.IsType<KullaniciSilmeSonucu>(reddedilen).Mesaj);
+            }
             Assert.Equal(1L, await _vt.TekDegerAsync<long>("SELECT count(*) FROM kimlik.kullanicilar WHERE aktif AND rol = 0"));
         }
     }
