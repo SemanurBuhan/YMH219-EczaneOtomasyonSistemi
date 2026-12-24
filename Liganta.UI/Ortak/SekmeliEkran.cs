@@ -1,9 +1,10 @@
 using DevExpress.XtraEditors;
+using Liganta.UI.Menu;
 using Liganta.UI.Tema;
 
 namespace Liganta.UI.Ortak;
 
-public sealed class SekmeliEkran : UserControl, IEnAzYukseklikBildiren
+public sealed class SekmeliEkran : UserControl, IEnAzYukseklikBildiren, IEkranKisayollari
 {
     private readonly TemaYoneticisi _tema;
     private readonly LabelControl _baslik = new() { AutoSizeMode = LabelAutoSizeMode.None };
@@ -34,6 +35,8 @@ public sealed class SekmeliEkran : UserControl, IEnAzYukseklikBildiren
         _tema.TemaDegisti += TemaDegisti;
         BolumAc(_sekmeler[0].Dugme, _sekmeler[0].Fabrika);
     }
+
+    public bool KisayolIsle(Keys tus) => _bolum is IEkranKisayollari kisayollar && kisayollar.KisayolIsle(tus);
 
     public int EnAzYukseklik(int genislik) => Yerlestir(genislik, 0, false);
 

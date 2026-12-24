@@ -5,7 +5,7 @@ using Liganta.UI.Ortak;
 
 namespace Liganta.UI.Ekranlar.SutTakibi;
 
-public sealed record TabloSutunu(string Alan, string Baslik, int Genislik, int EnAz = 70);
+public sealed record TabloSutunu(string Alan, string Baslik, int Genislik, int EnAz = 70, string? Bicim = null);
 
 public static class TabloSutunlari
 {
@@ -27,7 +27,7 @@ public static class TabloSutunlari
         var sira = 0;
         foreach (var sutun in sutunlar)
         {
-            gorunum.Columns.Add(new GridColumn
+            var kolon = new GridColumn
             {
                 FieldName = sutun.Alan,
                 Caption = sutun.Baslik,
@@ -36,7 +36,13 @@ public static class TabloSutunlari
                 ColumnEdit = metin,
                 Visible = true,
                 VisibleIndex = sira++
-            });
+            };
+            if (sutun.Bicim is { } bicim)
+            {
+                kolon.DisplayFormat.FormatType = DevExpress.Utils.FormatType.Custom;
+                kolon.DisplayFormat.FormatString = bicim;
+            }
+            gorunum.Columns.Add(kolon);
         }
     }
 

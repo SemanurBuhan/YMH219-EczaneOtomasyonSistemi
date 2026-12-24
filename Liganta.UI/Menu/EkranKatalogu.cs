@@ -45,7 +45,7 @@ public static class EkranKatalogu
         new EkranKaydi(EkranGrubu.Urunler, ItsBasligi, Keys.None, MenuSimgeleri.Karekod, ItsOlustur, Yetki.MalKabul),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, "Hastalar ve veresiye", Keys.None, MenuSimgeleri.Hastalar, HastalarOlustur, Yetki.Hastalar, Yetki.CariVeVeresiye),
         new EkranKaydi(EkranGrubu.HastalarVeKurum, "SUT takibi", Keys.None, MenuSimgeleri.SutTakibi, SutTakibiOlustur, Yetki.SutTakibi, Yetki.FaturaVeKurumlar),
-        new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.DenetimKaydi),
+        new EkranKaydi(EkranGrubu.Yonetim, "Raporlar", Keys.None, MenuSimgeleri.Raporlar, RaporlarOlustur, Yetki.Raporlar, Yetki.DenetimKaydi),
         new EkranKaydi(EkranGrubu.Yonetim, AyarlarBasligi, Keys.None, MenuSimgeleri.Ayarlar, AyarlarOlustur, Yetki.Ayarlar, Yetki.DisaAktarma)
     ];
 
@@ -214,9 +214,13 @@ public static class EkranKatalogu
     private static Control RaporlarOlustur(IServiceProvider hizmetler)
     {
         var yetki = hizmetler.GetRequiredService<IYetkiDenetleyici>();
-        var ekran = new RaporlarEkrani();
-        ekran.RaporlariBagla(RaporKatalogu.Raporlar.Where(r => yetki.YetkisiVarMi(r.GerekliYetki)).ToList(), hizmetler);
-        return ekran;
+        return new SekmeliEkran(
+            hizmetler.GetRequiredService<TemaYoneticisi>(),
+            "Raporlar",
+            RaporKatalogu.Raporlar
+                .Where(r => yetki.YetkisiVarMi(r.GerekliYetki))
+                .Select(r => (r.Baslik, (Func<Control>)(() => r.Fabrika(hizmetler))))
+                .ToList());
     }
 
     private static Control StokSayimiOlustur(IServiceProvider hizmetler)

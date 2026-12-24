@@ -276,11 +276,11 @@ public static class NasilYaparimRehberi
         new("rapor", "Raporlar ve işlem kaydı",
             "Hazır raporları ve kimin hangi işlemi yaptığını Raporlar ekranında görürsünüz.",
             ProgramEkrani.Raporlar,
-            ["rapor", "islem kayd", "denetim", "kim yapti", "kim sildi"],
+            ["rapor", "gunluk satis", "en cok satan", "ciro", "islem kayd", "denetim", "kim yapti", "kim sildi"],
             [
                 "Soldaki menüden Raporlar'ı açın.",
-                "Soldan bir rapor seçin; tarih aralığını değiştirip Yenile'ye basın.",
-                "Excel'e aktar ile raporu kaydedebilirsiniz."
+                "Üstten bir rapor seçin: günlük satış özeti, en çok satanlar, açık veresiyeler ya da kullanıcı işlem kaydı.",
+                "Dönemi seçin; Excel'e aktar ya da PDF'e aktar ile raporu kaydedebilirsiniz."
             ]),
         new("its-karsilastirma", "Stok ile İTS'yi karşılaştırma",
             "Program, karekodlu kutuları İTS kayıtlarıyla karşılaştırır ve tutmayan kutuları olası nedeniyle listeler.",
