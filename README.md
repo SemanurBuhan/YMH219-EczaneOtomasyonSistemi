@@ -17,6 +17,10 @@
   <img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.1.0-12332F" alt="Sürüm 0.1.0">
 </p>
 
+<p align="center">
+  <b>Proje raporu:</b> <a href="docs/rapor/NTP-Proje-Raporu-Semanur-Buhan.pdf">Liganta Eczane Otomasyon Sistemi (PDF)</a>
+</p>
+
 ![Ana sayfa](docs/gorseller/ana-sayfa.png)
 
 Fırat Üniversitesi Yazılım Mühendisliği bölümünde, YMH219 Nesne Tabanlı Programlama dersinin dönem projesi olarak geliştirdim. Programdaki özelliklerin çoğu, eczanelerle yaptığım görüşmelerde anlatılan sorunlardan çıktı.
