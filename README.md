@@ -144,7 +144,7 @@ Görüşmelerde en çok anlatılan sorunlar ve programdaki karşılıkları:
 
 Programı kullanmak için .NET, Docker ya da PostgreSQL kurmak gerekmez, hepsi kurulum dosyasının içindedir. Windows 10 (1809) ve sonrası 64 bit bir bilgisayar yeterlidir.
 
-1. `Liganta-Kurulum-0.1.0.exe` dosyasına çift tıklayın. Yönetici izni istemez.
+1. `Liganta-Kurulum-0.1.0.exe` dosyasına çift tıklayın. Yönetici izni istemez. Dosya repoda yer almaz, nasıl üretileceği [Kaynak koddan çalıştırma](#kaynak-koddan-çalıştırma) bölümünün sonunda yazıyor.
 2. Dosyanın yayıncı imzası olmadığı için Windows uyarı gösterebilir. "Ek bilgi" ve "Yine de çalıştır" seçilir.
 3. Kurulum bitince masaüstündeki Liganta simgesini açın. İlk açılışta veritabanı hazırlandığı için yarım dakika kadar sürer, sonrakiler birkaç saniyedir.
 4. İki seçenekten birini seçin:
