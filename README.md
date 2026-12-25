@@ -327,3 +327,86 @@ classDiagram
 | `XlsxExportOptionsEx` | Excel çıktısı | `GridControl.ExportToXlsx` |
 
 Windows Forms tarafında ekranlar birer `UserControl`'dür. Kısayollar `ProcessCmdKey`, elle çizilen menü ve düğmeler `OnPaint` ve `TextRenderer`, pencere çerçevesi `WndProc`, yerleşim `TableLayoutPanel` ve `FlowLayoutPanel` ile yapıldı. Beklenmeyen hatalar `Application.ThreadException` ile yakalanır, program kapanmaz.
+
+## Veritabanı
+
+9 şema, 30 tablo, 45 yabancı anahtar ve 22 migration vardır. Tablo yapısı koddan (code first) üretilir.
+
+```mermaid
+erDiagram
+    direction LR
+    URUNLER ||--o{ PARTILER : "partileri"
+    PARTILER ||--o{ KAREKOD_KUTULARI : "kutuları"
+    PARTILER ||--o{ STOK_HAREKETLERI : "hareketleri"
+    KAREKOD_KUTULARI ||--o{ ITS_BILDIRIMLERI : "bildirilir"
+    HASTALAR ||--o{ RECETELER : "reçeteleri"
+    HASTALAR ||--o{ CARI_HESAPLAR : "veresiyesi"
+    HASTALAR ||--o{ KRONIK_ILACLAR : "düzenli ilaçları"
+    RECETELER ||--o{ RECETE_KALEMLERI : "ilaçları"
+    RECETE_KALEMLERI ||--o{ ESLENEN_KUTULAR : "verilen kutular"
+    SATISLAR ||--o{ SATIS_KALEMLERI : "satırları"
+    SATISLAR ||--o{ ODEMELER : "ödemeleri"
+    SATISLAR |o--o{ RECETELER : "tek ödemede"
+    KASA_OTURUMLARI ||--o{ KASA_HAREKETLERI : "hareketleri"
+    SUT_KURALLARI |o--o{ KESINTI_KAYITLARI : "ilgili kural"
+```
+
+| Şema | Tablolar |
+|---|---|
+| `katalog` | urunler |
+| `stok` | partiler, karekod_kutulari, hareketler |
+| `its` | bildirimler, bozuk_karekodlar, deaktivasyonlar, karsilastirmalar, simulator_kutulari |
+| `satis` | satislar, satis_kalemleri, odemeler, kasa_oturumlari, kasa_hareketleri |
+| `cari` | hastalar, hesaplar, hareketler, kronik_ilaclar |
+| `recete` | receteler, recete_kalemleri, eslenen_kutular, raporlar |
+| `kural` | sut_kurallari, sut_duyurulari, kesinti_kayitlari |
+| `mesaj` | giden_mesajlar, sms_kuyrugu |
+| `kimlik` | kullanicilar, denetim_kayitlari, eczane |
+
+- Tutarlar `numeric(18,2)`, olay zamanları `timestamptz`, miad `date` türündedir.
+- `Ilac` ve `IlacDisiUrun` aynı tabloda durur, `tur` sütunu ayırır.
+- Yabancı anahtarlar `RESTRICT`'tir. Kayıt silmek yerine pasifleştirilir.
+- SUT kuralının koşulları her kural türünde farklı olduğu için `jsonb` sütunundadır.
+- Aynı kaydı iki kişi değiştirirse PostgreSQL'in `xmin` değeriyle ikincisi uyarılır. Birbirini ezebilecek işler advisory lock ile sıraya girer ([`PostgreSqlSiraliIslem`](Liganta.Data/Isler/PostgreSqlSiraliIslem.cs)).
+- Ürün ve hasta araması `pg_trgm` indeksiyle, Türkçe harflere duyarsız çalışır.
+
+İndekslerin etkisi, 1 milyon kutu ve 504 bin satışlık ayrı bir test veritabanında ölçüldü:
+
+| Sorgu | İndeksli | İndekssiz |
+|---|---:|---:|
+| Karekodla kutu bulma | 0,013 ms | 20,3 ms |
+| Ürün adıyla arama | 0,17 ms | 84,7 ms |
+| Hasta adıyla arama | 0,40 ms | 61,9 ms |
+| Son 7 günün satışları | 0,55 ms | 32,4 ms |
+| En çok satan 50 ürün (7 gün) | 14,4 ms | 85,4 ms |
+
+## Yapay zekâ asistanı
+
+1. Soru önce programdaki hazır rehberde aranır ([`NasilYaparimRehberi`](Liganta.Core/Asistan/NasilYaparimRehberi.cs)). "Nasıl yaparım" sorularının cevabı oradan gelir, internet gerekmez.
+2. Stok, satış, reçete ya da hasta sayısı sorulursa model yalnızca on hazır sorgudan birini seçer. Sayıyı veritabanı verir, model üretmez.
+3. SUT uyarısında kararı kural motoru verir, model yalnızca sade bir dille açıklar.
+4. Model SQL yazmaz ve veritabanına erişmez.
+5. Gönderilen metinden T.C. numarası, telefon ve kayıtlı hasta adı silinir ([`KisiselVeriMaskeleyici`](Liganta.Core/Asistan/KisiselVeriMaskeleyici.cs)).
+6. Groq cevap vermezse Gemini denenir ([`YedekliSohbetIstemcisi`](Liganta.Core/Asistan/YedekliSohbetIstemcisi.cs)). İkisi de yoksa rehber ve hazır sorgular çalışmaya devam eder.
+
+## Güvenlik ve kişisel veriler
+
+- Parolalar PBKDF2 ile, 600.000 tekrarlı özet olarak saklanır ([`Pbkdf2ParolaOzetleyici`](Liganta.Core/Kimlik/Pbkdf2ParolaOzetleyici.cs)). Beş hatalı girişte hesap 5 dakika kilitlenir.
+- T.C. kimlik numarası AES-GCM ile şifrelenir ([`TcKoruyucu`](Liganta.Core/Hastalar/TcKoruyucu.cs)).
+- Yetki hem menüde hem servis katmanında denetlenir.
+- Kullanıcı işlem kaydında her satır bir öncekinin SHA-256 özetini taşır. Veritabanı güncellemeyi ve silmeyi reddeder, "Zinciri doğrula" değiştirilen satırı bulur ([`DenetimZinciriServisi`](Liganta.Core/Denetim/DenetimZinciriServisi.cs)).
+- Hata günlüğünde parola, bağlantı bilgisi, T.C. numarası, telefon ve e-posta maskelenir.
+- SMS yalnızca izin veren hastaya gider, metinde eczane ve ilaç adı geçmez.
+- Repoda gerçek hasta verisi, parola ya da API anahtarı yoktur.
+
+## Testler
+
+1.920 otomatik test vardır. Bir kısmı sahte sınıflarla, bir kısmı gerçek PostgreSQL üzerinde çalışır.
+
+```bash
+dotnet test --filter "Kategori!=PostgreSql"
+```
+
+PostgreSQL testleri için `LIGANTA_TEST_BAGLANTI` ortam değişkenine bağlantı cümlesi yazılır. `LIGANTA_TEST_KULTUR=tr-TR` bütün testleri Türkçe bölge ayarıyla çalıştırır, çünkü Türkçedeki ı ve i harfleri metin işlemlerini bozabiliyor.
+
+Her gönderimde [GitHub Actions](.github/workflows/derleme.yml) iki iş çalıştırır: Windows'ta derleme ve testler, Linux'ta PostgreSQL 17 ile bütün testler. İkisi de iki ayrı bölge ayarında çalışır.
