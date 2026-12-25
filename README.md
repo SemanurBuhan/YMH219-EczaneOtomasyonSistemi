@@ -23,6 +23,27 @@ Fırat Üniversitesi Yazılım Mühendisliği bölümünde, YMH219 Nesne Tabanl�
 
 > **Not:** Programdaki bütün hastalar, reçeteler ve satışlar uydurmadır. MEDULA, İTS, POS ve SMS gerçek sistemlere bağlı değildir, yerlerinde onları taklit eden simülatörler çalışır. SUT kuralları örnektir; gerçek kullanımdan önce güncel SUT metniyle doğrulanmalıdır.
 
+## İçindekiler
+
+- [Araştırma süreci](#araştırma-süreci)
+- [Özellikler](#özellikler)
+- [Ekran görüntüleri](#ekran-görüntüleri)
+- [Kurulum](#kurulum)
+- [Demo hesapları ve demo verisi](#demo-hesapları-ve-demo-verisi)
+- [Kaynak koddan çalıştırma](#kaynak-koddan-çalıştırma)
+- [Teknolojiler](#teknolojiler)
+- [Mimari](#mimari)
+- [Nesne yönelimli yapı](#nesne-yönelimli-yapı)
+- [Arayüz: DevExpress ve Windows Forms](#arayüz-devexpress-ve-windows-forms)
+- [Veritabanı](#veritabanı)
+- [Yapay zekâ asistanı](#yapay-zekâ-asistanı)
+- [Güvenlik ve kişisel veriler](#güvenlik-ve-kişisel-veriler)
+- [Testler](#testler)
+- [Alınan kararlar](#alınan-kararlar)
+- [Yol planı](#yol-planı)
+- [Bilinen sınırlar](#bilinen-sınırlar)
+- [Kısaltmalar](#kısaltmalar)
+
 ## Araştırma süreci
 
 | Aşama | Zaman | Ne yapıldı |
@@ -96,10 +117,6 @@ Görüşmelerde en çok anlatılan sorunlar ve programdaki karşılıkları:
 | F8 | Reçeteyi ya da satışı beklet |
 | F9 | Gönder ya da ödemeyi al |
 | F12 | Satışı iptal et |
-
-### Ürün aşamasına kalanlar
-
-Bunlar bu sürümde yok ve menüde görünmez: SGK dönem faturası ve kurumlar ekranı, takas ve emanet defteri, Ctrl K ile her yerde arama, e-fatura XML'i üretme, telefondan salt okunur takip.
 
 ## Ekran görüntüleri
 
@@ -410,3 +427,58 @@ dotnet test --filter "Kategori!=PostgreSql"
 PostgreSQL testleri için `LIGANTA_TEST_BAGLANTI` ortam değişkenine bağlantı cümlesi yazılır. `LIGANTA_TEST_KULTUR=tr-TR` bütün testleri Türkçe bölge ayarıyla çalıştırır, çünkü Türkçedeki ı ve i harfleri metin işlemlerini bozabiliyor.
 
 Her gönderimde [GitHub Actions](.github/workflows/derleme.yml) iki iş çalıştırır: Windows'ta derleme ve testler, Linux'ta PostgreSQL 17 ile bütün testler. İkisi de iki ayrı bölge ayarında çalışır.
+
+## Alınan kararlar
+
+| Karar | Neden |
+|---|---|
+| SUT kuralı kodda değil veritabanında | SUT sık değişiyor; eski reçete eski kurala göre kontrol edilmeli |
+| Kararı yapay zekâ değil kural motoru veriyor | Görüştüğüm eczacı, yapay zekâlı rapor kontrolünün karmaşık raporlarda hata yaptığını söyledi |
+| Önce kaydet, sonra gönder (giden kutusu) | MEDULA kesilince girilen bilgi kaybolmamalı |
+| Mikroservis yerine tek çözüm, dört katman | Tek eczane ve tek bilgisayar için yeterli, dönem süresine uygun |
+| PostgreSQL | Ücretsiz; `jsonb`, `pg_trgm` ve advisory lock hazır geliyor |
+| Veritabanı programla birlikte geliyor | Eczacı Docker ya da veritabanı kurmakla uğraşmamalı |
+| Dış sistemler arayüz arkasında | Gerçek bağlantı gelince yalnızca simülatör sınıfı değişecek |
+
+## Yol planı
+
+- [x] Ürün, stok ve karekodla mal kabul
+- [x] Kullanıcılar, roller ve giriş
+- [x] Satış, kasa ve veresiye
+- [x] Hastalar, düzenli ilaç takibi ve SMS hatırlatması
+- [x] Reçete karşılama, giden kutusu ve SUT kural motoru
+- [x] Asistan ve SUT takibi
+- [x] İTS karşılaştırma, raporlar ve işlem kaydı zinciri
+- [x] Kurulum dosyası
+- [ ] SGK dönem faturası ve kurumlar ekranı
+- [ ] Takas ve emanet defteri
+- [ ] Her yerde arama (Ctrl K)
+- [ ] E-fatura XML dosyası
+- [ ] Telefondan salt okunur takip (E15)
+- [ ] Gerçek MEDULA, İTS, POS ve SMS bağlantıları
+- [ ] Birden çok kasa ve şube için merkezi sunucu
+
+## Bilinen sınırlar
+
+- Dış sistemler simülatör olduğu için program gerçek bir eczanede henüz kullanılamaz.
+- SUT kuralları, duyurular ve etkileşim listesi örnektir.
+- Yalnızca 64 bit Windows'ta çalışır.
+- Kurulum dosyası imzalı değildir.
+- Otomatik karşılaştırma ve gönderimler yalnızca program açıkken çalışır.
+- Yapay zekânın yazdığı açıklama ara sıra hatalı olabilir, bu yüzden programın kendi uyarısı da yanında gösterilir.
+
+## Kısaltmalar
+
+| Kısaltma | Anlamı |
+|---|---|
+| SUT | Sağlık Uygulama Tebliği, SGK'nın hangi ilacı hangi koşulda ödediğini belirler |
+| MEDULA | SGK'nın reçete ve provizyon sistemi |
+| İTS | İlaç Takip Sistemi, her kutuyu üretimden hastaya kadar izler |
+| TİTCK | Türkiye İlaç ve Tıbbi Cihaz Kurumu |
+| Miad | Son kullanma tarihi |
+
+## Hazırlayan
+
+**Semanur Buhan**, Fırat Üniversitesi, Yazılım Mühendisliği
+
+Geliştirme sürecinde yapay zekâ araçlarından yararlanıldı, ayrıntısı proje raporunda anlatıldı.
