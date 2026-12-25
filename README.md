@@ -123,6 +123,66 @@ Bunlar bu sürümde yok ve menüde görünmez: SGK dönem faturası ve kurumlar 
 |---|---|
 | ![Asistan](docs/gorseller/asistan-sorgu.png) | ![Karanlık görünüm](docs/gorseller/recete-karanlik.png) |
 
+## Kurulum
+
+Programı kullanmak için .NET, Docker ya da PostgreSQL kurmak gerekmez, hepsi kurulum dosyasının içindedir. Windows 10 (1809) ve sonrası 64 bit bir bilgisayar yeterlidir.
+
+1. `Liganta-Kurulum-0.1.0.exe` dosyasına çift tıklayın. Yönetici izni istemez.
+2. Dosyanın yayıncı imzası olmadığı için Windows uyarı gösterebilir. "Ek bilgi" ve "Yine de çalıştır" seçilir.
+3. Kurulum bitince masaüstündeki Liganta simgesini açın. İlk açılışta veritabanı hazırlandığı için yarım dakika kadar sürer, sonrakiler birkaç saniyedir.
+4. İki seçenekten birini seçin:
+   - **Yeni eczane kur:** Boş bir eczane açar. Stok, çalışan ve kasa için kısa bir başlangıç listesi çıkar.
+   - **Örnek verilerle dene:** Hazır demo eczanesini yükler.
+
+Kayıtlar `%LOCALAPPDATA%\Liganta` klasöründe durur. Program kaldırılırken kayıtların silinip silinmeyeceği sorulur.
+
+## Demo hesapları ve demo verisi
+
+Bu hesaplar yalnızca deneme içindir, "Örnek verilerle dene" seçilince oluşur.
+
+| Rol | Kullanıcı adı | Parola | Yapabildikleri |
+|---|---|---|---|
+| Eczacı | `eczaci` | `Eczaci2026` | Her şey |
+| Kalfa | `kalfa` | `Kalfa2026` | Satış, reçete, mal kabul, stok, sayım, ürün kartı, hastalar, sipariş önerisi |
+| Muhasebeci | `muhasebeci` | `Muhasebe2026` | SGK kesintileri, veresiye, kasa raporları, raporlar, dışa aktarma, stok görüntüleme |
+
+- 1.000 ilaç ve 200 ilaç dışı ürün vardır. İlaç adları, barkodları ve ATC kodları TİTCK'nın 15.12.2026 tarihli listesinden alındı.
+- İlaçların 928'inin fiyatı güncel fiyat listesindendir, 72'sininki yaklaşıktır. İlaç dışı ürünlerin markaları uydurma, fiyatları örnektir.
+- 280 uydurma hasta ve 90 günlük satış geçmişi gelir. Satışların yaklaşık yarısı reçetelidir.
+- Ayarlar > Demo paneli, MEDULA, İTS, POS ve SMS'in onay, ret, çökme ya da kilitlenme durumunu seçtirir.
+
+## Kaynak koddan çalıştırma
+
+Gerekenler: Windows, Visual Studio 2026, .NET 10 SDK, DevExpress 26.1 (lisanslı ya da deneme), PostgreSQL 17.
+
+```bash
+git clone https://github.com/SemanurBuhan/YMH219-EczaneOtomasyonSistemi.git
+cd YMH219-EczaneOtomasyonSistemi/Liganta.UI
+dotnet user-secrets set "ConnectionStrings:Liganta" "<BAĞLANTI>"
+dotnet user-secrets set "Liganta:TcAnahtari" "<ANAHTAR>"
+dotnet run
+```
+
+| Ayar | Zorunlu mu | Açıklama |
+|---|---|---|
+| `ConnectionStrings:Liganta` | evet | PostgreSQL bağlantı cümlesi. Tablolar ilk açılışta kendiliğinden oluşur. |
+| `Liganta:TcAnahtari` | hayır | 32 baytlık rastgele anahtar, base64 yazılır. Yoksa T.C. numaralı hasta kaydedilemez. Anahtar değişirse eski numaralar çözülemez, yedeğini saklayın. |
+| `Liganta:GroqAnahtari` | hayır | Asistanın genel sorulara cevap vermesi için |
+| `Liganta:GeminiAnahtari` | hayır | Groq cevap vermezse kullanılan yedek |
+
+Bu bilgiler koda ya da GitHub'a girmez. Kurulu program bağlantı bilgisini ve T.C. anahtarını kendisi üretir, asistan anahtarı Ayarlar > Asistan bölümünden girilir.
+
+<details>
+<summary><b>Kurulum dosyasını üretme</b></summary>
+
+.NET 10 SDK, DevExpress, Inno Setup 6, Visual Studio'nun C++ bileşeni ve açılmış PostgreSQL 17 Windows paketi gerekir.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File kurulum\kurulum-uret.ps1 -PostgreSql "<pgsql klasörü>"
+```
+
+</details>
+
 ## Teknolojiler
 
 - .NET 10, C#
@@ -138,56 +198,3 @@ Bunlar bu sürümde yok ve menüde görünmez: SGK dönem faturası ve kurumlar 
 | Liganta.Data | Veritabanı bağlantısı ve tablolar |
 | Liganta.UI | Programın ekranları |
 | Liganta.Tests | Testler |
-
-## Kurulum
-
-Programı kullanmak için Docker, .NET ya da PostgreSQL kurmak gerekmez; hepsi kurulum dosyasının içinde gelir. `Liganta-Kurulum-0.1.0.exe` dosyasına çift tıklarsın, yönetici izni istemez, masaüstüne ve Başlat menüsüne simge koyar. Dosyada yayıncı imzası olmadığı için Windows "bilinmeyen yayıncı" uyarısı gösterebilir.
-
-- İlk açılışta program kendi veritabanını kurar ve iki seçenek gösterir. "Yeni eczane kur" boş bir eczane açar; stok, çalışan ve kasa için kısa bir başlangıç listesi çıkar. "Örnek verilerle dene" demo eczanesini yükler (yaklaşık 15 saniye). Sonraki açılışlar birkaç saniye sürer.
-- Eczacı ürünlerini Stok ve ürünler > Dosyadan yükle ile Excel ya da CSV dosyasından toplu ekler. Boş şablon ve 1.200 ürünlük örnek dosya aynı pencereden indirilir.
-- Kayıtlar `%LOCALAPPDATA%\Liganta` klasöründe durur ve yalnızca bu bilgisayardan erişilir. Veritabanı parolası ve TC şifreleme anahtarı ilk açılışta üretilir, Windows kullanıcısına özel şifreli dosyada saklanır.
-- Program kaldırılırken kayıtların kalıp kalmayacağı sorulur. "Evet" denirse yeniden kurulunca kaldığı yerden açılır.
-- Asistanın genel sorulara cevap vermesi için eczacı Ayarlar > Asistan bölümünden Groq anahtarını girer.
-
-Kurulum dosyasını üretmek için Windows'ta .NET 10 SDK, DevExpress, Inno Setup 6, Visual Studio'nun C++ bileşeni ve açılmış PostgreSQL 17 Windows paketi gerekir:
-
-```
-powershell -ExecutionPolicy Bypass -File kurulum\kurulum-uret.ps1 -PostgreSql "<pgsql klasörü>"
-```
-
-## Hasta TC anahtarı
-
-Bu bölüm ve sonraki bölüm programı kaynak koddan çalıştıranlar içindir; kurulu program anahtarı kendisi üretir.
-
-Hastaların TC kimlik numaraları veritabanında şifreli saklanır. Şifreleme anahtarını bilgisayarında bir kez User Secrets'a eklersin (anahtar koda ya da GitHub'a girmez). Önce 32 baytlık rastgele bir anahtar üretip base64 olarak yaz, sonra Liganta.UI klasöründe şunu çalıştır:
-
-```
-dotnet user-secrets set "Liganta:TcAnahtari" "<ANAHTAR>"
-```
-
-Anahtar tanımlı değilse program yine açılır; yalnızca TC numaralı hasta kaydedilirken uyarı verir. Anahtar değişirse eski kayıtların TC'si çözülemez, o yüzden yedeğini güvenli yerde tut.
-
-## Asistan anahtarları
-
-Asistan önce Groq'taki modeli dener; sınır dolar, hata verir ya da geç cevap verirse Gemini'ye geçer. Anahtarlar koda ya da GitHub'a girmez; Liganta.UI klasöründe bir kez şunları çalıştırırsın:
-
-```
-dotnet user-secrets set "Liganta:GroqAnahtari" "<ANAHTAR>"
-dotnet user-secrets set "Liganta:GeminiAnahtari" "<ANAHTAR>"
-```
-
-Model adları `Liganta.UI/appsettings.json` içindeki `Liganta:Asistan` bölümünden değiştirilebilir. Anahtar yoksa ya da internet yoksa asistan yine açılır: hazır rehber ve hazır sorgular çalışır, yalnızca genel sorulara cevap veremez.
-
-## Demo hesapları
-
-"Örnek verilerle dene" ya da Ayarlar > Demo paneli > "Hazır demo verisine geç" seçilince program Kapitol Eczanesi'ni (Bismil/Diyarbakır) ve bu üç kullanıcıyı ekler. Bunlar yalnızca deneme içindir.
-
-| Kullanıcı adı | Parola | Ad soyad | Rol |
-|---|---|---|---|
-| eczaci | Eczaci2026 | Yakup Buhan | Eczacı: her şeyi yapar |
-| kalfa | Kalfa2026 | Oğuzhan Dereköylü | Kalfa: satış, reçete, mal kabul, stok |
-| muhasebeci | Muhasebe2026 | Sevgül Ilgaztepe | Muhasebeci: SGK kesintileri, cari, kasa raporları, dışa aktarma |
-
-### Demo stoğu
-
-Demo stoğunda 1.000 ilaç ve 200 ilaç dışı ürün var. İlaç adları, barkodları, ATC kodları ve reçete türleri TİTCK'nın 15.12.2026 tarihli aktif ürünler listesinden seçildi (950 normal, 30 yeşil, 12 kırmızı, 4 mor, 4 turuncu reçeteli). İlaç dışı ürünlerin markaları uydurmadır. İlaç fiyatlarının çoğu güncel fiyat listesinden alındı, listede olmayanlar yaklaşık; ilaç dışı fiyatlar örnek. 5.000 TL'nin üstündeki ilaçlardan rafta en fazla bir kutu bulunur. Demo verisi son 90 günün satışlarıyla gelir (hafta içi yoğun, pazar sakin). Satışların yaklaşık yarısı reçetelidir: uydurma e-reçetelere bağlıdır, hasta ve kurum payı programın kendi hesabıyla bulunur. Demo verisinde bu reçeteler için de uydurma hastalar vardır, toplam 280 hasta; "Hazır demo verisine geç" bütün kayıtları silip bu verinin hepsini birkaç saniyede baştan yükler.
