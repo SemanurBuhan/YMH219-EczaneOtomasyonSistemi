@@ -1,6 +1,127 @@
-# Liganta — Eczane Otomasyon Sistemi
+<p align="center">
+  <img src="docs/gorseller/liganta-amblem.png" alt="Liganta amblemi" width="96">
+</p>
 
-YMH219 Nesne Tabanlı Programlama dersi için hazırladığım dönem projesi. Eczanelerde reçete karşılama, stok takibi, satış, kasa, hasta ve veresiye işlerini yapan bir masaüstü programı. Reçeteleri SUT kurallarına göre kontrol ediyor ve yapay zeka ile kullanıcıya yardım ediyor.
+<h1 align="center">Liganta</h1>
+
+<p align="center">
+  Eczaneler için reçete, satış, stok, kasa ve hasta takibi yapan masaüstü otomasyon sistemi
+</p>
+
+<p align="center">
+  <a href="https://github.com/SemanurBuhan/YMH219-EczaneOtomasyonSistemi/actions/workflows/derleme.yml"><img src="https://github.com/SemanurBuhan/YMH219-EczaneOtomasyonSistemi/actions/workflows/derleme.yml/badge.svg" alt="Derleme ve test durumu"></a>
+  <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10">
+  <img src="https://img.shields.io/badge/C%23-14-239120" alt="C# 14">
+  <img src="https://img.shields.io/badge/DevExpress-WinForms%2026.1-FF7200" alt="DevExpress WinForms 26.1">
+  <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1" alt="PostgreSQL 17">
+  <img src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.1.0-12332F" alt="Sürüm 0.1.0">
+</p>
+
+![Ana sayfa](docs/gorseller/ana-sayfa.png)
+
+Fırat Üniversitesi Yazılım Mühendisliği bölümünde, YMH219 Nesne Tabanlı Programlama dersinin dönem projesi olarak geliştirdim. Programdaki özelliklerin çoğu, eczanelerle yaptığım görüşmelerde anlatılan sorunlardan çıktı.
+
+> **Not:** Programdaki bütün hastalar, reçeteler ve satışlar uydurmadır. MEDULA, İTS, POS ve SMS gerçek sistemlere bağlı değildir, yerlerinde onları taklit eden simülatörler çalışır. SUT kuralları örnektir; gerçek kullanımdan önce güncel SUT metniyle doğrulanmalıdır.
+
+## Araştırma süreci
+
+| Aşama | Zaman | Ne yapıldı |
+|---|---|---|
+| 1. Görüşmeler ve araştırma | ekim | Diyarbakır'daki Kapitol Eczanesi ile 3 Ekim'de 23 dakikalık kayıtlı görüşme yapıldı, dört eczaneyle daha konuşuldu. Diğer eczanelerin adlarını gizlilik için yazmadım. |
+| 2. İstek listesi | görüşmelerin ardından | Beş eczacının ortak istekleri 21 maddede toplandı ve E01–E21 diye numaralandı. |
+| Ara | kasım | Vize sınavları 9 Kasım'da başlayınca projeye ara verildi. |
+| 3. Ön hazırlık | 24 Kasım – 10 Aralık | Kullanılan eczane programları incelendi, DevExpress denendi, ekranlar ve proje planı hazırlanmaya başlandı. |
+| 4. Kararlar | 11–14 Aralık | Teknolojiler, mimari, veritabanı ve ekran tasarımı kesinleştirildi. |
+| 5. Geliştirme | 14–24 Aralık | Program yazıldı ve test edildi. |
+| 6. Teslim | 25–30 Aralık | README, rapor, tanıtım videosu ve sunum. |
+
+Görüşmelerde en çok anlatılan sorunlar ve programdaki karşılıkları:
+
+| Sorun | Liganta'nın çözümü |
+|---|---|
+| MEDULA çökünce iş duruyor | Reçete önce kaydedilir, giden kutusunda bekler, bağlantı dönünce kendiliğinden gönderilir |
+| SUT sık değişiyor, takip edilemiyor | Kurallar tarihleriyle saklanır, her ilaç reçete tarihindeki kurala göre kontrol edilir |
+| POS beklerken program kilitleniyor | Ödeme arka planda beklenir, 30 saniyede cevap gelmezse kesilir |
+| Aynı hastanın üç reçetesi ayrı hesaplanıyor | Tek ödeme ve tek fiş |
+| Stok ile İTS tutmuyor | Yarım kalan satış uyarısı ve günlük otomatik karşılaştırma |
+| İlaç dışı ürünlerin fiyatı geç işleniyor | Depo listesi eski fiyatlarla karşılaştırılır, onaylananlar topluca değişir |
+
+<details>
+<summary><b>21 isteğin tamamı ve durumları</b></summary>
+
+| No | İstek | Durum |
+|---|---|---|
+| E01 | Reçete girilirken SUT'a uygunluk görünsün | yapıldı |
+| E02 | SUT değişiklikleri sürekli takip edilsin | yapıldı (örnek duyurularla) |
+| E03 | Kesinti gerekçeleri kaydedilsin | yapıldı |
+| E04 | Yapay zekâ karar vermesin | yapıldı |
+| E05 | İlaç ve besin etkileşimi, hastanın geçmişiyle birlikte kontrol edilsin | yapıldı |
+| E06 | Uyarı kutusu büyüyüp küçülebilsin | yapıldı |
+| E07 | Kontroller programı dondurmasın | yapıldı |
+| E08 | POS beklerken program kilitlenmesin | yapıldı (simülatörle) |
+| E09 | Aynı hastanın reçeteleri tek hesapta toplansın | yapıldı |
+| E10 | MEDULA çökünce bilgi kaybolmasın | yapıldı (simülatörle) |
+| E11 | Stok ile İTS tutsun | yapıldı (simülatörle) |
+| E12 | Karekod okutma yavaşlamasın | yapıldı |
+| E13 | İlacı bitecek hastalar görünsün | yapıldı |
+| E14 | SMS isteğe bağlı olsun, eczane adı geçmesin | yapıldı (simülatörle) |
+| E15 | Kayıtlara telefondan bakılsın | sonraki sürüm |
+| E16 | Eczacı verisini ücretsiz alabilsin | yapıldı |
+| E17 | Yeni fiyatlar kolay işlensin | yapıldı |
+| E18 | "Şunu yapmak istiyorum" deyince yol gösterilsin | yapıldı |
+| E19 | Az tıklama, kısayol tuşları, Excel ve PDF | yapıldı |
+| E20 | Yeni çalışan programı kolay öğrensin | yapıldı |
+| E21 | Kasa ve stok tutarlı olsun | yapıldı |
+
+</details>
+
+## Özellikler
+
+- **Reçete karşılama:** E-reçete sorgulama, kutuları karekodla eşleme, SUT ve etkileşim kontrolü, katılım payı hesabı, elle reçete girişi, giden kutusu, tek ödemede birden çok reçete.
+- **Perakende satış ve kasa:** Barkod ya da karekodla satış, nakit, kart ve veresiye, yarım kalan satış uyarısı, kasa açılışı, masraf, gün sonu sayımı ve kasa farkı.
+- **Stok:** Ürün kartı, karekodla mal kabul, parti ve miad takibi, miadı yakın olanın önce satılması, sayım, sipariş önerisi, Excel ya da CSV dosyasından stok yükleme, fiyat listesi onayı.
+- **İTS ve karekod:** Stok karşılaştırma, kutu deaktivasyonu, bozuk karekod kaydı.
+- **Hastalar ve veresiye:** Düzenli kullanılan ilaçların bitiş takibi, kredi sınırı, tahsilat, hesap dökümü, izinli SMS hatırlatması.
+- **SUT takibi:** Değişikliklerin özeti, eczacı onayıyla yürürlüğe giren kural, kesinti kaydı ve kural önerisi.
+- **Raporlar:** Günlük satış özeti, en çok satanlar, açık veresiyeler, değiştirilemeyen kullanıcı işlem kaydı.
+- **Asistan:** Nasıl yapılır rehberi, kayıtlardan cevaplanan sorular, SUT uyarısının sade açıklaması.
+- **Kullanıcılar:** Eczacı, kalfa ve muhasebeci rolleri, yetki denetimi, hatalı girişte geçici kilit.
+- **Genel:** Aydınlık ve karanlık görünüm, listelerde Excel ve PDF çıktısı, bütün verinin ZIP olarak alınması.
+
+| Kısayol | İşi |
+|---|---|
+| F1 | Asistan |
+| F2 | Arama ya da okutma kutusuna geç |
+| F4, F5, F7 | Reçete karşıla, perakende satış, sipariş ve alım |
+| F8 | Reçeteyi ya da satışı beklet |
+| F9 | Gönder ya da ödemeyi al |
+| F12 | Satışı iptal et |
+
+### Ürün aşamasına kalanlar
+
+Bunlar bu sürümde yok ve menüde görünmez: SGK dönem faturası ve kurumlar ekranı, takas ve emanet defteri, Ctrl K ile her yerde arama, e-fatura XML'i üretme, telefondan salt okunur takip.
+
+## Ekran görüntüleri
+
+| Reçete karşılama | MEDULA yokken giden kutusu |
+|---|---|
+| ![Reçete karşılama](docs/gorseller/recete-acik.png) | ![Giden kutusu](docs/gorseller/recete-giden-kutusu.png) |
+
+| Perakende satış | Stok ve ürünler |
+|---|---|
+| ![Perakende satış](docs/gorseller/satis.png) | ![Stok ve ürünler](docs/gorseller/stok.png) |
+
+| SUT takibi | İTS karşılaştırma |
+|---|---|
+| ![SUT takibi](docs/gorseller/sut-takibi.png) | ![İTS karşılaştırma](docs/gorseller/its-karsilastirma.png) |
+
+| Hastalar ve veresiye | Değiştirilen kaydın bulunması |
+|---|---|
+| ![Hastalar](docs/gorseller/hastalar.png) | ![İşlem kaydı zinciri](docs/gorseller/rapor-zincir-kirik.png) |
+
+| Asistan | Karanlık görünüm |
+|---|---|
+| ![Asistan](docs/gorseller/asistan-sorgu.png) | ![Karanlık görünüm](docs/gorseller/recete-karanlik.png) |
 
 ## Teknolojiler
 
@@ -33,24 +154,6 @@ Kurulum dosyasını üretmek için Windows'ta .NET 10 SDK, DevExpress, Inno Setu
 ```
 powershell -ExecutionPolicy Bypass -File kurulum\kurulum-uret.ps1 -PostgreSql "<pgsql klasörü>"
 ```
-
-## Özellikler
-
-- Ürün ve stok: ürün kartı, karekodla mal kabul, ilk biten ilk çıkar, miad ve kritik stok listeleri, depo fiyat listesi onayı, stok sayımı, stokun kaç gün yeteceği ve sipariş önerisi (son 30 günün satışına göre), Excel ya da CSV dosyasından stok yükleme (önce kontrol, sonra onay; aynı dosya ikinci kez yüklenince stok artmaz), Excel ve PDF'e aktarma
-- İTS ve karekod: programdaki stoğu İTS ile karşılaştırma (simülatörle), kırılan ya da bozulan kutuyu deaktive etme, okunmayan karekodları depoya iade için kaydetme
-- Kullanıcılar ve giriş: ilk açılışta yeni eczane ya da örnek veri seçimi, "Kim çalışıyor?" girişi, yol gösteren hata mesajları ve geçici kilit, rol yetkileri, kullanıcı ekleme ve pasifleştirme, parola sıfırlama ve değiştirme, işlem kaydı, demo paneli
-- Reçete karşılama: e-reçeteyi MEDULA'dan sorgulama (simülatörle), kutuları karekodla reçeteye eşleme, SUT'a göre katılım payı (reçete başı ve ilaç payı), MEDULA cevap vermezse reçetenin giden kutusunda beklemesi (girilen bilgi kaybolmaz, bağlantı dönünce sırayla gönderilir), aynı hastanın reçetelerini tek ödemede ve tek fişte toplama
-- Perakende satış ve kasa: barkod ya da karekodla satış, nakit, kart ya da veresiye, satışa müşteri seçme, yarım kalan satış uyarısı, kasa açılışı, masraf, gün sonu sayımı ve kasa farkı
-- Hastalar ve veresiye: hasta kaydı (TC kimlik numarası şifreli saklanır), düzenli kullanılan ilaçların bitiş listesi, SMS ile hatırlatma (simülatörle, hastanın izniyle, mesajda eczane adı yok), veresiye tahsilat ve hesap dökümü, tüm verinin ZIP olarak dışa aktarılması
-- Asistan: üst çubuktaki Asistan düğmesi ya da F1 ile açılan yan panel; "nasıl yaparım" sorularına programdaki hazır rehberden adım adım cevap ve "Beni oraya götür" düğmesi (internet yokken de çalışır), stok, satış, reçete ve hasta sayıları için hazır sorgular (sayıları yapay zeka uydurmaz), reçetedeki SUT uyarısının sade açıklaması (kararı kural motoru verir), genel sorulara kısa cevap; kayıtlı hasta adı, TC ve telefon yapay zekaya gönderilmez
-- Ana sayfa ve raporlar: bugünkü satış, kritik stok ve miad kartları, bekleyen işler (gönderilmeyen reçete, kapanmamış kasa, ilacı biten hasta, onay bekleyen SUT kuralı, veresiye); günlük satış özeti, en çok satan ürünler ve açık veresiye raporları
-- Değiştirilemeyen işlem kaydı: her kayıt bir öncekinin SHA-256 özetini tutar (zincir), veritabanı değiştirmeyi ve silmeyi reddeder; "Zinciri doğrula" düğmesi, veritabanına girip kayıt değiştiren ya da silen olursa hangi kayıt olduğunu gösterir
-- Masaüstü kurulumu: tek dosyayla yönetici izni istemeden kurulum, programla gelen veritabanı, ilerlemeyi gösteren açılış ekranı, beklenmedik kapanmadan sonra kendini toparlama
-- SUT takibi: örnek SGK duyurusu ve Resmî Gazete ilanlarını tarayıp programın hazırladığı kuralı eczacı onayına sunma (yayımlanan değişiklik zaten yürürlüktedir; eczacı kuralı onaylar ya da kural hatalıysa bildirir ve düzeltilene kadar elle kontrol eder; onaylanmayan kural reçete kontrolüne girmez, eski reçeteler eski kurala göre kontrol edilir), yürürlükteki örnek kurallar listesi, SGK kesintilerini gerekçesiyle kaydetme ve aynı gerekçe tekrar edince kural önerisi
-
-### Ürün aşamasına kalanlar
-
-Bunlar bu sürümde yok ve menüde görünmez: SGK dönem faturası ve kurumlar ekranı, takas ve emanet defteri, Ctrl K ile her yerde arama, e-fatura XML'i üretme, telefondan salt okunur takip.
 
 ## Hasta TC anahtarı
 
@@ -88,7 +191,3 @@ Model adları `Liganta.UI/appsettings.json` içindeki `Liganta:Asistan` bölüm�
 ### Demo stoğu
 
 Demo stoğunda 1.000 ilaç ve 200 ilaç dışı ürün var. İlaç adları, barkodları, ATC kodları ve reçete türleri TİTCK'nın 15.12.2026 tarihli aktif ürünler listesinden seçildi (950 normal, 30 yeşil, 12 kırmızı, 4 mor, 4 turuncu reçeteli). İlaç dışı ürünlerin markaları uydurmadır. İlaç fiyatlarının çoğu güncel fiyat listesinden alındı, listede olmayanlar yaklaşık; ilaç dışı fiyatlar örnek. 5.000 TL'nin üstündeki ilaçlardan rafta en fazla bir kutu bulunur. Demo verisi son 90 günün satışlarıyla gelir (hafta içi yoğun, pazar sakin). Satışların yaklaşık yarısı reçetelidir: uydurma e-reçetelere bağlıdır, hasta ve kurum payı programın kendi hesabıyla bulunur. Demo verisinde bu reçeteler için de uydurma hastalar vardır, toplam 280 hasta; "Hazır demo verisine geç" bütün kayıtları silip bu verinin hepsini birkaç saniyede baştan yükler.
-
-## Not
-
-Projede gerçek hasta bilgisi yok, bütün veriler deneme amaçlı. MEDULA, İTS ve yazarkasa gerçek sistemlere bağlanmıyor; yerlerine onları taklit eden sınıflar kullanılıyor.
