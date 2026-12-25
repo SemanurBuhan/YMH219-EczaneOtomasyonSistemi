@@ -185,16 +185,145 @@ powershell -ExecutionPolicy Bypass -File kurulum\kurulum-uret.ps1 -PostgreSql "<
 
 ## Teknolojiler
 
-- .NET 10, C#
-- DevExpress WinForms
-- PostgreSQL, Entity Framework Core
-- xUnit
-
-## Çözüm yapısı
-
-| Proje | İçerik |
+| Alan | Araç |
 |---|---|
-| Liganta.Core | İlaç, stok, reçete gibi sınıflar ve programın kuralları |
-| Liganta.Data | Veritabanı bağlantısı ve tablolar |
-| Liganta.UI | Programın ekranları |
-| Liganta.Tests | Testler |
+| Dil ve ortam | C# 14, .NET 10, Visual Studio 2026 |
+| Arayüz | DevExpress WinForms 26.1.5 |
+| Veritabanı | PostgreSQL 17, Entity Framework Core 10, Npgsql, EFCore.NamingConventions |
+| Yapay zekâ | Microsoft.Extensions.AI, Groq (`openai/gpt-oss-120b`), yedek Gemini (`gemini-3.8-flash`) |
+| Bağımlılık enjeksiyonu | Microsoft.Extensions.DependencyInjection |
+| Test | xUnit, coverlet, SQLite (bellek içi) ve gerçek PostgreSQL |
+| Demo verisi | Bogus |
+| Sürekli entegrasyon | GitHub Actions |
+| Kurulum | Inno Setup 6 |
+
+## Mimari
+
+Çözüm dört projeden oluşur. İş kuralları `Liganta.Core` içindedir ve Core hiçbir projeye bağlı değildir. Arayüz ve veritabanı Core'daki arayüzler (interface) üzerinden konuşur.
+
+```mermaid
+flowchart TB
+    UI["<b>Liganta.UI</b><br/>ekranlar, sunucular, tema"]
+    CORE["<b>Liganta.Core</b><br/>varlıklar, servisler, SUT motoru,<br/>asistan, simülatörler, arayüzler"]
+    DATA["<b>Liganta.Data</b><br/>repository, eşlemeler, migration"]
+    DB[("PostgreSQL 17")]
+    TEST["<b>Liganta.Tests</b>"]
+    AI["Groq, yedek Gemini"]
+    UI --> CORE
+    UI --> DATA
+    DATA --> CORE
+    DATA --> DB
+    TEST --> CORE
+    TEST --> DATA
+    CORE -. IChatClient .-> AI
+```
+
+| Klasör | İçerik |
+|---|---|
+| [`Liganta.Core`](Liganta.Core) | `Urunler`, `Stok`, `Satislar`, `Receteler`, `Sut`, `Kasalar`, `Cariler`, `Hastalar`, `Its`, `Asistan`, `DisSistemler`, `Kimlik`, `Denetim` |
+| [`Liganta.Data`](Liganta.Data) | `Repolar`, `Eslemeler`, `Migrations`, `Demo`, `YerelSunucu` |
+| [`Liganta.UI`](Liganta.UI) | `Ekranlar`, `Menu`, `UstCubuk`, `Tema`, `Pencere`, `Asistan`, `Uygulama`, `Ortak` |
+| [`Liganta.Tests`](Liganta.Tests) | Birim testleri, PostgreSQL testleri, sahte sınıflar |
+| [`kurulum`](kurulum) | Inno Setup betiği ve kurulum dosyasını üreten PowerShell betiği |
+
+Ekranlarda **MVP** (Model, View, Presenter) deseni var. Ekran yalnızca gösterir, ne yapılacağına "Sunucu" sınıfı karar verir. Örneğin [`SatisEkrani`](Liganta.UI/Ekranlar/PerakendeSatis/SatisEkrani.cs), [`ISatisGorunumu`](Liganta.UI/Ekranlar/PerakendeSatis/ISatisGorunumu.cs) arayüzünü uygular; [`SatisSunucusu`](Liganta.UI/Ekranlar/PerakendeSatis/SatisSunucusu.cs) ekranı yalnızca bu arayüzden tanır.
+
+Bir reçetenin izlediği yol:
+
+```mermaid
+sequenceDiagram
+    actor K as Eczacı ya da kalfa
+    participant E as Reçete ekranı
+    participant S as ReceteServisi
+    participant M as SutKuralMotoru
+    participant G as Giden kutusu
+    participant D as MEDULA
+    K->>E: E-reçete numarasını yazar
+    E->>S: Reçeteyi sorgular
+    S->>D: E-reçete isteği (en çok 20 sn)
+    D-->>S: Reçete
+    S->>M: Her ilacı kontrol et
+    M-->>E: Uygun, uyarı ya da risk ve gerekçesi
+    K->>E: Kutuların karekodunu okutur
+    E->>S: Gönder
+    S->>G: Reçeteyle birlikte kaydet
+    G->>D: Gönder
+    alt cevap geldi
+        D-->>E: Provizyon numarası ya da ret nedeni
+    else cevap yok
+        G-->>E: Beklemede, bağlantı dönünce yeniden denenir
+    end
+```
+
+## Nesne yönelimli yapı
+
+| Kavram | Projedeki yeri |
+|---|---|
+| Kapsülleme | [`StokPartisi`](Liganta.Core/Stok/StokPartisi.cs): miktar yalnızca `Ekle` ve `Dus` metotlarıyla değişir |
+| Kalıtım | [`Urun`](Liganta.Core/Urunler/Urun.cs) → [`Ilac`](Liganta.Core/Urunler/Ilac.cs), [`IlacDisiUrun`](Liganta.Core/Urunler/IlacDisiUrun.cs) |
+| Çok biçimlilik | `KarekodTakibiGerekir` ilaçta `true`, ilaç dışı üründe `false` döner |
+| Soyut sınıf | [`SutKuralDegerlendirici`](Liganta.Core/Sut/Degerlendiriciler/SutKuralDegerlendirici.cs) ve ondan türeyen 10 değerlendirici |
+| Arayüz | `IPosServisi`, `IMedulaServisi`, `IStokServisi`, `IUrunRepository` ve diğerleri (Core'da 90 arayüz) |
+| Generic ve koleksiyon | [`SutKuralMotoru`](Liganta.Core/Sut/SutKuralMotoru.cs) içinde `Dictionary<SutKuralTipi, ISutKuralDegerlendirici>` |
+| Hata yönetimi | [`StokHatasi`](Liganta.Core/Stok/Hatalar/StokHatasi.cs) ve alt sınıfları |
+| Değer nesnesi | [`Barkod`](Liganta.Core/Urunler/Barkod.cs): kontrol hanesi yanlış numara kabul etmez |
+
+Kullanılan tasarım desenleri: repository, dekoratör ([`ZamanAsimliPosServisi`](Liganta.Core/DisSistemler/ZamanAsimliPosServisi.cs)), strateji ve şablon metot (SUT değerlendiricileri), giden kutusu ([`GidenKutusuGondericisi`](Liganta.UI/Uygulama/GidenKutusuGondericisi.cs)), bağımlılık enjeksiyonu ([`UygulamaKokunu`](Liganta.UI/Uygulama/UygulamaKokunu.cs)).
+
+```mermaid
+classDiagram
+    class Urun {
+        <<abstract>>
+        +string Ad
+        +Barkod Barkod
+        +decimal SatisFiyati
+        +bool KarekodTakibiGerekir*
+        +FiyatGuncelle(decimal)
+    }
+    class Ilac {
+        +string EtkenMadde
+        +string AtcKodu
+        +ReceteTuru ReceteTuru
+    }
+    class IlacDisiUrun {
+        +UrunKategorisi Kategori
+        +string Marka
+    }
+    class StokPartisi {
+        +DateOnly SonKullanmaTarihi
+        +int Miktar
+        +Ekle(int)
+        +Dus(int)
+    }
+    class KarekodKutu {
+        +string SeriNo
+        +KarekodKutuDurumu Durum
+        +SatisaCik(DateTime)
+    }
+    Urun <|-- Ilac
+    Urun <|-- IlacDisiUrun
+    Urun "1" --> "*" StokPartisi
+    StokPartisi "1" --> "*" KarekodKutu
+```
+
+## Arayüz: DevExpress ve Windows Forms
+
+| DevExpress sınıfı | Nerede | Kullanılan üyeler |
+|---|---|---|
+| `GridControl`, `GridView`, `GridColumn` | Bütün listeler | `DataSource`, `RowCellStyle`, `CustomDrawCell`, `RowCellClick`, `GetFocusedRow`, `RefreshData` |
+| `XtraForm` | Ana pencere ve bütün pencereler | `AllowFormSkin = false`, çerçeveyi [`PencereCercevesi`](Liganta.UI/Pencere/PencereCercevesi.cs) çizer |
+| `TextEdit`, `MemoEdit`, `SpinEdit` | Arama, okutma, tutar ve metin alanları | `EditValueChanged`, `Properties.NullValuePrompt`, `MinValue`, `MaxValue` |
+| `ComboBoxEdit`, `DateEdit` | Rol, dönem, neden, tarih | `Properties.Items`, `TextEditStyle` |
+| `CheckButton`, `CheckEdit`, `RadioGroup` | Ödeme türü, stok filtreleri, ürün türü | `CheckedChanged` |
+| `RepositoryItemMemoEdit`, `RepositoryItemSpinEdit`, `RepositoryItemCheckEdit` | Tablo hücresi içi düzenleme | `GridColumn.ColumnEdit`, `OptionsView.RowAutoHeight` |
+| `XtraTabControl` | Sipariş ve alım | `TabPages` |
+| `LayoutControl`, `SplitContainerControl` | Ürün kartı, stok, sayım, fiyat onayı | Alanları pencere boyuna göre yerleştirir |
+| `DXErrorProvider` | [`UrunKartiFormu`](Liganta.UI/Ekranlar/UrunKarti/UrunKartiFormu.cs) | `SetError` |
+| `HtmlContentControl` | Üst çubuktaki durum rozetleri | HTML ve CSS şablonu ([`UstCubukSablonu`](Liganta.UI/UstCubuk/UstCubukSablonu.cs)) |
+| `MarqueeProgressBarControl` | Açılış ekranı, kart bekleme | Süresi belli olmayan iş |
+| `XtraMessageBox`, `XtraMessageBoxArgs` | Uyarı ve onaylar | `Showing` olayıyla Türkçe düğmeler ([`MesajDugmeleri`](Liganta.UI/Ortak/MesajDugmeleri.cs)) |
+| `UserLookAndFeel`, `SvgPalette` | Aydınlık ve karanlık tema | `SetSkinStyle(SkinStyle.WXI)`, `CustomSvgPalettes` ([`TemaYoneticisi`](Liganta.UI/Tema/TemaYoneticisi.cs)) |
+| `PrintingSystem`, `PrintableComponentLink` | PDF çıktısı | `CreateDocument`, `ExportToPdf` ([`ListeDisaAktarici`](Liganta.UI/Ortak/ListeDisaAktarici.cs)) |
+| `XlsxExportOptionsEx` | Excel çıktısı | `GridControl.ExportToXlsx` |
+
+Windows Forms tarafında ekranlar birer `UserControl`'dür. Kısayollar `ProcessCmdKey`, elle çizilen menü ve düğmeler `OnPaint` ve `TextRenderer`, pencere çerçevesi `WndProc`, yerleşim `TableLayoutPanel` ve `FlowLayoutPanel` ile yapıldı. Beklenmeyen hatalar `Application.ThreadException` ile yakalanır, program kapanmaz.
