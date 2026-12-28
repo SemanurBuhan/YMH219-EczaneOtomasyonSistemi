@@ -110,7 +110,7 @@ public static class UstCubukSablonu
             .asistan:hover { background-color: {{Onaltilik(asistanUstunde)}}; }
             .asistan img { width: 17px; height: 17px; margin-right: 8px; }
             .asistan div { white-space: nowrap; }
-            .bildirim { position: absolute; top: -8px; right: -8px; display: flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; font-size: 12px; font-weight: bold; background-color: {{Onaltilik(risk.Yazi)}}; color: {{Onaltilik(risk.Zemin)}}; }
+            .bildirim { position: absolute; top: -8px; right: -8px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 11px; font-size: 12px; font-weight: bold; background-color: {{Onaltilik(risk.Yazi)}}; color: {{Onaltilik(risk.Zemin)}}; }
             """;
     }
 
