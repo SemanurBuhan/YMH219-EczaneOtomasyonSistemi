@@ -1,4 +1,5 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Asistan;
 using Liganta.Core.Isler;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Sut.Takip;
@@ -11,6 +12,7 @@ public sealed class SutBildirimSunucusu : IDisposable
     private readonly IServiceScopeFactory _kapsamlar;
     private readonly IYetkiDenetleyici _yetki;
     private readonly SutDuyuruHabercisi _haberci;
+    private readonly SutOzetDeposu _ozetler;
     private readonly IsTakipcisi _isler;
     private readonly SutTaramaGorevlisi _gorevli;
     private readonly SynchronizationContext _arayuz;
@@ -18,15 +20,17 @@ public sealed class SutBildirimSunucusu : IDisposable
     private bool _basladi;
     private bool _yenilemeIstendi;
 
-    public SutBildirimSunucusu(IServiceScopeFactory kapsamlar, IYetkiDenetleyici yetki, SutDuyuruHabercisi haberci, TimeProvider saat, IsTakipcisi isler)
+    public SutBildirimSunucusu(IServiceScopeFactory kapsamlar, IYetkiDenetleyici yetki, SutDuyuruHabercisi haberci, SutOzetDeposu ozetler, TimeProvider saat, IsTakipcisi isler)
     {
         ArgumentNullException.ThrowIfNull(kapsamlar);
         ArgumentNullException.ThrowIfNull(yetki);
         ArgumentNullException.ThrowIfNull(haberci);
+        ArgumentNullException.ThrowIfNull(ozetler);
         ArgumentNullException.ThrowIfNull(isler);
         _kapsamlar = kapsamlar;
         _yetki = yetki;
         _haberci = haberci;
+        _ozetler = ozetler;
         _isler = isler;
         _gorevli = new SutTaramaGorevlisi(yetki, TaraAsync, saat, HataYoneticisi.Gunluge);
         _arayuz = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
@@ -65,13 +69,27 @@ public sealed class SutBildirimSunucusu : IDisposable
             _yenilemeIstendi = false;
             try
             {
-                _bildirimler.Guncelle(await Task.Run(() => BekleyenleriOkuAsync(iptal), iptal));
+                var bekleyenler = await Task.Run(() => BekleyenleriOkuAsync(iptal), iptal);
+                _bildirimler.Guncelle(bekleyenler);
+                _ = _isler.Baslat(hazirlikIptali => OzetleriHazirlaAsync(bekleyenler, hazirlikIptali));
                 Degisti?.Invoke(this, EventArgs.Empty);
             }
             catch (Exception hata) when (!iptal.IsCancellationRequested)
             {
                 HataYoneticisi.Gunluge("SUT bildirimleri", hata);
             }
+        }
+    }
+
+    private async Task OzetleriHazirlaAsync(IReadOnlyList<SutDuyurusu> duyurular, CancellationToken iptal)
+    {
+        try
+        {
+            await _ozetler.HazirlaAsync(duyurular, iptal);
+        }
+        catch (Exception hata) when (!iptal.IsCancellationRequested)
+        {
+            HataYoneticisi.Gunluge("SUT özetleri", hata);
         }
     }
 

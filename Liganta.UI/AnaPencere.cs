@@ -518,6 +518,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             _hizmetler.GetRequiredService<IServiceScopeFactory>(),
             _hizmetler.GetRequiredService<IYetkiDenetleyici>(),
             _hizmetler.GetRequiredService<SutDuyuruHabercisi>(),
+            _hizmetler.GetRequiredService<SutOzetDeposu>(),
             _hizmetler.GetRequiredService<TimeProvider>(),
             _pencereIsleri);
         _sutBildirimleri.Degisti += (_, _) => SutBildirimleriDegisti();

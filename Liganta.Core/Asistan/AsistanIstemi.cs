@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Liganta.Core.Sut.Takip;
 using Microsoft.Extensions.AI;
 
 namespace Liganta.Core.Asistan;
@@ -7,6 +8,8 @@ namespace Liganta.Core.Asistan;
 public static class AsistanIstemi
 {
     public const int EnFazlaYanitSimgesi = 700;
+
+    public const int EnFazlaOzetSimgesi = 400;
 
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
@@ -22,6 +25,29 @@ public static class AsistanIstemi
         Temperature = 0.2f,
         MaxOutputTokens = EnFazlaYanitSimgesi
     };
+
+    public static ChatOptions OzetSecenekleri() => new()
+    {
+        Temperature = 0.2f,
+        MaxOutputTokens = EnFazlaOzetSimgesi
+    };
+
+    public static IList<ChatMessage> OzetMesajlari(SutDuyurusu duyuru)
+    {
+        ArgumentNullException.ThrowIfNull(duyuru);
+        var sistem = new StringBuilder();
+        sistem.AppendLine("Sana bir SUT (Sağlık Uygulama Tebliği) değişikliğinin başlığı ve metni verilecek. Eczacı için sade Türkçeyle özetle.");
+        sistem.AppendLine("En fazla 2 kısa cümle yaz: ilk cümle neyin değiştiğini, ikinci cümle kimi etkilediğini anlatsın.");
+        sistem.AppendLine("Yalnızca verilen metindeki bilgiyi kullan. Metinde olmayan sayı, tarih, ilaç ya da koşul yazma; sayıları metindeki biçimiyle rakamla yaz.");
+        sistem.AppendLine("Resmî Gazete sayısını, yayın tarihini, madde numarasını ve duyuran kurumları yazma.");
+        sistem.AppendLine("Kural, doz ya da tedavi önerme; yorum yapma. Bugün yayımlandığını söyleme.");
+        sistem.AppendLine("Yalnızca özet metnini yaz; başlık, madde işareti ya da JSON kullanma.");
+        return
+        [
+            new ChatMessage(ChatRole.System, sistem.ToString()),
+            new ChatMessage(ChatRole.User, $"Başlık: {duyuru.Baslik}\nMetin: {duyuru.AsilMetin}")
+        ];
+    }
 
     public static string SistemMetni(DateOnly bugun)
     {

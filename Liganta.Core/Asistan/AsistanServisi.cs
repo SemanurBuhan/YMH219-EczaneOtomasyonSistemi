@@ -1,4 +1,5 @@
 using Liganta.Core.Arayuzler;
+using Liganta.Core.Sut.Takip;
 using Liganta.Core.Zaman;
 using Microsoft.Extensions.AI;
 
@@ -11,6 +12,8 @@ public sealed class AsistanServisi : IAsistanServisi
     public const string BosSoruMetni = "Bir soru yazın; örneğin “Veresiye nasıl kapatılır?” ya da “Kritik stokta ne var?”";
 
     public const string KararNotu = "Kararı kural motoru verdi; bu metin yalnızca açıklamadır. Kurallar örnek kuraldır.";
+
+    public static readonly TimeSpan OzetZamanAsimi = TimeSpan.FromSeconds(8);
 
     private static readonly string[] EczaneVerisiKokleri = ["stok", "stog", "kutu", "satis", "sattik", "ciro", "hasilat", "recete", "hasta", "veresiye", "borc", "miad", "kritik"];
 
@@ -114,6 +117,28 @@ public sealed class AsistanServisi : IAsistanServisi
         catch (Exception hata) when (hata is not OperationCanceledException || !iptal.IsCancellationRequested)
         {
             return KuralinKendiAciklamasi(istek, maddeler);
+        }
+    }
+
+    public async Task<SutOzeti> DuyuruOzetleAsync(SutDuyurusu duyuru, CancellationToken iptal = default)
+    {
+        ArgumentNullException.ThrowIfNull(duyuru);
+        if (_istemci is not { } istemci)
+        {
+            return SutOzeti.Hazir(duyuru);
+        }
+        using var sure = new CancellationTokenSource(OzetZamanAsimi, _saat);
+        using var bagli = CancellationTokenSource.CreateLinkedTokenSource(sure.Token, iptal);
+        try
+        {
+            var yanit = await istemci.GetResponseAsync(AsistanIstemi.OzetMesajlari(duyuru), AsistanIstemi.OzetSecenekleri(), bagli.Token).WaitAsync(bagli.Token);
+            return SutOzetDenetleyici.Denetle(yanit.Text, $"{duyuru.Baslik} {duyuru.AsilMetin}") is { } ozet
+                ? new SutOzeti(ozet, true)
+                : SutOzeti.Hazir(duyuru);
+        }
+        catch (Exception) when (!iptal.IsCancellationRequested)
+        {
+            return SutOzeti.Hazir(duyuru);
         }
     }
 

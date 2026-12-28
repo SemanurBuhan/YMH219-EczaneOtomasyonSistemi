@@ -195,6 +195,16 @@ public sealed class UygulamaKokunu : IDisposable
                 sp.GetRequiredService<IYetkiDenetleyici>());
         });
 
+        hizmetler.AddSingleton(sp =>
+        {
+            var kapsamlar = sp.GetRequiredService<IServiceScopeFactory>();
+            return new SutOzetDeposu(async (duyuru, iptal) =>
+            {
+                await using var kapsam = kapsamlar.CreateAsyncScope();
+                return await kapsam.ServiceProvider.GetRequiredService<IAsistanServisi>().DuyuruOzetleAsync(duyuru, iptal);
+            });
+        });
+
         return new UygulamaKokunu(hizmetler.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true }));
     }
 
