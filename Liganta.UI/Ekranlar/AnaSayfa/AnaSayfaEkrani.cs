@@ -20,6 +20,7 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
     private AnaSayfaSunucusu? _sunucu;
     private IStokDosyasiPenceresi? _dosyaPenceresi;
     private IReadOnlyList<BaslangicAdimi> _adimlar = [];
+    private bool _yenilemeIstendi;
 
     public AnaSayfaEkrani()
         : this(null)
@@ -139,10 +140,27 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
-        if (_sunucu is { } sunucu && _isler is not null && !DesignMode)
+        if (!DesignMode)
         {
-            _isler.Baslat(sunucu.YukleAsync, "yukle");
+            Yenile();
         }
+    }
+
+    public void Yenile()
+    {
+        if (_sunucu is not { } sunucu || _isler is not { } isler || IsDisposed)
+        {
+            return;
+        }
+        _yenilemeIstendi = true;
+        isler.Baslat(async iptal =>
+        {
+            while (_yenilemeIstendi && !iptal.IsCancellationRequested)
+            {
+                _yenilemeIstendi = false;
+                await sunucu.YukleAsync(iptal);
+            }
+        }, "yukle");
     }
 
     protected override void Dispose(bool disposing)
@@ -217,8 +235,8 @@ public partial class AnaSayfaEkrani : UserControl, IAnaSayfaGorunumu, IYonlendir
             case BaslangicAdimiTuru.KasaAc:
                 EkranAcilmasiIstendi?.Invoke(this, EkranKatalogu.KasaBasligi);
                 break;
-            case BaslangicAdimiTuru.StokYukle when _isler is { } isler && _dosyaPenceresi?.Goster(FindForm(), isler) is not null && _sunucu is { } sunucu:
-                isler.Baslat(sunucu.YukleAsync, "yukle");
+            case BaslangicAdimiTuru.StokYukle when _isler is { } isler && _dosyaPenceresi?.Goster(FindForm(), isler) is not null:
+                Yenile();
                 break;
         }
     }

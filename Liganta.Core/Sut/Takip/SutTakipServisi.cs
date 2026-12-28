@@ -16,8 +16,9 @@ public sealed class SutTakipServisi : ISutTakipServisi
     private readonly TimeProvider _saat;
     private readonly IDenetimKaydedici _denetim;
     private readonly SutTaramaKilidi _kilit;
+    private readonly SutDuyuruHabercisi? _haberci;
 
-    public SutTakipServisi(ISutDuyuruKaynagi kaynak, ISutTakipRepository depo, IYetkiDenetleyici yetki, IOturum oturum, TimeProvider saat, IDenetimKaydedici denetim, SutTaramaKilidi? kilit = null)
+    public SutTakipServisi(ISutDuyuruKaynagi kaynak, ISutTakipRepository depo, IYetkiDenetleyici yetki, IOturum oturum, TimeProvider saat, IDenetimKaydedici denetim, SutTaramaKilidi? kilit = null, SutDuyuruHabercisi? haberci = null)
     {
         ArgumentNullException.ThrowIfNull(kaynak);
         ArgumentNullException.ThrowIfNull(depo);
@@ -32,6 +33,7 @@ public sealed class SutTakipServisi : ISutTakipServisi
         _saat = saat;
         _denetim = denetim;
         _kilit = kilit ?? new SutTaramaKilidi();
+        _haberci = haberci;
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
@@ -45,11 +47,12 @@ public sealed class SutTakipServisi : ISutTakipServisi
     private async Task<SutTaramaSonucu> TaraAsync(bool siradakiniGetir, CancellationToken iptal)
     {
         _yetki.Gerektir(Yetki.SutTakibi);
+        var simdi = Simdi;
+        var yeni = 0;
         await _kilit.AlAsync(iptal);
         try
         {
-            var simdi = Simdi;
-            var yeni = await YenileriEkleAsync(await _kaynak.DuyurulariGetirAsync(Bugun, iptal), int.MaxValue, simdi, iptal);
+            yeni = await YenileriEkleAsync(await _kaynak.DuyurulariGetirAsync(Bugun, iptal), int.MaxValue, simdi, iptal);
             if (yeni == 0 && siradakiniGetir)
             {
                 yeni = await YenileriEkleAsync(await _kaynak.SiradakileriGetirAsync(Bugun, iptal), 1, simdi, iptal);
@@ -58,12 +61,16 @@ public sealed class SutTakipServisi : ISutTakipServisi
             {
                 await _depo.KaydetAsync(iptal);
             }
-            return new SutTaramaSonucu(yeni, simdi, _kaynak.OrnekMi);
         }
         finally
         {
             _kilit.Birak();
         }
+        if (yeni > 0)
+        {
+            _haberci?.Bildir();
+        }
+        return new SutTaramaSonucu(yeni, simdi, _kaynak.OrnekMi);
     }
 
     private async Task<int> YenileriEkleAsync(IReadOnlyList<SutDuyuruTaslagi> taslaklar, int enFazla, DateTime simdi, CancellationToken iptal)
@@ -135,6 +142,7 @@ public sealed class SutTakipServisi : ISutTakipServisi
         await _depo.KaydetAsync(iptal);
         await _denetim.KaydetAsync(DenetimIslemi.SutDegisikligiOnaylandi,
             $"SUT değişikliği onaylandı: {duyuru.Baslik} ({duyuru.KaynakAdi}, {duyuru.KaynakNo}). Kural {kural.Kod}, {SutKuralMetni.Tarih(kural.GecerlilikBaslangic)} tarihinden itibaren.", iptal);
+        _haberci?.Bildir();
     }
 
     public async Task KuralHataliBildirAsync(Guid duyuruId, string not, CancellationToken iptal = default)
@@ -146,6 +154,7 @@ public sealed class SutTakipServisi : ISutTakipServisi
         await _depo.KaydetAsync(iptal);
         await _denetim.KaydetAsync(DenetimIslemi.SutKuraliHataliBulundu,
             $"Programın hazırladığı kural hatalı bulundu: {duyuru.Baslik} ({duyuru.KaynakNo}). SUT değişikliği yürürlükte; kural düzeltilene kadar elle kontrol edilir. Not: {duyuru.HataNotu}", iptal);
+        _haberci?.Bildir();
     }
 
     public async Task YenidenIncelemeyeAlAsync(Guid duyuruId, CancellationToken iptal = default)
@@ -157,6 +166,7 @@ public sealed class SutTakipServisi : ISutTakipServisi
         await _depo.KaydetAsync(iptal);
         await _denetim.KaydetAsync(DenetimIslemi.SutKuraliYenidenIncelemeyeAlindi,
             $"Hatalı bulunan kural yeniden onay bekleyenlere alındı: {duyuru.Baslik} ({duyuru.KaynakNo}).", iptal);
+        _haberci?.Bildir();
     }
 
     private async Task<SutDuyurusu> DuyuruGerektirAsync(Guid id, CancellationToken iptal) =>

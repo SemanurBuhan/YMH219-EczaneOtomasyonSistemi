@@ -136,6 +136,7 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<ISutKontrolServisi, SutKontrolServisi>();
         hizmetler.AddSingleton<ISutDuyuruKaynagi>(_ => new GecmisSutDuyuruKaynagi());
         hizmetler.AddSingleton<SutTaramaKilidi>();
+        hizmetler.AddSingleton<SutDuyuruHabercisi>();
         hizmetler.AddScoped<ISutTakipRepository, SutTakipRepository>();
         hizmetler.AddScoped<ISutTakipServisi, SutTakipServisi>();
         hizmetler.AddScoped<IKesintiRepository, KesintiRepository>();

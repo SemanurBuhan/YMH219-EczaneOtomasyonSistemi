@@ -6,7 +6,9 @@ using Liganta.Core.Isler;
 using Liganta.Core.Kimlik;
 using Liganta.Data;
 using Liganta.Data.Repolar;
+using Liganta.Core.Sut.Takip;
 using Liganta.UI.Asistan;
+using Liganta.UI.Ekranlar.AnaSayfa;
 using Liganta.UI.Ekranlar.Ayarlar;
 using Liganta.UI.Ekranlar.SiparisVeAlim;
 using Liganta.UI.Ekranlar.StokVeUrunler;
@@ -40,6 +42,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
     private readonly EventHandler _temaDegisti;
     private AsistanPaneli? _asistan;
     private AsistanSunucusu? _asistanSunucusu;
+    private SutBildirimSunucusu? _sutBildirimleri;
 
     private sealed record EtkinEkran(IsKapsami Kapsam, Control Kontrol, EkranKabi Kap);
 
@@ -281,6 +284,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         {
             _tema.TemaDegisti -= _temaDegisti;
         }
+        _sutBildirimleri?.Dispose();
         _ustCubuk?.Dispose();
         base.OnFormClosed(e);
     }
@@ -501,6 +505,32 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         {
             EkraniAc(anaSayfa);
         }
+        SutBildirimleriniBaslat();
+    }
+
+    private void SutBildirimleriniBaslat()
+    {
+        if (_hizmetler is null || _oturum is null || _kapaniyor)
+        {
+            return;
+        }
+        _sutBildirimleri = new SutBildirimSunucusu(
+            _hizmetler.GetRequiredService<IServiceScopeFactory>(),
+            _hizmetler.GetRequiredService<IYetkiDenetleyici>(),
+            _hizmetler.GetRequiredService<SutDuyuruHabercisi>(),
+            _hizmetler.GetRequiredService<TimeProvider>(),
+            _pencereIsleri);
+        _sutBildirimleri.Degisti += (_, _) => SutBildirimleriDegisti();
+        _sutBildirimleri.Baslat();
+    }
+
+    private void SutBildirimleriDegisti()
+    {
+        if (IsDisposed || _kapaniyor)
+        {
+            return;
+        }
+        (_etkinEkran?.Kontrol as AnaSayfaEkrani)?.Yenile();
     }
 
     private async Task EczaneBilgisiniYukleAsync(CancellationToken iptal)
