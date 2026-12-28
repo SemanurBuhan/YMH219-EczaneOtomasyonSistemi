@@ -39,6 +39,20 @@ public class SutBildirimleriTestleri
     }
 
     [Fact]
+    public async Task Soru_Cevabinda_Gosterilenler_Sonradan_Yuklense_De_Yeni_Sayilmaz()
+    {
+        var eskiler = await DuyurularAsync();
+        var yeni = new SutDuyurusu((await new GecmisSutDuyuruKaynagi(new Random(1)).SiradakileriGetirAsync(new DateOnly(2026, 12, 28)))[0], Guid.NewGuid(), null, Simdi.AddMinutes(5));
+        var bildirimler = new SutBildirimleri();
+
+        bildirimler.GosterildiIsaretle(Simdi.AddMinutes(1));
+        bildirimler.Guncelle([.. eskiler, yeni]);
+
+        Assert.Equal(1, bildirimler.Sayi);
+        Assert.Equal(yeni.Id, Assert.Single(bildirimler.Okunmamislar).Id);
+    }
+
+    [Fact]
     public async Task Karar_Verilen_Duyuru_Sayilmaz()
     {
         var duyurular = await DuyurularAsync();

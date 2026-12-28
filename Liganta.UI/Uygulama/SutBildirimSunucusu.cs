@@ -16,9 +16,12 @@ public sealed class SutBildirimSunucusu : IDisposable
     private readonly IsTakipcisi _isler;
     private readonly SutTaramaGorevlisi _gorevli;
     private readonly SynchronizationContext _arayuz;
+    private readonly TimeProvider _saat;
     private readonly SutBildirimleri _bildirimler = new();
     private bool _basladi;
+    private readonly TaskCompletionSource _ilkTarama = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _yenilemeIstendi;
+    private bool _tarandi;
 
     public SutBildirimSunucusu(IServiceScopeFactory kapsamlar, IYetkiDenetleyici yetki, SutDuyuruHabercisi haberci, SutOzetDeposu ozetler, TimeProvider saat, IsTakipcisi isler)
     {
@@ -32,13 +35,50 @@ public sealed class SutBildirimSunucusu : IDisposable
         _haberci = haberci;
         _ozetler = ozetler;
         _isler = isler;
+        _saat = saat;
         _gorevli = new SutTaramaGorevlisi(yetki, TaraAsync, saat, HataYoneticisi.Gunluge);
         _arayuz = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
     }
 
     public event EventHandler? Degisti;
 
+    public event EventHandler? SayiDegisti;
+
     public int Sayi => _bildirimler.Sayi;
+
+    public bool YuklendiMi { get; private set; }
+
+    public IReadOnlyList<SutDuyurusu> Okunmamislar => _bildirimler.Okunmamislar;
+
+    public SutOzeti Ozet(SutDuyurusu duyuru) => _ozetler.Getir(duyuru);
+
+    public void GosterildiIsaretle(IReadOnlyList<SutDuyurusu> duyurular)
+    {
+        _bildirimler.GosterildiIsaretle(duyurular);
+        SayiDegisti?.Invoke(this, EventArgs.Empty);
+    }
+
+    public DateTime Simdi => _saat.GetUtcNow().UtcDateTime;
+
+    public void GosterildiIsaretle(DateTime alinmaSiniriUtc)
+    {
+        _bildirimler.GosterildiIsaretle(alinmaSiniriUtc);
+        SayiDegisti?.Invoke(this, EventArgs.Empty);
+    }
+
+    public async Task HazirligiBekleAsync(TimeSpan enFazla, CancellationToken iptal)
+    {
+        using var sure = CancellationTokenSource.CreateLinkedTokenSource(iptal);
+        sure.CancelAfter(enFazla);
+        try
+        {
+            await _ilkTarama.Task.WaitAsync(sure.Token);
+            await _ozetler.HazirlaAsync(Okunmamislar, _isler.Iptal).WaitAsync(sure.Token);
+        }
+        catch (OperationCanceledException) when (!iptal.IsCancellationRequested)
+        {
+        }
+    }
 
     public void Baslat()
     {
@@ -71,12 +111,18 @@ public sealed class SutBildirimSunucusu : IDisposable
             {
                 var bekleyenler = await Task.Run(() => BekleyenleriOkuAsync(iptal), iptal);
                 _bildirimler.Guncelle(bekleyenler);
+                YuklendiMi |= _tarandi;
                 _ = _isler.Baslat(hazirlikIptali => OzetleriHazirlaAsync(bekleyenler, hazirlikIptali));
+                SayiDegisti?.Invoke(this, EventArgs.Empty);
                 Degisti?.Invoke(this, EventArgs.Empty);
             }
             catch (Exception hata) when (!iptal.IsCancellationRequested)
             {
                 HataYoneticisi.Gunluge("SUT bildirimleri", hata);
+            }
+            if (_tarandi && !_yenilemeIstendi)
+            {
+                _ilkTarama.TrySetResult();
             }
         }
     }
@@ -102,7 +148,20 @@ public sealed class SutBildirimSunucusu : IDisposable
 
     private async Task TaraAsync(CancellationToken iptal)
     {
-        await using var kapsam = _kapsamlar.CreateAsyncScope();
-        await kapsam.ServiceProvider.GetRequiredService<ISutTakipServisi>().TaraAsync(iptal);
+        try
+        {
+            await using var kapsam = _kapsamlar.CreateAsyncScope();
+            await kapsam.ServiceProvider.GetRequiredService<ISutTakipServisi>().TaraAsync(iptal);
+        }
+        finally
+        {
+            _arayuz.Post(_ => TaramaBitti(), null);
+        }
+    }
+
+    private void TaramaBitti()
+    {
+        _tarandi = true;
+        Yenile();
     }
 }

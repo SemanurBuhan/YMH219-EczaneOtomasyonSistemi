@@ -419,19 +419,25 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         var istemci = _hizmetler.GetRequiredService<YedekliSohbetIstemcisi>();
         if (_asistan is null)
         {
+            SutBildirimleriniBaslat();
             _asistan = new AsistanPaneli(_tema) { Visible = false };
-            _asistanSunucusu = new AsistanSunucusu(_asistan, _hizmetler.GetRequiredService<IServiceScopeFactory>(), _pencereIsleri);
+            _asistanSunucusu = new AsistanSunucusu(
+                _asistan,
+                _hizmetler.GetRequiredService<IServiceScopeFactory>(),
+                _pencereIsleri,
+                AsistanAcilisi.SutGorurMu(_hizmetler.GetRequiredService<IYetkiDenetleyici>()) ? _sutBildirimleri : null,
+                sutGorur => AsistanAcilisi.Selam(DateTime.Now, _oturum?.Bilgi?.AdSoyad, sutGorur));
             _asistan.SunucuBagla(_asistanSunucusu, istemci.AnaVarMi || istemci.YedekVarMi);
             _asistan.KapatIstendi += (_, _) => AsistaniKapat();
             _asistan.HedefIstendi += (_, hedef) => BeginInvoke(() => HedefeGit(hedef));
             icerikAlani.Controls.Add(_asistan);
         }
-        _asistan.SelamGoster(GunSelami.AsistanSelami(DateTime.Now, _oturum?.Bilgi?.AdSoyad));
         _asistan.Visible = true;
         _asistan.YapayZekaDurumunuAyarla(istemci.AnaVarMi || istemci.YedekVarMi);
         AsistaniYerlestir();
         KaydirmaCubuklari.Uygula(_asistan, _tema.Etkin.KaranlikMi);
         _asistan.SoruKutusunaOdaklan();
+        _asistanSunucusu?.AcilisiBaslat();
     }
 
     public void AsistaniKapat()
@@ -511,7 +517,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
 
     private void SutBildirimleriniBaslat()
     {
-        if (_hizmetler is null || _oturum is null || _kapaniyor)
+        if (_sutBildirimleri is not null || _hizmetler is null || _oturum is null || _kapaniyor)
         {
             return;
         }
@@ -523,6 +529,7 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
             _hizmetler.GetRequiredService<TimeProvider>(),
             _pencereIsleri);
         _sutBildirimleri.Degisti += (_, _) => SutBildirimleriDegisti();
+        _sutBildirimleri.SayiDegisti += (_, _) => RozetiYenile();
         _sutBildirimleri.Baslat();
     }
 
@@ -532,13 +539,16 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         {
             return;
         }
-        RozetiYenile();
         (_etkinEkran?.Kontrol as AnaSayfaEkrani)?.Yenile();
+        if (AsistanAcikMi)
+        {
+            _asistanSunucusu?.AcilisiBaslat();
+        }
     }
 
     private void RozetiYenile()
     {
-        if (_ustCubuk is { } cubuk && _sutBildirimleri is { } bildirimler)
+        if (!IsDisposed && !_kapaniyor && _ustCubuk is { } cubuk && _sutBildirimleri is { } bildirimler)
         {
             cubuk.BildirimSayisi = bildirimler.Sayi;
         }

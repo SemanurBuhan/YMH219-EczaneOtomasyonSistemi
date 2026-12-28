@@ -32,7 +32,6 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
     private readonly LabelControl _baslik = new() { Text = Baslik };
     private readonly SimpleButton _temizle = new() { Text = "Temizle" };
     private readonly SimpleButton _kapat = new() { Text = "Kapat" };
-    private readonly LabelControl _selam = new();
     private readonly LabelControl _aciklama = new() { Text = AciklamaMetni };
     private readonly LabelControl _durum = new() { Text = AnahtarsizNotu, Visible = false };
     private readonly Panel _kap = new();
@@ -44,9 +43,12 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
     private readonly LabelControl _not = new() { Text = GizlilikNotu };
     private AsistanSunucusu? _sunucu;
     private bool _yerlesiyor;
+    private bool _mesgul;
     private bool _cubukGuncelleniyor;
     private int _kaydirma;
     private int _icerikGenisligi;
+    private int _listeUstu;
+    private int _listeAlti;
 
     public AsistanPaneli(TemaYoneticisi tema)
     {
@@ -59,13 +61,12 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
 
         _baslik.Appearance.Font = new Font("Segoe UI Variable Display", 13F, FontStyle.Bold);
         _baslik.AutoSizeMode = LabelAutoSizeMode.None;
-        foreach (var etiket in new[] { _selam, _aciklama, _durum, _not })
+        foreach (var etiket in new[] { _aciklama, _durum, _not })
         {
             etiket.AutoSizeMode = LabelAutoSizeMode.None;
             etiket.Appearance.TextOptions.WordWrap = WordWrap.Wrap;
             etiket.Appearance.TextOptions.VAlignment = VertAlignment.Top;
         }
-        _selam.Appearance.Font = new Font("Segoe UI Variable Text", 11F, FontStyle.Bold);
         _not.Appearance.Font = new Font("Segoe UI Variable Text", 10F);
         _durum.Appearance.Font = new Font("Segoe UI Variable Text", 10F);
         _soru.Properties.MaxLength = AsistanServisi.EnFazlaSoruUzunlugu;
@@ -86,7 +87,7 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
             _oneriDugmeleri.Add(dugme);
         }
 
-        _kap.Controls.AddRange([_selam, _aciklama, _durum, .. _oneriDugmeleri, _liste, _cubuk]);
+        _kap.Controls.AddRange([_aciklama, _durum, _liste, .. _oneriDugmeleri, _cubuk]);
         _cubuk.ValueChanged += (_, _) =>
         {
             if (!_cubukGuncelleniyor)
@@ -114,6 +115,8 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
 
     public AsistanMesajListesi Liste => _liste;
 
+    public bool AcikMi => Visible && !IsDisposed;
+
     public void SunucuBagla(AsistanSunucusu sunucu, bool yapayZekaVar)
     {
         ArgumentNullException.ThrowIfNull(sunucu);
@@ -127,12 +130,6 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
         IcerigiYerlestir(false);
     }
 
-    public void SelamGoster(string selam)
-    {
-        _selam.Text = selam;
-        IcerigiYerlestir(false);
-    }
-
     public void SoruKutusunaOdaklan()
     {
         _soru.Focus();
@@ -141,13 +138,22 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
 
     public void BalonEkle(AsistanBalonu balon)
     {
-        _liste.Ekle(balon);
+        _liste.Ekle(balon, !balon.KullaniciMi);
         OnerileriGoster();
+        IcerigiYerlestir(true);
+    }
+
+    public Task AkisiBekle() => _liste.AkisiBekle();
+
+    public void DusunuyorGoster(bool dusunuyor)
+    {
+        _liste.Bekliyor = dusunuyor;
         IcerigiYerlestir(true);
     }
 
     public void BekliyorGoster(bool bekliyor)
     {
+        _mesgul = bekliyor;
         _liste.Bekliyor = bekliyor;
         _sor.Enabled = !bekliyor;
         _temizle.Enabled = !bekliyor;
@@ -169,9 +175,11 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
         IcerigiYerlestir(false);
     }
 
+    private bool OnerilerGorunsunMu => !_liste.Balonlar.Any(b => b.KullaniciMi);
+
     private void OnerileriGoster()
     {
-        var goster = _liste.BalonSayisi == 0;
+        var goster = OnerilerGorunsunMu;
         if (_oneriDugmeleri.Count > 0 && _oneriDugmeleri[0].Visible != goster)
         {
             foreach (var dugme in _oneriDugmeleri)
@@ -197,7 +205,7 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
 
     private void Gonder()
     {
-        if (_sunucu is null || _liste.Bekliyor)
+        if (_sunucu is null || _mesgul)
         {
             return;
         }
@@ -279,25 +287,23 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
             }
             y += yukseklik + sonraki;
         }
-        if (_selam.Text.Length > 0)
-        {
-            Koy(_selam, Olcu.Yukseklik(_selam, genislik), Ol(8));
-        }
         Koy(_aciklama, Olcu.Yukseklik(_aciklama, genislik), Ol(6));
         if (_durum.Visible)
         {
             Koy(_durum, Olcu.Yukseklik(_durum, genislik), Ol(6));
         }
         y += Ol(6);
-        if (_oneriDugmeleri.Count > 0 && _oneriDugmeleri[0].Visible)
+        _listeUstu = y;
+        Koy(_liste, Math.Max(1, _liste.IstenenYukseklik(genislik)), 0);
+        _listeAlti = y;
+        if (_oneriDugmeleri.Count > 0 && OnerilerGorunsunMu)
         {
+            y += Ol(12);
             foreach (var dugme in _oneriDugmeleri)
             {
                 Koy(dugme, Olcu.DugmeYuksekligi(dugme), Ol(6));
             }
-            y += Ol(6);
         }
-        Koy(_liste, Math.Max(1, _liste.IstenenYukseklik(genislik)), 0);
         return y;
     }
 
@@ -317,7 +323,7 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
             yukseklik = IcerikYuksekligi(genislik, false);
         }
         var enFazla = Math.Max(0, yukseklik - _kap.Height);
-        _kaydirma = sonaKaydir ? enFazla : Math.Clamp(_kaydirma, 0, enFazla);
+        _kaydirma = Math.Clamp(sonaKaydir ? SonBalonKaydirmasi(genislik) : _kaydirma, 0, enFazla);
         _icerikGenisligi = genislik;
         _cubukGuncelleniyor = true;
         try
@@ -342,6 +348,9 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
         _kap.ResumeLayout(false);
         _liste.Invalidate();
     }
+
+    private int SonBalonKaydirmasi(int genislik) =>
+        Math.Min(_listeUstu + _liste.SonBalonUstu(genislik), _listeAlti - _kap.Height);
 
     private void TekerlekDondu(object? gonderen, MouseEventArgs e)
     {
@@ -371,7 +380,6 @@ public sealed class AsistanPaneli : UserControl, IAsistanGorunumu
         BackColor = palet.Yuzey;
         _kap.BackColor = palet.Yuzey;
         _baslik.Appearance.ForeColor = palet.Baslik;
-        _selam.Appearance.ForeColor = palet.Baslik;
         _aciklama.Appearance.ForeColor = palet.IkincilMetin;
         _not.Appearance.ForeColor = palet.IkincilMetin;
         _durum.Appearance.ForeColor = palet.Durum(DurumRengi.Uyari).Yazi;

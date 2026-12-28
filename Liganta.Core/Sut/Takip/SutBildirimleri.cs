@@ -6,10 +6,11 @@ public sealed class SutBildirimleri
 
     private readonly HashSet<Guid> _gosterilenler = [];
     private IReadOnlyList<SutDuyurusu> _bekleyenler = [];
+    private DateTime? _gosterilenSiniri;
 
-    public IReadOnlyList<SutDuyurusu> Okunmamislar => _bekleyenler.Where(d => !_gosterilenler.Contains(d.Id)).ToList();
+    public IReadOnlyList<SutDuyurusu> Okunmamislar => _bekleyenler.Where(OkunmamisMi).ToList();
 
-    public int Sayi => _bekleyenler.Count(d => !_gosterilenler.Contains(d.Id));
+    public int Sayi => _bekleyenler.Count(OkunmamisMi);
 
     public void Guncelle(IReadOnlyList<SutDuyurusu> bekleyenler)
     {
@@ -22,6 +23,17 @@ public sealed class SutBildirimleri
         ArgumentNullException.ThrowIfNull(duyurular);
         _gosterilenler.UnionWith(duyurular.Select(d => d.Id));
     }
+
+    public void GosterildiIsaretle(DateTime alinmaSiniriUtc)
+    {
+        if (_gosterilenSiniri is not { } onceki || alinmaSiniriUtc > onceki)
+        {
+            _gosterilenSiniri = alinmaSiniriUtc;
+        }
+    }
+
+    private bool OkunmamisMi(SutDuyurusu duyuru) =>
+        !_gosterilenler.Contains(duyuru.Id) && !(_gosterilenSiniri is { } sinir && duyuru.AlinmaZamani <= sinir);
 
     public static string RozetMetni(int sayi) => sayi switch
     {
