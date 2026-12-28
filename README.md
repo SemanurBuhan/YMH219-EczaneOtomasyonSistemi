@@ -132,6 +132,10 @@ Görüşmelerde en çok anlatılan sorunlar ve programdaki karşılıkları:
 |---|---|
 | ![Perakende satış](docs/gorseller/satis.png) | ![Stok ve ürünler](docs/gorseller/stok.png) |
 
+| Asistan yeni SUT duyurularını haber veriyor |
+|---|
+| ![Asistanın SUT duyurusu mesajı](docs/gorseller/asistan-sut-duyurusu.png) |
+
 | SUT takibi | İTS karşılaştırma |
 |---|---|
 | ![SUT takibi](docs/gorseller/sut-takibi.png) | ![İTS karşılaştırma](docs/gorseller/its-karsilastirma.png) |
