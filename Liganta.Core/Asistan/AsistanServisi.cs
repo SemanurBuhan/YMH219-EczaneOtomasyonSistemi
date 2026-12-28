@@ -24,14 +24,14 @@ public sealed class AsistanServisi : IAsistanServisi
     private readonly AsistanSorguYanitlayici _yanitlayici;
     private readonly TimeProvider _saat;
 
-    public AsistanServisi(IChatClient? istemci, IAsistanSorgulari sorgular, TimeProvider saat, IYetkiDenetleyici? yetki = null, SutOzetDeposu? ozetler = null)
+    public AsistanServisi(IChatClient? istemci, IAsistanSorgulari sorgular, TimeProvider saat, IYetkiDenetleyici? yetki = null, SutOzetDeposu? ozetler = null, IBaglantiKaynagi? baglantilar = null)
     {
         ArgumentNullException.ThrowIfNull(sorgular);
         ArgumentNullException.ThrowIfNull(saat);
         _istemci = istemci;
         _sorgular = sorgular;
         _saat = saat;
-        _yanitlayici = new AsistanSorguYanitlayici(sorgular, saat, yetki, ozetler);
+        _yanitlayici = new AsistanSorguYanitlayici(sorgular, saat, yetki, ozetler, baglantilar);
     }
 
     public bool YapayZekaVarMi => _istemci is not null;
@@ -52,7 +52,7 @@ public sealed class AsistanServisi : IAsistanServisi
         var adlar = await _sorgular.HastaAdlariAsync(iptal);
         var maskeli = KisiselVeriMaskeleyici.Maskele(temiz, adlar);
         var yerel = YerelSorguEslestirici.Eslestir(temiz);
-        if (yerel is { Kesin: true, Istek.Sorgu: HazirSorgu.SutDegisiklikleri })
+        if (yerel is { Kesin: true, Istek.Sorgu: HazirSorgu.SutDegisiklikleri or HazirSorgu.BaglantiDurumu })
         {
             return await KaydetAsync(sohbet, adlar, maskeli, await _yanitlayici.YanitlaAsync(yerel.Istek, iptal), iptal);
         }
@@ -155,7 +155,8 @@ public sealed class AsistanServisi : IAsistanServisi
         {
             case ModelKararTuru.Sorgu when karar.Sorgu is { } sorgu:
                 var urun = sorgu == HazirSorgu.StokDurumu ? karar.Urun ?? yerel?.Istek.Urun : null;
-                return await _yanitlayici.YanitlaAsync(new SorguIstegi(sorgu, urun, karar.Gun), iptal);
+                var sistem = sorgu == HazirSorgu.BaglantiDurumu ? BaglantiSorusu.SistemBul(karar.Urun) ?? BaglantiSorusu.SistemBul(soru) : null;
+                return await _yanitlayici.YanitlaAsync(new SorguIstegi(sorgu, urun, karar.Gun, sistem), iptal);
             case ModelKararTuru.Sorgu:
                 return new AsistanYaniti(AsistanSorguYanitlayici.BulunamadiMetni, kaynak);
             case ModelKararTuru.Rehber when NasilYaparimRehberi.Bul(karar.Rehber) is { } konu:

@@ -3,7 +3,7 @@ using Liganta.Core.DisSistemler;
 
 namespace Liganta.UI.UstCubuk;
 
-public sealed class SimulatorDurumKaynagi : IDurumKaynagi
+public sealed class SimulatorDurumKaynagi : IDurumKaynagi, IBaglantiKaynagi
 {
     private readonly ISimulatorAyarlari _ayarlar;
 
@@ -14,24 +14,26 @@ public sealed class SimulatorDurumKaynagi : IDurumKaynagi
         _ayarlar.DurumDegisti += (_, _) => DurumDegisti?.Invoke(this, EventArgs.Empty);
     }
 
-    public IReadOnlyList<DisSistemDurumu> Durumlar =>
+    public IReadOnlyList<BaglantiBilgisi> Baglantilar =>
     [
-        Olustur(DisSistem.Medula, DisSistemTuru.Medula),
-        Olustur(DisSistem.Its, DisSistemTuru.Its),
-        Olustur(DisSistem.Pos, DisSistemTuru.Pos)
+        Bilgi(DisSistemTuru.Medula),
+        Bilgi(DisSistemTuru.Its),
+        Bilgi(DisSistemTuru.Pos)
     ];
+
+    public IReadOnlyList<DisSistemDurumu> Durumlar => Baglantilar.Select(Olustur).ToList();
 
     public event EventHandler? DurumDegisti;
 
-    private DisSistemDurumu Olustur(DisSistem sistem, DisSistemTuru tur)
-    {
-        var durum = _ayarlar.DurumGetir(tur);
-        return durum switch
+    private BaglantiBilgisi Bilgi(DisSistemTuru tur) => new(tur, BaglantiBilgisi.HalBelirle(_ayarlar.DurumGetir(tur)));
+
+    private static DisSistemDurumu Olustur(BaglantiBilgisi baglanti) => new(
+        baglanti.Sistem switch
         {
-            SimulatorDurumu.Cokus => new DisSistemDurumu(sistem, BaglantiDurumu.Kopuk, "bağlantı yok"),
-            SimulatorDurumu.Kilitlenme => new DisSistemDurumu(sistem, BaglantiDurumu.Kopuk, "yanıt vermiyor"),
-            SimulatorDurumu.Ret => new DisSistemDurumu(sistem, BaglantiDurumu.Bagli, "bağlı, işlemleri reddediyor"),
-            _ => new DisSistemDurumu(sistem, BaglantiDurumu.Bagli, DisSistemDurumu.BagliMetni)
-        };
-    }
+            DisSistemTuru.Medula => DisSistem.Medula,
+            DisSistemTuru.Its => DisSistem.Its,
+            _ => DisSistem.Pos
+        },
+        baglanti.BagliMi ? BaglantiDurumu.Bagli : BaglantiDurumu.Kopuk,
+        baglanti.HalMetni);
 }

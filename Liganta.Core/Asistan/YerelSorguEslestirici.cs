@@ -43,6 +43,10 @@ public static partial class YerelSorguEslestirici
                 new SorguIstegi(HazirSorgu.SutDegisiklikleri),
                 !AsistanMetni.NasilSorusuMu(duz) && !Var(YalinTanimKokleri));
         }
+        if (BaglantiSorusu.Eslestir(soru) is { } baglanti)
+        {
+            return new YerelSorguEslesmesi(baglanti, true);
+        }
         var soruMu = Var(SoruKokleri) || (soru?.Contains('?', StringComparison.Ordinal) ?? false);
         var gun = DonemGunu(duz);
         var adaylar = new List<SorguIstegi>();

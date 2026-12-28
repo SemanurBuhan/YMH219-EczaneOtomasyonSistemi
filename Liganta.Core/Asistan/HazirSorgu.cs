@@ -1,3 +1,5 @@
+using Liganta.Core.DisSistemler;
+
 namespace Liganta.Core.Asistan;
 
 public enum HazirSorgu
@@ -12,10 +14,11 @@ public enum HazirSorgu
     GidenKutusu,
     HastaSayisi,
     VeresiyeToplami,
-    SutDegisiklikleri
+    SutDegisiklikleri,
+    BaglantiDurumu
 }
 
-public sealed record SorguIstegi(HazirSorgu Sorgu, string? Urun = null, int? Gun = null)
+public sealed record SorguIstegi(HazirSorgu Sorgu, string? Urun = null, int? Gun = null, DisSistemTuru? Sistem = null)
 {
     public const int EnFazlaGun = 365;
 

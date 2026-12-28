@@ -25,8 +25,9 @@ public sealed class AsistanSorguYanitlayici
     private readonly TimeProvider _saat;
     private readonly IYetkiDenetleyici? _yetki;
     private readonly SutOzetDeposu? _ozetler;
+    private readonly IBaglantiKaynagi? _baglantilar;
 
-    public AsistanSorguYanitlayici(IAsistanSorgulari sorgular, TimeProvider saat, IYetkiDenetleyici? yetki = null, SutOzetDeposu? ozetler = null)
+    public AsistanSorguYanitlayici(IAsistanSorgulari sorgular, TimeProvider saat, IYetkiDenetleyici? yetki = null, SutOzetDeposu? ozetler = null, IBaglantiKaynagi? baglantilar = null)
     {
         ArgumentNullException.ThrowIfNull(sorgular);
         ArgumentNullException.ThrowIfNull(saat);
@@ -34,6 +35,7 @@ public sealed class AsistanSorguYanitlayici
         _saat = saat;
         _yetki = yetki;
         _ozetler = ozetler;
+        _baglantilar = baglantilar;
     }
 
     public static IReadOnlyList<Yetki> GerekliYetkiler(HazirSorgu sorgu) => sorgu switch
@@ -45,11 +47,12 @@ public sealed class AsistanSorguYanitlayici
         HazirSorgu.HastaSayisi => [Yetki.Hastalar, Yetki.CariVeVeresiye],
         HazirSorgu.VeresiyeToplami => [Yetki.CariVeVeresiye],
         HazirSorgu.SutDegisiklikleri => [Yetki.SutTakibi],
+        HazirSorgu.BaglantiDurumu => [],
         _ => [Yetki.Raporlar]
     };
 
     public bool YetkisiVarMi(HazirSorgu sorgu) =>
-        _yetki is null || GerekliYetkiler(sorgu).Any(_yetki.YetkisiVarMi);
+        _yetki is null || GerekliYetkiler(sorgu) is not { Count: > 0 } gerekenler || gerekenler.Any(_yetki.YetkisiVarMi);
 
     public async Task<AsistanYaniti> YanitlaAsync(SorguIstegi istek, CancellationToken iptal = default)
     {
@@ -71,6 +74,7 @@ public sealed class AsistanSorguYanitlayici
             HazirSorgu.HastaSayisi => await HastaAsync(iptal),
             HazirSorgu.VeresiyeToplami => await VeresiyeAsync(iptal),
             HazirSorgu.SutDegisiklikleri => await SutDegisiklikleriAsync(iptal),
+            HazirSorgu.BaglantiDurumu => BaglantiMesaji.Yanit(_baglantilar?.Baglantilar ?? [], istek.Sistem),
             _ => Bulunamadi(null)
         };
     }

@@ -57,7 +57,7 @@ public static class AsistanIstemi
         metin.AppendLine();
         metin.AppendLine("Kurallar:");
         metin.AppendLine("1. Her zaman düzgün, sade Türkçe yaz. Kısa ol.");
-        metin.AppendLine("2. Eczanenin stok, satış, ciro, reçete, hasta ya da veresiye sayıları veya listeleri ya da SUT değişiklikleri sorulursa tur=\"sorgu\" seç ve aşağıdaki hazır sorgulardan birini yaz. Sayıyı ASLA kendin yazma ya da tahmin etme; sayıyı program bulur.");
+        metin.AppendLine("2. Eczanenin stok, satış, ciro, reçete, hasta ya da veresiye sayıları veya listeleri ya da SUT değişiklikleri veya MEDULA, İTS, POS bağlantı durumu sorulursa tur=\"sorgu\" seç ve aşağıdaki hazır sorgulardan birini yaz. Sayıyı ASLA kendin yazma ya da tahmin etme; sayıyı ve bağlantının çalışıp çalışmadığını program bulur.");
         metin.AppendLine("3. Uygun hazır sorgu yoksa tur=\"genel\" seç ve yanit alanına \"Bu bilgiyi programın hazır sorgularında bulamadım.\" yaz.");
         metin.AppendLine("4. Programda bir işin nasıl yapılacağı sorulursa tur=\"rehber\" seç ve aşağıdaki rehber kimliklerinden birini yaz. Listede olmayan ekran ya da düğme adı uydurma; uygun konu yoksa tur=\"genel\" seçip bilmediğini söyle.");
         metin.AppendLine("5. Eczaneyle ilgisi olmayan genel sorulara (genel kültür, tarih, edebiyat, bilim) tur=\"genel\" ile doğru ve en fazla 2 cümlelik cevap ver. Emin değilsen \"Emin değilim\" diye başla.");
@@ -78,6 +78,7 @@ public static class AsistanIstemi
         metin.AppendLine("- HastaSayisi: kayıtlı hasta sayısı.");
         metin.AppendLine("- VeresiyeToplami: veresiye borcu olan hasta sayısı ve toplam borç.");
         metin.AppendLine("- SutDegisiklikleri: SUT güncellendi mi, SGK ya da Resmî Gazete yeni duyuru yayımladı mı; onay bekleyen ve son 30 günde karar verilen SUT değişiklikleri.");
+        metin.AppendLine("- BaglantiDurumu: MEDULA, İTS ya da POS şu an bağlı mı, çalışıyor mu; urun alanına sistemin adını yaz, hepsi sorulursa boş bırak.");
         metin.AppendLine();
         metin.AppendLine("Eczane terimleri (bu terimler sorulursa ya da cevapta geçerse bu anlamları kullan; SUT süt ya da stok sistemi değildir):");
         foreach (var madde in EczaneSozlugu.Maddeler)

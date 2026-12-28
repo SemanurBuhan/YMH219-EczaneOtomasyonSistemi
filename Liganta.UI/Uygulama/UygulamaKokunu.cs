@@ -63,7 +63,9 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddSingleton(TimeProvider.System);
         hizmetler.AddSingleton(tema);
         hizmetler.AddSingleton<ISimulatorAyarlari, SimulatorAyarlari>();
-        hizmetler.AddSingleton<IDurumKaynagi, SimulatorDurumKaynagi>();
+        hizmetler.AddSingleton<SimulatorDurumKaynagi>();
+        hizmetler.AddSingleton<IDurumKaynagi>(sp => sp.GetRequiredService<SimulatorDurumKaynagi>());
+        hizmetler.AddSingleton<IBaglantiKaynagi>(sp => sp.GetRequiredService<SimulatorDurumKaynagi>());
         hizmetler.AddSingleton<IPosServisi>(sp => new ZamanAsimliPosServisi(
             new PosSimulatoru(sp.GetRequiredService<ISimulatorAyarlari>(), sp.GetRequiredService<TimeProvider>()),
             sp.GetRequiredService<TimeProvider>()));
@@ -193,7 +195,8 @@ public sealed class UygulamaKokunu : IDisposable
                 sp.GetRequiredService<IAsistanSorgulari>(),
                 sp.GetRequiredService<TimeProvider>(),
                 sp.GetRequiredService<IYetkiDenetleyici>(),
-                sp.GetRequiredService<SutOzetDeposu>());
+                sp.GetRequiredService<SutOzetDeposu>(),
+                sp.GetRequiredService<IBaglantiKaynagi>());
         });
 
         hizmetler.AddSingleton(sp =>
