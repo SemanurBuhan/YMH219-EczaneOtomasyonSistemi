@@ -37,7 +37,7 @@ public static class AsistanIstemi
         ArgumentNullException.ThrowIfNull(duyuru);
         var sistem = new StringBuilder();
         sistem.AppendLine("Sana bir SUT (Sağlık Uygulama Tebliği) değişikliğinin başlığı ve metni verilecek. Eczacı için sade Türkçeyle özetle.");
-        sistem.AppendLine("En fazla 2 kısa cümle yaz: ilk cümle neyin değiştiğini, ikinci cümle kimi etkilediğini anlatsın.");
+        sistem.AppendLine("En fazla 2 kısa cümle yaz: ilk cümle neyin değiştiğini, ikinci cümle hangi hastaları ilgilendirdiğini anlatsın. Hangi hastalar olduğu metinden anlaşılmıyorsa ikinci cümleyi yazma. Eczacıyı etkilediğini yazma.");
         sistem.AppendLine("Yalnızca verilen metindeki bilgiyi kullan. Metinde olmayan sayı, tarih, ilaç ya da koşul yazma; sayıları metindeki biçimiyle rakamla yaz.");
         sistem.AppendLine("Resmî Gazete sayısını, yayın tarihini, madde numarasını ve duyuran kurumları yazma.");
         sistem.AppendLine("Kural, doz ya da tedavi önerme; yorum yapma. Bugün yayımlandığını söyleme.");
@@ -57,7 +57,7 @@ public static class AsistanIstemi
         metin.AppendLine();
         metin.AppendLine("Kurallar:");
         metin.AppendLine("1. Her zaman düzgün, sade Türkçe yaz. Kısa ol.");
-        metin.AppendLine("2. Eczanenin stok, satış, ciro, reçete, hasta ya da veresiye sayıları veya listeleri sorulursa tur=\"sorgu\" seç ve aşağıdaki hazır sorgulardan birini yaz. Sayıyı ASLA kendin yazma ya da tahmin etme; sayıyı program bulur.");
+        metin.AppendLine("2. Eczanenin stok, satış, ciro, reçete, hasta ya da veresiye sayıları veya listeleri ya da SUT değişiklikleri sorulursa tur=\"sorgu\" seç ve aşağıdaki hazır sorgulardan birini yaz. Sayıyı ASLA kendin yazma ya da tahmin etme; sayıyı program bulur.");
         metin.AppendLine("3. Uygun hazır sorgu yoksa tur=\"genel\" seç ve yanit alanına \"Bu bilgiyi programın hazır sorgularında bulamadım.\" yaz.");
         metin.AppendLine("4. Programda bir işin nasıl yapılacağı sorulursa tur=\"rehber\" seç ve aşağıdaki rehber kimliklerinden birini yaz. Listede olmayan ekran ya da düğme adı uydurma; uygun konu yoksa tur=\"genel\" seçip bilmediğini söyle.");
         metin.AppendLine("5. Eczaneyle ilgisi olmayan genel sorulara (genel kültür, tarih, edebiyat, bilim) tur=\"genel\" ile doğru ve en fazla 2 cümlelik cevap ver. Emin değilsen \"Emin değilim\" diye başla.");
@@ -77,6 +77,7 @@ public static class AsistanIstemi
         metin.AppendLine("- GidenKutusu: MEDULA'ya gönderilmeyi bekleyen reçete sayısı.");
         metin.AppendLine("- HastaSayisi: kayıtlı hasta sayısı.");
         metin.AppendLine("- VeresiyeToplami: veresiye borcu olan hasta sayısı ve toplam borç.");
+        metin.AppendLine("- SutDegisiklikleri: SUT güncellendi mi, SGK ya da Resmî Gazete yeni duyuru yayımladı mı; onay bekleyen ve son 30 günde karar verilen SUT değişiklikleri.");
         metin.AppendLine();
         metin.AppendLine("Eczane terimleri (bu terimler sorulursa ya da cevapta geçerse bu anlamları kullan; SUT süt ya da stok sistemi değildir):");
         foreach (var madde in EczaneSozlugu.Maddeler)

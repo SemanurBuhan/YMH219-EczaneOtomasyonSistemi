@@ -9,6 +9,12 @@ public static partial class YerelSorguEslestirici
 {
     private static readonly string[] SoruKokleri = ["kac", "ne kadar", "toplam", "hangi", "var mi", "listele", "goster", "sayisi", "nedir", "durum", "kaldi"];
 
+    private static readonly string[] SutDegisimKokleri = ["guncel", "degis", "yeni", "duyuru", "yayim", "yayin", "cikti", "cikan", "cikmis", "geldi", "gelen", "gelmis", "bekleyen", "resmi gazete"];
+
+    private static readonly string[] SutDisiKokler = ["uyari", "recete", "kesinti"];
+
+    private static readonly string[] YalinTanimKokleri = ["nedir", "ne demek", "anlami", "acilim", "ne ise yar"];
+
     private static readonly HashSet<string> TamDurakKelimeleri = new(StringComparer.Ordinal)
     {
         "kac", "var", "mi", "mu", "ne", "kadar", "tane", "adet", "biz", "bizde", "su", "an", "de", "da", "nedir", "bak", "bakar",
@@ -31,6 +37,12 @@ public static partial class YerelSorguEslestirici
             return null;
         }
         bool Var(params string[] kokler) => AsistanMetni.HerhangiKokVarMi(duz, kokler);
+        if (SutDegisikligiMi(duz, soru))
+        {
+            return new YerelSorguEslesmesi(
+                new SorguIstegi(HazirSorgu.SutDegisiklikleri),
+                !AsistanMetni.NasilSorusuMu(duz) && !Var(YalinTanimKokleri));
+        }
         var soruMu = Var(SoruKokleri) || (soru?.Contains('?', StringComparison.Ordinal) ?? false);
         var gun = DonemGunu(duz);
         var adaylar = new List<SorguIstegi>();
@@ -85,6 +97,18 @@ public static partial class YerelSorguEslestirici
             && !AsistanMetni.NasilSorusuMu(duz)
             && (istek.Sorgu != HazirSorgu.StokDurumu || istek.Urun is not null);
         return new YerelSorguEslesmesi(istek, kesin);
+    }
+
+    private static bool SutDegisikligiMi(string duz, string? soru)
+    {
+        bool Var(params string[] kokler) => AsistanMetni.HerhangiKokVarMi(duz, kokler);
+        if (Var(SutDisiKokler))
+        {
+            return false;
+        }
+        return EczaneSozlugu.Bul(soru).Any(m => m.Terim == EczaneSozlugu.SutTerimi)
+            ? Var(SutDegisimKokleri)
+            : Var("sgk", "resmi gazete") && Var("duyuru", "yayim", "yayin");
     }
 
     public static string UrunAdiCikar(string? soru)

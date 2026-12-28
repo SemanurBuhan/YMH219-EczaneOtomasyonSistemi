@@ -192,7 +192,8 @@ public sealed class UygulamaKokunu : IDisposable
                 istemci.AnaVarMi || istemci.YedekVarMi ? istemci : null,
                 sp.GetRequiredService<IAsistanSorgulari>(),
                 sp.GetRequiredService<TimeProvider>(),
-                sp.GetRequiredService<IYetkiDenetleyici>());
+                sp.GetRequiredService<IYetkiDenetleyici>(),
+                sp.GetRequiredService<SutOzetDeposu>());
         });
 
         hizmetler.AddSingleton(sp =>

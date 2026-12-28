@@ -24,14 +24,14 @@ public sealed class AsistanServisi : IAsistanServisi
     private readonly AsistanSorguYanitlayici _yanitlayici;
     private readonly TimeProvider _saat;
 
-    public AsistanServisi(IChatClient? istemci, IAsistanSorgulari sorgular, TimeProvider saat, IYetkiDenetleyici? yetki = null)
+    public AsistanServisi(IChatClient? istemci, IAsistanSorgulari sorgular, TimeProvider saat, IYetkiDenetleyici? yetki = null, SutOzetDeposu? ozetler = null)
     {
         ArgumentNullException.ThrowIfNull(sorgular);
         ArgumentNullException.ThrowIfNull(saat);
         _istemci = istemci;
         _sorgular = sorgular;
         _saat = saat;
-        _yanitlayici = new AsistanSorguYanitlayici(sorgular, saat, yetki);
+        _yanitlayici = new AsistanSorguYanitlayici(sorgular, saat, yetki, ozetler);
     }
 
     public bool YapayZekaVarMi => _istemci is not null;
@@ -51,13 +51,17 @@ public sealed class AsistanServisi : IAsistanServisi
 
         var adlar = await _sorgular.HastaAdlariAsync(iptal);
         var maskeli = KisiselVeriMaskeleyici.Maskele(temiz, adlar);
+        var yerel = YerelSorguEslestirici.Eslestir(temiz);
+        if (yerel is { Kesin: true, Istek.Sorgu: HazirSorgu.SutDegisiklikleri })
+        {
+            return await KaydetAsync(sohbet, adlar, maskeli, await _yanitlayici.YanitlaAsync(yerel.Istek, iptal), iptal);
+        }
         var sozluk = EczaneSozlugu.Eslestir(temiz);
         if (sozluk.Count > 0)
         {
             return await KaydetAsync(sohbet, adlar, maskeli, EczaneSozlugu.Yanit(sozluk), iptal);
         }
         var rehber = NasilYaparimRehberi.Eslestir(temiz);
-        var yerel = YerelSorguEslestirici.Eslestir(temiz);
         if (rehber is { Kesin: true })
         {
             return await KaydetAsync(sohbet, adlar, maskeli, RehberYaniti(rehber.Konu, YanitKaynagi.HazirRehber), iptal);

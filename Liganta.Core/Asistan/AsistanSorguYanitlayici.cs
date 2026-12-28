@@ -1,6 +1,7 @@
 using System.Globalization;
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Kimlik;
+using Liganta.Core.Sut.Takip;
 using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
 
@@ -12,6 +13,8 @@ public sealed class AsistanSorguYanitlayici
 
     public const int MiadGunu = 60;
 
+    public const int SutKararGunu = 30;
+
     public const string BulunamadiMetni = "Bunu programın kayıtlarında bulamadım.";
 
     public const string YetkiYokMetni = "Bu bilgiyi görme yetkiniz yok. Gerekirse eczacıdan isteyin.";
@@ -21,14 +24,16 @@ public sealed class AsistanSorguYanitlayici
     private readonly IAsistanSorgulari _sorgular;
     private readonly TimeProvider _saat;
     private readonly IYetkiDenetleyici? _yetki;
+    private readonly SutOzetDeposu? _ozetler;
 
-    public AsistanSorguYanitlayici(IAsistanSorgulari sorgular, TimeProvider saat, IYetkiDenetleyici? yetki = null)
+    public AsistanSorguYanitlayici(IAsistanSorgulari sorgular, TimeProvider saat, IYetkiDenetleyici? yetki = null, SutOzetDeposu? ozetler = null)
     {
         ArgumentNullException.ThrowIfNull(sorgular);
         ArgumentNullException.ThrowIfNull(saat);
         _sorgular = sorgular;
         _saat = saat;
         _yetki = yetki;
+        _ozetler = ozetler;
     }
 
     public static IReadOnlyList<Yetki> GerekliYetkiler(HazirSorgu sorgu) => sorgu switch
@@ -39,6 +44,7 @@ public sealed class AsistanSorguYanitlayici
         HazirSorgu.ReceteSayisi or HazirSorgu.GidenKutusu => [Yetki.ReceteKarsilama, Yetki.Raporlar],
         HazirSorgu.HastaSayisi => [Yetki.Hastalar, Yetki.CariVeVeresiye],
         HazirSorgu.VeresiyeToplami => [Yetki.CariVeVeresiye],
+        HazirSorgu.SutDegisiklikleri => [Yetki.SutTakibi],
         _ => [Yetki.Raporlar]
     };
 
@@ -64,6 +70,7 @@ public sealed class AsistanSorguYanitlayici
             HazirSorgu.GidenKutusu => await GidenKutusuAsync(iptal),
             HazirSorgu.HastaSayisi => await HastaAsync(iptal),
             HazirSorgu.VeresiyeToplami => await VeresiyeAsync(iptal),
+            HazirSorgu.SutDegisiklikleri => await SutDegisiklikleriAsync(iptal),
             _ => Bulunamadi(null)
         };
     }
@@ -204,6 +211,17 @@ public sealed class AsistanSorguYanitlayici
                 : $"{toplam.BorcluHesap} hastanın veresiye borcu var, toplam {Para.Metin(toplam.ToplamBorc)}.",
             YanitKaynagi.ProgramKayitlari,
             hedef: ProgramEkrani.HastalarVeVeresiye);
+    }
+
+    private async Task<AsistanYaniti> SutDegisiklikleriAsync(CancellationToken iptal)
+    {
+        var duyurular = await _sorgular.SutDuyurulariAsync(Aralik(SutKararGunu).Bas, iptal);
+        var bekleyenler = duyurular.Where(d => d.Durum == SutDuyuruDurumu.Bekliyor).ToList();
+        if (bekleyenler.Count > 0)
+        {
+            return SutMesaji.Bekleyenler(bekleyenler, d => _ozetler?.Getir(d) ?? SutOzeti.Hazir(d), ListeSiniri);
+        }
+        return SutMesaji.KararVerilenler(duyurular, SutKararGunu, ListeSiniri);
     }
 
     private static AsistanYaniti Bulunamadi(string? metin) =>

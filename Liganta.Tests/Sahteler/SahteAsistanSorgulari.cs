@@ -1,6 +1,7 @@
 using Liganta.Core.Arayuzler;
 using Liganta.Core.Asistan;
 using Liganta.Core.Metin;
+using Liganta.Core.Sut.Takip;
 
 namespace Liganta.Tests.Sahteler;
 
@@ -21,6 +22,8 @@ public sealed class SahteAsistanSorgulari : IAsistanSorgulari
     public int Hasta { get; set; }
 
     public VeresiyeToplami Veresiye { get; set; } = new(0, 0m);
+
+    public List<SutDuyurusu> SutDuyurulari { get; } = [];
 
     public List<string> HastaAdlari { get; } = [];
 
@@ -83,6 +86,12 @@ public sealed class SahteAsistanSorgulari : IAsistanSorgulari
     {
         Cagrilar.Add(nameof(VeresiyeToplamiAsync));
         return Task.FromResult(Veresiye);
+    }
+
+    public Task<IReadOnlyList<SutDuyurusu>> SutDuyurulariAsync(DateTime kararBaslangicUtc, CancellationToken iptal = default)
+    {
+        Cagrilar.Add(nameof(SutDuyurulariAsync));
+        return Task.FromResult<IReadOnlyList<SutDuyurusu>>(SutDuyurulari.Where(d => d.Durum == SutDuyuruDurumu.Bekliyor || d.KararZamani >= kararBaslangicUtc).ToList());
     }
 
     public Task<IReadOnlyList<string>> HastaAdlariAsync(CancellationToken iptal = default) =>

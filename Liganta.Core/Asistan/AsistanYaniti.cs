@@ -25,6 +25,8 @@ public sealed record AsistanYaniti
 
     public string? Not { get; }
 
+    public bool BekleyenSutMu => Kaynak is YanitKaynagi.SutOzetiYapayZeka or YanitKaynagi.SutOzetiHazir or YanitKaynagi.SutOzetiKarisik;
+
     public string KaynakMetni => Kaynak switch
     {
         YanitKaynagi.HazirRehber => "Kaynak: programın hazır rehberi",
@@ -32,6 +34,9 @@ public sealed record AsistanYaniti
         YanitKaynagi.ProgramKayitlari => "Kaynak: programın kayıtları (hazır sorgu)",
         YanitKaynagi.AnaModel => "Yanıtı yapay zekâ üretti",
         YanitKaynagi.YedekModel => "Yanıtı yedek yapay zekâ üretti",
+        YanitKaynagi.SutOzetiYapayZeka => "Özeti yapay zekâ çıkardı",
+        YanitKaynagi.SutOzetiHazir => "Programın hazır özeti",
+        YanitKaynagi.SutOzetiKarisik => "Özetlerin bir kısmını yapay zekâ çıkardı, kalanı programın hazır özeti",
         _ => "Yapay zekâya ulaşılamadı; programın hazır bilgisi"
     };
 

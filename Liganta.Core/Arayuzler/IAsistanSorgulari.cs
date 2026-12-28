@@ -1,4 +1,5 @@
 using Liganta.Core.Asistan;
+using Liganta.Core.Sut.Takip;
 
 namespace Liganta.Core.Arayuzler;
 
@@ -21,6 +22,8 @@ public interface IAsistanSorgulari
     Task<int> HastaSayisiAsync(CancellationToken iptal = default);
 
     Task<VeresiyeToplami> VeresiyeToplamiAsync(CancellationToken iptal = default);
+
+    Task<IReadOnlyList<SutDuyurusu>> SutDuyurulariAsync(DateTime kararBaslangicUtc, CancellationToken iptal = default);
 
     Task<IReadOnlyList<string>> HastaAdlariAsync(CancellationToken iptal = default);
 }

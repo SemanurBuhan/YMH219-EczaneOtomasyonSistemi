@@ -11,7 +11,8 @@ public enum HazirSorgu
     ReceteSayisi,
     GidenKutusu,
     HastaSayisi,
-    VeresiyeToplami
+    VeresiyeToplami,
+    SutDegisiklikleri
 }
 
 public sealed record SorguIstegi(HazirSorgu Sorgu, string? Urun = null, int? Gun = null)

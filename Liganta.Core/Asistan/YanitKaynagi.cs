@@ -7,5 +7,8 @@ public enum YanitKaynagi
     AnaModel,
     YedekModel,
     Cevrimdisi,
-    Sozluk
+    Sozluk,
+    SutOzetiYapayZeka,
+    SutOzetiHazir,
+    SutOzetiKarisik
 }

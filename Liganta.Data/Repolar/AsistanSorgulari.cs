@@ -4,6 +4,7 @@ using Liganta.Core.Cariler;
 using Liganta.Core.Metin;
 using Liganta.Core.Receteler;
 using Liganta.Core.Satislar;
+using Liganta.Core.Sut.Takip;
 using Microsoft.EntityFrameworkCore;
 
 namespace Liganta.Data.Repolar;
@@ -125,6 +126,13 @@ public sealed class AsistanSorgulari : IAsistanSorgulari
         var toplam = sayi == 0 ? 0m : await borclar.SumAsync(c => c.Bakiye, iptal);
         return new VeresiyeToplami(sayi, toplam);
     }
+
+    public async Task<IReadOnlyList<SutDuyurusu>> SutDuyurulariAsync(DateTime kararBaslangicUtc, CancellationToken iptal = default) =>
+        await _baglam.SutDuyurulari.AsNoTracking()
+            .Where(d => d.Durum == SutDuyuruDurumu.Bekliyor || d.KararZamani >= kararBaslangicUtc)
+            .OrderByDescending(d => d.YayinTarihi)
+            .ThenBy(d => d.KaynakNo)
+            .ToListAsync(iptal);
 
     public async Task<IReadOnlyList<string>> HastaAdlariAsync(CancellationToken iptal = default) =>
         await _baglam.Hastalar.AsNoTracking().Select(h => h.AdSoyad).ToListAsync(iptal);

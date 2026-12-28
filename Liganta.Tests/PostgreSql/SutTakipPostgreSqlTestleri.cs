@@ -52,6 +52,27 @@ public sealed class SutTakipPostgreSqlTestleri : IAsyncLifetime
     }
 
     [Fact]
+    public async Task E02_Asistan_Sorgusu_Bekleyenleri_Ve_Son_Gunlerde_Karar_Verilenleri_Getirir()
+    {
+        await using var baglam = _vt.YeniBaglam();
+        await baglam.SutDuyurulari.ExecuteDeleteAsync();
+        var servis = await TakipAsync(baglam);
+        await servis.TaraAsync();
+        var bekleyenler = (await servis.OzetGetirAsync()).Bekleyenler;
+        await servis.OnaylaAsync(bekleyenler[0].Duyuru.Id);
+        await using var okuma = _vt.YeniBaglam();
+        var sorgular = new AsistanSorgulari(okuma);
+
+        var hepsi = await sorgular.SutDuyurulariAsync(Simdi.AddDays(-30));
+        var yalnizcaBekleyen = await sorgular.SutDuyurulariAsync(Simdi.AddMinutes(1));
+
+        Assert.Equal(bekleyenler.Count, hepsi.Count);
+        Assert.Single(hepsi, d => d.Durum == SutDuyuruDurumu.Onaylandi);
+        Assert.Equal(bekleyenler.Count - 1, yalnizcaBekleyen.Count);
+        Assert.All(yalnizcaBekleyen, d => Assert.Equal(SutDuyuruDurumu.Bekliyor, d.Durum));
+    }
+
+    [Fact]
     public async Task E02_Taranan_Degisiklik_Onaylanana_Kadar_Kural_Motoruna_Girmez_Onaylaninca_Tarihinden_Itibaren_Girer()
     {
         Guid statinId;

@@ -24,7 +24,7 @@ public static class AsistanMetni
         {
             if (char.IsLetterOrDigit(harf))
             {
-                sonuc.Append(harf);
+                sonuc.Append(SapkasizHarf(harf));
                 bosluk = false;
             }
             else if (!bosluk)
@@ -35,6 +35,14 @@ public static class AsistanMetni
         }
         return sonuc.ToString().Trim();
     }
+
+    private static char SapkasizHarf(char harf) => harf switch
+    {
+        'â' => 'a',
+        'î' => 'i',
+        'û' => 'u',
+        _ => harf
+    };
 
     public static IReadOnlyList<string> Kelimeler(string? metin) =>
         Duzle(metin).Split(' ', StringSplitOptions.RemoveEmptyEntries);
