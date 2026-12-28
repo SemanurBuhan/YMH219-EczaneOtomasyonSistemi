@@ -117,12 +117,13 @@ public sealed class AsistanSorguYanitlayici
     private async Task<AsistanYaniti> KritikStokAsync(CancellationToken iptal)
     {
         var satirlar = await _sorgular.KritikStokAsync(iptal);
+        var tukenen = await _sorgular.TukenenUrunSayisiAsync(iptal);
         if (satirlar.Count == 0)
         {
-            return new AsistanYaniti("Kritik seviyenin altında ürün yok.", YanitKaynagi.ProgramKayitlari, hedef: ProgramEkrani.StokVeUrunler);
+            return new AsistanYaniti(tukenen == 0 ? "Kritik seviyenin altında ürün yok." : $"Kritik seviyede ürün yok, {tukenen} ürün tükenmiş.", YanitKaynagi.ProgramKayitlari, hedef: ProgramEkrani.StokVeUrunler);
         }
         return new AsistanYaniti(
-            $"Kritik seviyede {satirlar.Count} ürün var.{(satirlar.Count > ListeSiniri ? $" En az kalan {ListeSiniri} tanesi:" : string.Empty)}",
+            $"Kritik seviyede {satirlar.Count} ürün var{(tukenen == 0 ? string.Empty : $", {tukenen} ürün de tükenmiş")}.{(satirlar.Count > ListeSiniri ? $" En az kalan {ListeSiniri} tanesi:" : string.Empty)}",
             YanitKaynagi.ProgramKayitlari,
             satirlar.OrderBy(s => s.Kutu).ThenBy(s => s.Ad, StringComparer.Create(Turkce, true)).Take(ListeSiniri).Select(s => $"{s.Ad}: {s.Kutu} kutu (kritik seviye {s.KritikSeviye})").ToList(),
             hedef: ProgramEkrani.StokVeUrunler);

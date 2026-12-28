@@ -3,6 +3,8 @@ namespace Liganta.Core.Asistan;
 public sealed record UrunStokSatiri(string Ad, int Kutu, int KritikSeviye)
 {
     public bool KritikMi => KritikSeviye > 0 && Kutu < KritikSeviye;
+
+    public bool TukendiMi => Kutu <= 0;
 }
 
 public sealed record MiadSatiri(string Ad, int Kutu, DateOnly SonKullanma);

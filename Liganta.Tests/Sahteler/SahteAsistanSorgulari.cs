@@ -41,7 +41,13 @@ public sealed class SahteAsistanSorgulari : IAsistanSorgulari
     public Task<IReadOnlyList<UrunStokSatiri>> KritikStokAsync(CancellationToken iptal = default)
     {
         Cagrilar.Add(nameof(KritikStokAsync));
-        return Task.FromResult<IReadOnlyList<UrunStokSatiri>>(Urunler.Where(u => u.KritikMi).ToList());
+        return Task.FromResult<IReadOnlyList<UrunStokSatiri>>(Urunler.Where(u => u.KritikMi && !u.TukendiMi).ToList());
+    }
+
+    public Task<int> TukenenUrunSayisiAsync(CancellationToken iptal = default)
+    {
+        Cagrilar.Add(nameof(TukenenUrunSayisiAsync));
+        return Task.FromResult(Urunler.Count(u => u.TukendiMi));
     }
 
     public Task<IReadOnlyList<MiadSatiri>> MiadiYaklasanAsync(DateOnly sonTarih, CancellationToken iptal = default)

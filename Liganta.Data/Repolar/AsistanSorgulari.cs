@@ -60,11 +60,14 @@ public sealed class AsistanSorgulari : IAsistanSorgulari
         var miktarlar = await MiktarlarAsync(urunler.Select(u => u.Id).ToList(), iptal);
         return urunler
             .Select(u => new UrunStokSatiri(u.Ad, miktarlar.GetValueOrDefault(u.Id), u.KritikStokSeviyesi))
-            .Where(s => s.KritikMi)
+            .Where(s => s.KritikMi && !s.TukendiMi)
             .OrderBy(s => s.Kutu)
             .ThenBy(s => s.Ad, TurkceArama.Siralayici)
             .ToList();
     }
+
+    public Task<int> TukenenUrunSayisiAsync(CancellationToken iptal = default) =>
+        _baglam.Urunler.CountAsync(u => u.Aktif && !_baglam.StokPartileri.Any(p => p.UrunId == u.Id && p.Miktar > 0), iptal);
 
     public async Task<IReadOnlyList<MiadSatiri>> MiadiYaklasanAsync(DateOnly sonTarih, CancellationToken iptal = default)
     {

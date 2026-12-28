@@ -9,6 +9,8 @@ public interface IAsistanSorgulari
 
     Task<IReadOnlyList<UrunStokSatiri>> KritikStokAsync(CancellationToken iptal = default);
 
+    Task<int> TukenenUrunSayisiAsync(CancellationToken iptal = default);
+
     Task<IReadOnlyList<MiadSatiri>> MiadiYaklasanAsync(DateOnly sonTarih, CancellationToken iptal = default);
 
     Task<SatisToplami> SatisToplamiAsync(DateTime baslangicUtc, DateTime bitisUtc, CancellationToken iptal = default);

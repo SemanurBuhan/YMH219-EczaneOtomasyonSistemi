@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using Liganta.Core.AnaSayfa;
+using Liganta.Core.Karekod;
 using Liganta.Core.Kimlik;
 using Liganta.Core.Satislar;
 using Liganta.Core.Siparisler;
@@ -7,6 +9,7 @@ using Liganta.Core.Urunler;
 using Liganta.Core.Zaman;
 using Liganta.Data.Demo;
 using Liganta.Data.Repolar;
+using Liganta.Tests.Sahteler;
 using Microsoft.EntityFrameworkCore;
 
 namespace Liganta.Tests.PostgreSql;
@@ -48,6 +51,12 @@ public sealed class DemoStokVeSatisTestleri : IAsyncLifetime
         var urunler = await baglam.Urunler.ToListAsync();
         var tukenmis = urunler.Count(u => stoklar.GetValueOrDefault(u.Id) == 0);
         var kritik = urunler.Count(u => stoklar.GetValueOrDefault(u.Id) is > 0 and var m && m <= u.KritikStokSeviyesi);
+        var asistan = new AsistanSorgulari(baglam);
+        var ozetSaati = new SabitSaat(Simdi);
+        var urunDeposu = new UrunRepository(baglam);
+        var ozet = await new AnaSayfaOzetServisi(new StokServisi(urunDeposu, new StokRepository(baglam), new KarekodCozucu(), ozetSaati), urunDeposu, ozetSaati).StokOzetiGetirAsync();
+        Assert.Equal((ozet.KritikStokUrunSayisi, ozet.TukenenUrunSayisi), ((await asistan.KritikStokAsync()).Count, await asistan.TukenenUrunSayisiAsync()));
+        Assert.Equal(tukenmis, ozet.TukenenUrunSayisi);
         Assert.InRange(tukenmis, 20, 150);
         Assert.InRange(kritik, 40, 250);
         Assert.True(urunler.Count - tukenmis - kritik > urunler.Count * 0.7, $"{tukenmis} tükenmiş, {kritik} kritik");
