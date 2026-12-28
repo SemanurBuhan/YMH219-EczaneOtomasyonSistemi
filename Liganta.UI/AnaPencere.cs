@@ -530,7 +530,16 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         {
             return;
         }
+        RozetiYenile();
         (_etkinEkran?.Kontrol as AnaSayfaEkrani)?.Yenile();
+    }
+
+    private void RozetiYenile()
+    {
+        if (_ustCubuk is { } cubuk && _sutBildirimleri is { } bildirimler)
+        {
+            cubuk.BildirimSayisi = bildirimler.Sayi;
+        }
     }
 
     private async Task EczaneBilgisiniYukleAsync(CancellationToken iptal)

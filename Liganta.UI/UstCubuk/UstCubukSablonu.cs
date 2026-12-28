@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Liganta.Core.Sut.Takip;
 using Liganta.UI.Ortak;
 using Liganta.UI.Tema;
 
@@ -26,7 +27,7 @@ public static class UstCubukSablonu
 
     private const string SimgeBaslangic = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"{0}\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">";
 
-    public static string Html(IReadOnlyList<DisSistemDurumu> durumlar, TemaPaleti tema, int genislik)
+    public static string Html(IReadOnlyList<DisSistemDurumu> durumlar, TemaPaleti tema, int genislik, int bildirimSayisi = 0)
     {
         var metinler = RozetMetinleri(durumlar, genislik);
         var html = new StringBuilder();
@@ -39,9 +40,15 @@ public static class UstCubukSablonu
         }
         var simge = tema.KaranlikMi ? GunesSimgesi : AySimgesi;
         html.Append($"<div id=\"{TemaDugmesiKimligi}\" class=\"dugme\"><img src=\"{simge}\" /></div>");
-        html.Append($"<div id=\"{AsistanDugmesiKimligi}\" class=\"asistan\"><img src=\"{AsistanSimgesi}\" /><div>Asistan</div></div>");
+        html.Append($"<div id=\"{AsistanDugmesiKimligi}\" class=\"asistan\"><img src=\"{AsistanSimgesi}\" /><div>Asistan</div>{BildirimRozeti(bildirimSayisi)}</div>");
         html.Append("</div>");
         return html.ToString();
+    }
+
+    private static string BildirimRozeti(int sayi)
+    {
+        var metin = SutBildirimleri.RozetMetni(sayi);
+        return metin.Length == 0 ? string.Empty : $"<div class=\"bildirim\">{metin}</div>";
     }
 
     public static IReadOnlyList<string> RozetMetinleri(IReadOnlyList<DisSistemDurumu> durumlar, int genislik)
@@ -99,10 +106,11 @@ public static class UstCubukSablonu
             .dugme { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: 16px; border-radius: 10px; background-color: {{Onaltilik(tema.Yuzey)}}; border: 1px solid {{Onaltilik(tema.Cizgi)}}; }
             .dugme:hover { background-color: {{ustunde}}; }
             .dugme img { width: 19px; height: 19px; }
-            .asistan { display: flex; align-items: center; flex-shrink: 0; white-space: nowrap; height: 44px; padding: 0 16px; margin-left: 12px; border-radius: 10px; font-weight: bold; background-color: {{Onaltilik(asistanZemin)}}; color: {{Onaltilik(asistanYazi)}}; border: 1px solid {{Onaltilik(asistanCerceve)}}; }
+            .asistan { position: relative; display: flex; align-items: center; flex-shrink: 0; white-space: nowrap; height: 44px; padding: 0 16px; margin-left: 12px; border-radius: 10px; font-weight: bold; background-color: {{Onaltilik(asistanZemin)}}; color: {{Onaltilik(asistanYazi)}}; border: 1px solid {{Onaltilik(asistanCerceve)}}; }
             .asistan:hover { background-color: {{Onaltilik(asistanUstunde)}}; }
             .asistan img { width: 17px; height: 17px; margin-right: 8px; }
             .asistan div { white-space: nowrap; }
+            .bildirim { position: absolute; top: -8px; right: -8px; display: flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; font-size: 12px; font-weight: bold; background-color: {{Onaltilik(risk.Yazi)}}; color: {{Onaltilik(risk.Zemin)}}; }
             """;
     }
 
