@@ -116,6 +116,8 @@ public static class AsistanIstemi
         sistem.AppendLine("Reçete kontrolünde kural motorunun verdiği bir uyarıyı eczane çalışanına sade Türkçeyle 2 ya da 3 cümlede açıkla.");
         sistem.AppendLine("Kararı kural motoru verdi: kararı değiştirme, yeni kural ekleme, doz ya da tedavi önerme.");
         sistem.AppendLine("Yalnızca uyarının neden çıktığını anlat. \"Dozu azaltın\", \"reçeteyi düzenleyin\" gibi yönlendirmeler yazma; son cümlede ne yapılacağına eczacının karar vereceğini söyle.");
+        sistem.AppendLine("\"Değer eksik\" etiketi, tahlil (laboratuvar) değerinin görünmediğini ya da sınıra uymadığını anlatır; ilacın dozuyla ilgisi yoktur.");
+        sistem.AppendLine("Neyin eksik olduğunu yalnızca gerekçe satırından al; gerekçede olmayan bir sorun yazma.");
         sistem.AppendLine("Kurallar örnek kuraldır; gerçek kullanımda güncel SUT ile doğrulanır. Emin olmadığın bir bilgiyi yazma.");
         sistem.AppendLine("Yalnızca açıklama metnini yaz; başlık, madde işareti ya da JSON kullanma.");
         var kullanici = new StringBuilder();

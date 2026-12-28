@@ -181,6 +181,19 @@ public class AsistanServisiTestleri
     }
 
     [Fact]
+    public async Task E04_Deger_Eksik_Uyarisinda_Tahlil_Kurallari_Istege_Girer()
+    {
+        _istemci.Yanit("LDL değeri reçetede ya da raporda görünmüyor. Ne yapılacağına eczacı karar verir.");
+        var istek = new UyariAciklamaIstegi("Ultrox 20 mg: Değer eksik", "LDL değeri reçetede ya da raporda görünmüyor; raporda LDL en az 130 mg/dL olmalı.", "Örnek kural · STATIN-LDL");
+
+        var yanit = await Servis().AciklaAsync(istek);
+
+        Assert.Contains("\"Değer eksik\" etiketi, tahlil (laboratuvar) değerinin görünmediğini ya da sınıra uymadığını anlatır; ilacın dozuyla ilgisi yoktur.", _istemci.TumMetin, StringComparison.Ordinal);
+        Assert.Contains("Neyin eksik olduğunu yalnızca gerekçe satırından al; gerekçede olmayan bir sorun yazma.", _istemci.TumMetin, StringComparison.Ordinal);
+        Assert.Contains("Uyarı: Ultrox 20 mg: Değer eksik", yanit.Maddeler);
+    }
+
+    [Fact]
     public async Task E04_Aciklama_Yapay_Zekaya_Ulasilamazsa_Kuralin_Kendi_Gerekcesi_Gosterilir()
     {
         _istemci.Hata(new HttpRequestException("Ağa ulaşılamadı"));
