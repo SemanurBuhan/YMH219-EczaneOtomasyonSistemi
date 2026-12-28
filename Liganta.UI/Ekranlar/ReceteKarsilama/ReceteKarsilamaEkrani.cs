@@ -23,6 +23,8 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
 
     private sealed record TabloSatiri(Guid KalemId, string Ilac, string Kullanim, int Adet, string Karekod, decimal HastaOder, decimal KurumOder, bool Tamam, bool Kismi, bool Okutuldu);
 
+    private const string GonderMetni = "MEDULA'ya gönder ve ödemeye geç";
+
     public const string TutarBekleniyorMetni = "Tutar kutular okutulunca hesaplanır";
 
     private static readonly string[] AdimAdlari = ["Reçeteyi bul", "Karekodları okut", "Kontrol et", "MEDULA'ya gönder", "Ödeme"];
@@ -65,6 +67,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
     private readonly DevExpress.XtraWaitForm.ProgressPanel _yukleniyor = new();
     private readonly LabelControl _yukleniyorNotu = new();
     private bool _yukleniyorMu;
+    private bool _receteGizli;
     private int _bekleyenSayisi;
 
     private readonly PanelControl _hastaKarti = new();
@@ -83,7 +86,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
     private readonly LabelControl _toplamMetni = new();
     private readonly LabelControl _bosMetin = new();
 
-    private readonly KisayolluDugme _gonder = new() { Text = "MEDULA'ya gönder ve ödemeye geç", Kisayol = "F9" };
+    private readonly KisayolluDugme _gonder = new() { Text = GonderMetni, Kisayol = "F9" };
     private readonly KisayolluDugme _beklet = new() { Text = "Reçeteyi beklet", Kisayol = "F8" };
     private readonly SimpleButton _kutuCikar = new() { Text = "Son kutuyu çıkar" };
     private readonly LabelControl _gonderNotu = new() { Text = "MEDULA yanıt vermezse reçete sıraya alınır, ilaçları yine verebilirsiniz. Girdiğiniz bilgi kaybolmaz." };
@@ -490,7 +493,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
                 var yYuk = Ol(64);
                 var yNotGen = Math.Max(Ol(120), Math.Min(solAlan - Ol(40), Ol(520)));
                 var yNotYuk = Gorunur(_yukleniyorNotu) ? Olcu.Yukseklik(_yukleniyorNotu, yNotGen) : 0;
-                var yY = anaY + Math.Max(0, (tabloYuk - yYuk - yNotYuk) / 3);
+                var yY = anaY + Math.Max(0, (tabloYuk - yYuk - yNotYuk) / 2);
                 Yerlestir(_yukleniyor, x0 + (solAlan - yGen) / 2, yY, yGen, yYuk);
                 if (Gorunur(_yukleniyorNotu))
                 {
@@ -717,11 +720,15 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
             return;
         }
         _veri = veri;
+        _receteGizli = false;
+        _yukleniyorMu = false;
+        Goster(_yukleniyor, false);
+        Goster(_yukleniyorNotu, false);
         var acik = veri is not null;
         Goster(_hastaKarti, acik);
         Goster(_tablo, acik);
         Goster(_toplamMetni, acik);
-        Goster(_bosMetin, !acik && !_yukleniyorMu);
+        Goster(_bosMetin, !acik);
         Goster(_digerBandi, acik && veri!.DigerEReceteler.Count > 0);
         Goster(_kontrolPaneli, acik);
         if (veri is null)
@@ -775,11 +782,33 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         _toplamMetni.Text = ozet.Satirlar.Any(s => s.EslenenAdet > 0)
             ? $"{basiMetni}   ·   Hasta öder {Para.Metin(ozet.HastaToplami)}   ·   Kurum öder {Para.Metin(ozet.KurumToplami)}"
             : $"{TutarBekleniyorMetni}   ·   Hasta öder —   ·   Kurum öder —";
-        _gonder.Text = ozet.Durum == ReceteDurumu.Taslak ? "MEDULA'ya gönder ve ödemeye geç" : ReceteKarsilamaSunucusu.DurumAdi(ozet.Durum);
+        _gonder.Text = ozet.Durum == ReceteDurumu.Taslak ? GonderMetni : ReceteKarsilamaSunucusu.DurumAdi(ozet.Durum);
         AdimlariBoya(veri.OdemeKalani is not null ? ReceteAdimi.Odeme : ozet.Adim);
         OdemeyiGoster(veri);
         EylemleriAyarla();
         PerformLayout();
+    }
+
+    private ReceteEkranVerisi? GorunenVeri => _receteGizli ? null : _veri;
+
+    private void ReceteyiGizle()
+    {
+        _receteGizli = _veri is not null;
+        foreach (var kontrol in new Control[] { _hastaKarti, _digerBandi, _tablo, _toplamMetni, _kontrolPaneli })
+        {
+            Goster(kontrol, false);
+        }
+        OdemeyiGoster(null);
+        AdimlariBoya(ReceteAdimi.ReceteyiBul);
+        _gonder.Text = GonderMetni;
+    }
+
+    public void SorguyuBitir(Guid? receteId)
+    {
+        if (!IsDisposed && (_receteGizli || _yukleniyorMu))
+        {
+            ReceteyiGoster(_veri?.Ozet.ReceteId == receteId ? _veri : null);
+        }
     }
 
     private void SutunlariKur()
@@ -1064,13 +1093,6 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         }
         _bekleniyor = bekleniyor;
         _vazgecilebilir = bekleniyor && vazgecilebilir;
-        if (!bekleniyor && _yukleniyorMu)
-        {
-            _yukleniyorMu = false;
-            Goster(_yukleniyor, false);
-            Goster(_yukleniyorNotu, false);
-            Goster(_bosMetin, _veri is null);
-        }
         _bekleyenMetni.Text = aciklama ?? string.Empty;
         Goster(_vazgec, _vazgecilebilir);
         Goster(_bekleyenPanel, bekleniyor);
@@ -1115,6 +1137,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         {
             _yukleniyor.Caption = baslik;
             _yukleniyorNotu.Text = aciklama ?? string.Empty;
+            ReceteyiGizle();
         }
         Goster(_yukleniyor, _yukleniyorMu);
         Goster(_yukleniyorNotu, _yukleniyorMu && !string.IsNullOrWhiteSpace(_yukleniyorNotu.Text));
@@ -1220,15 +1243,16 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
     private void EylemleriAyarla()
     {
         var serbest = !_bekleniyor;
-        var ozet = _veri?.Ozet;
-        var odemeVar = _veri is not null && (_veri.OdemeKalani is not null || _veri.Odenecekler.Count > 0);
+        var veri = GorunenVeri;
+        var ozet = veri?.Ozet;
+        var odemeVar = veri is not null && (veri.OdemeKalani is not null || veri.Odenecekler.Count > 0);
         _okutma.Enabled = serbest;
         _elleRecete.Enabled = serbest;
         _demoKutu.Enabled = serbest && ozet is { OkutmaAcikMi: true } && !ozet.GonderilebilirMi;
         _gonder.Enabled = serbest && ozet is { GonderilebilirMi: true };
         Goster(_gonder, !odemeVar);
         _kutuCikar.Enabled = serbest && ozet is { OkutmaAcikMi: true } && _gorunum.GetFocusedRow() is TabloSatiri { Karekod: not "Okutulmadı" };
-        _beklet.Enabled = serbest && _veri is not null;
+        _beklet.Enabled = serbest && veri is not null;
         _beklet.Text = ozet is { OkutmaAcikMi: true } ? "Reçeteyi beklet" : "Yeni reçete";
         _nakit.Enabled = serbest && odemeVar;
         _kart.Enabled = serbest && odemeVar;
@@ -1281,7 +1305,7 @@ public sealed class ReceteKarsilamaEkrani : UserControl, IReceteKarsilamaGorunum
         AnaDugmeBicimi.Uygula(_nakit, palet);
         _kontrolPaneli.Invalidate();
         MesajRenginiUygula();
-        AdimlariBoya(_veri is null ? ReceteAdimi.ReceteyiBul : _veri.OdemeKalani is not null ? ReceteAdimi.Odeme : _veri.Ozet.Adim);
+        AdimlariBoya(GorunenVeri is not { } veri ? ReceteAdimi.ReceteyiBul : veri.OdemeKalani is not null ? ReceteAdimi.Odeme : veri.Ozet.Adim);
     }
 
     private void MesajRenginiUygula()

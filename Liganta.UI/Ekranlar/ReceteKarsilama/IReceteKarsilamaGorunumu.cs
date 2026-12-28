@@ -20,6 +20,8 @@ public interface IReceteKarsilamaGorunumu
 
     void YukleniyorGoster(string? baslik, string? aciklama);
 
+    void SorguyuBitir(Guid? receteId);
+
     void OkutmayiTemizle();
 
     void OkutmayaOdaklan();

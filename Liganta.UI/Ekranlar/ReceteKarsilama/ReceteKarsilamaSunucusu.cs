@@ -160,6 +160,7 @@ public sealed class ReceteKarsilamaSunucusu
             catch (Exception hata) when (hata is not OperationCanceledException || !iptal.IsCancellationRequested)
             {
                 HatayiGoster(hata);
+                _gorunum.SorguyuBitir(_receteId);
             }
         }
         finally
@@ -376,11 +377,12 @@ public sealed class ReceteKarsilamaSunucusu
             return;
         }
         var servis = sp.GetRequiredService<IReceteServisi>();
+        _gorunum.MesajiTemizle();
         _gorunum.YukleniyorGoster(HastaGetiriliyorMetni, "E-reçete MEDULA'dan sorgulanıyor. MEDULA yanıt vermezse en fazla 20 saniye beklenir.");
         var sonuc = await servis.EReceteSorgulaAsync(eReceteNo, null, iptal);
         if (sonuc.HastaSecilmeliMi)
         {
-            _gorunum.BekleniyorGoster(false, null, false);
+            _gorunum.YukleniyorGoster(null, null);
             var secenekler = sonuc.HastaAdaylari!.Select(h => HastaSecenegiOlustur(h, TurkiyeSaati.Bugun(_saat))).ToList();
             if (_gorunum.HastaSec(secenekler) is not { } hastaId)
             {
@@ -390,7 +392,6 @@ public sealed class ReceteKarsilamaSunucusu
             _gorunum.YukleniyorGoster(HastaGetiriliyorMetni, "E-reçete MEDULA'dan sorgulanıyor.");
             sonuc = await servis.EReceteSorgulaAsync(eReceteNo, hastaId, iptal);
         }
-        _gorunum.BekleniyorGoster(false, null, false);
         if (sonuc.Recete is { } recete)
         {
             await ReceteyiAcAsync(sp, recete, iptal);
@@ -402,6 +403,7 @@ public sealed class ReceteKarsilamaSunucusu
             _gorunum.MesajGoster(sonuc.Mesaj, DurumRengi.Uyari);
             return;
         }
+        _gorunum.YukleniyorGoster(null, null);
         if (!_gorunum.OnayIste(sonuc.Mesaj, "Elle gir"))
         {
             _gorunum.MesajGoster("Reçete açılmadı. MEDULA dönünce numarayı yeniden okutabilirsiniz.", DurumRengi.Bilgi);
