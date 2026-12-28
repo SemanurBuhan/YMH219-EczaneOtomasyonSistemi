@@ -7,6 +7,8 @@ public interface ISutTakipServisi
 {
     Task<SutTaramaSonucu> TaraAsync(CancellationToken iptal = default);
 
+    Task<SutTaramaSonucu> SimdiTaraAsync(CancellationToken iptal = default);
+
     Task<SutTakipOzeti> OzetGetirAsync(CancellationToken iptal = default);
 
     Task<IReadOnlyList<SutKurali>> KurallariGetirAsync(CancellationToken iptal = default);

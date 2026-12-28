@@ -1,0 +1,287 @@
+[
+  {
+    "kaynakNo": "RG-33458-1",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33458,
+    "yayinTarihi": "2026-12-12",
+    "yururlukTarihi": "2026-12-19",
+    "ilkTaramada": true,
+    "baslik": "Yeni nesil kan sulandırıcılarda varfarin şartı kalktı",
+    "neDegisti": "Dabigatran, rivaroksaban, apiksaban ve edoksaban için önce varfarin kullanma ve INR ölçümü şartı kaldırıldı. Sağlık kurulu raporu şartı sürüyor.",
+    "kimiEtkiler": "Kalp ritim bozukluğu ya da damar tıkanıklığı için bu ilaçları kullanan hastalar.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 12 Aralık 2026 tarihli ve 33458 sayılı Resmî Gazete: SUT 4.2.15.D maddesinde dabigatran, rivaroksaban, apiksaban ve edoksaban için aranan en az 2 ay varfarin kullanımı ve INR ölçümü koşulu çıkarıldı. 1 yıllık sağlık kurulu raporu düzeni devam ediyor; ilk 24 aydan sonra uzman hekim raporu yeterli. Yayımından 5 iş günü sonra yürürlüğe girdi. Değişikliği Türk Eczacıları Birliği, Diyarbakır Eczacı Odası ve Elazığ Eczacı Odası da duyurdu.",
+    "kural": {
+      "kod": "YOAK-RAPOR",
+      "aciklama": "Apiksaban, rivaroksaban ve edoksaban raporla verilir",
+      "tip": "BelgeSarti",
+      "kapsamTipi": "Atc",
+      "kapsamDegeri": "B01AF",
+      "kosul": {
+        "belge": "sağlık kurulu raporu"
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33458, 12.12.2026 (sadeleştirildi)"
+    }
+  },
+  {
+    "kaynakNo": "RG-33458-2",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33458,
+    "yayinTarihi": "2026-12-12",
+    "yururlukTarihi": "2026-12-19",
+    "ilkTaramada": true,
+    "baslik": "Rilmenidini artık bütün uzman hekimler raporsuz yazabiliyor",
+    "neDegisti": "Rilmenidin ve moksonidin raporsuz, ayda en fazla 1 kutu olmak üzere bütün uzman hekimlerce yazılabiliyor. Önceden raporsuz yazma yetkisi aile hekimlerindeydi.",
+    "kimiEtkiler": "Raporu olmayan tansiyon hastaları.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 12 Aralık 2026 tarihli ve 33458 sayılı Resmî Gazete: SUT eki EK-4/F listesinin 51. maddesinde rilmenidin ve moksonidinin raporsuz, ayda en fazla 1 kutu olacak şekilde tüm uzman hekimlerce reçete edilebileceği düzenlendi. Önceki metinde raporsuz reçete yetkisi aile hekimlerine verilmişti. Yayımından 5 iş günü sonra yürürlüğe girdi. Değişikliği Türk Eczacıları Birliği, Diyarbakır Eczacı Odası ve Elazığ Eczacı Odası da duyurdu.",
+    "kural": {
+      "kod": "RILMENIDIN-KUTU",
+      "aciklama": "Rilmenidin raporsuz reçetede ayda en fazla 1 kutu verilir",
+      "tip": "MiktarSiniri",
+      "kapsamTipi": "Atc",
+      "kapsamDegeri": "C02AC06",
+      "kosul": {
+        "enFazlaAdet": 30,
+        "gunAraligi": 30
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33458, 12.12.2026 (sadeleştirildi)"
+    }
+  },
+  {
+    "kaynakNo": "RG-33458-3",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33458,
+    "yayinTarihi": "2026-12-12",
+    "yururlukTarihi": "2026-12-19",
+    "ilkTaramada": false,
+    "baslik": "Parkinson ilacı safinamid ödeme kapsamına girdi",
+    "neDegisti": "Safinamid, orta ya da ileri evre Parkinson hastalarında levodopaya ek olarak ödenmeye başladı. Nöroloji uzmanının raporu gerekiyor.",
+    "kimiEtkiler": "Levodopa kullanan ve ek tedaviye ihtiyaç duyan yetişkin Parkinson hastaları.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 12 Aralık 2026 tarihli ve 33458 sayılı Resmî Gazete: SUT 4.2.36 maddesine eklenen 5. fıkrayla safinamid, sabit doz levodopa kullanan ve dalgalanmaları olan orta ya da ileri evre idiyopatik Parkinson hastalarında ek tedavi olarak ödeme kapsamına alındı. Nöroloji uzman hekim raporu gerekiyor; reçeteyi nöroloji ya da iç hastalıkları uzmanı yazıyor. Yayımından 5 iş günü sonra yürürlüğe girdi. Değişikliği Türk Eczacıları Birliği, Diyarbakır Eczacı Odası ve Elazığ Eczacı Odası da duyurdu.",
+    "kural": {
+      "kod": "SAFINAMID-RAPOR",
+      "aciklama": "Safinamid nöroloji uzman raporuyla verilir",
+      "tip": "BelgeSarti",
+      "kapsamTipi": "EtkenMadde",
+      "kapsamDegeri": "safinamid",
+      "kosul": {
+        "belge": "nöroloji uzman hekim raporu"
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33458, 12.12.2026 (sadeleştirildi)"
+    }
+  },
+  {
+    "kaynakNo": "RG-33355-1",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33355,
+    "yayinTarihi": "2026-08-29",
+    "yururlukTarihi": "2026-09-05",
+    "ilkTaramada": false,
+    "baslik": "Ağızdan alınan izotretinoini yalnızca dermatoloji uzmanı yazabilecek",
+    "neDegisti": "Akne tedavisinde ağızdan kullanılan izotretinoin, yalnızca dermatoloji uzmanı yazarsa ödeniyor.",
+    "kimiEtkiler": "Akne tedavisi gören hastalar.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 29 Ağustos 2026 tarihli ve 33355 sayılı Resmî Gazete: SUT eki EK-4/E listesine ağızdan kullanılan izotretinoin için yeni bir satır eklendi. Bedeli yalnızca dermatoloji uzman hekimlerince reçete edildiğinde karşılanıyor. Önceden bu ilaç için listede kural yoktu. Yayımından 5 iş günü sonra yürürlüğe girdi. Değişikliği Türk Eczacıları Birliği ve Kayseri Eczacı Odası da duyurdu.",
+    "kural": {
+      "kod": "IZOTRETINOIN-BRANS",
+      "aciklama": "Ağızdan alınan izotretinoini dermatoloji uzmanı yazmalı",
+      "tip": "UzmanHekimBransi",
+      "kapsamTipi": "EtkenMadde",
+      "kapsamDegeri": "izotretinoin",
+      "kosul": {
+        "branslar": [
+          "dermatoloji",
+          "deri ve zührevi"
+        ]
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33355, 29.08.2026 (sadeleştirildi)"
+    }
+  },
+  {
+    "kaynakNo": "RG-33355-2",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33355,
+    "yayinTarihi": "2026-08-29",
+    "yururlukTarihi": "2026-09-05",
+    "ilkTaramada": false,
+    "baslik": "Leflunomidi aile hekimleri de yazabiliyor",
+    "neDegisti": "Romatizma ilacı leflunomidi, 1 yıllık uzman hekim raporu varsa artık aile hekimleri de yazabiliyor.",
+    "kimiEtkiler": "Romatoid artrit ve psoriatik artrit hastaları.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 29 Ağustos 2026 tarihli ve 33355 sayılı Resmî Gazete: SUT 4.2.1.A maddesinde leflunomid için reçete yetkisi genişletildi. 1 yıl süreli uzman hekim raporuna dayanarak aile hekimleri de reçete yazabiliyor. Rapor süresi değişmedi. Yayımından 5 iş günü sonra yürürlüğe girdi. Değişikliği Türk Eczacıları Birliği ve Kayseri Eczacı Odası da duyurdu.",
+    "kural": {
+      "kod": "LEFLUNOMID-RAPOR",
+      "aciklama": "Leflunomid raporu en fazla 12 ay geçerli",
+      "tip": "RaporGecerlilikSuresi",
+      "kapsamTipi": "EtkenMadde",
+      "kapsamDegeri": "leflunomid",
+      "kosul": {
+        "enFazlaAy": 12
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33355, 29.08.2026 (sadeleştirildi)"
+    }
+  },
+  {
+    "kaynakNo": "RG-33355-3",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33355,
+    "yayinTarihi": "2026-08-29",
+    "yururlukTarihi": "2026-09-05",
+    "ilkTaramada": false,
+    "baslik": "Alerji spreyinde yaş sınırı 12'den 6'ya indi",
+    "neDegisti": "Azelastin ve flutikazon içeren burun spreyleri artık 6 yaş ve üzeri hastalarda ödeniyor. Önceki sınır 12 yaştı.",
+    "kimiEtkiler": "Alerjik nezlesi olan 6-12 yaş arası çocuklar.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 29 Ağustos 2026 tarihli ve 33355 sayılı Resmî Gazete: SUT 4.2.24.C maddesinde azelastin ve flutikazon içeren sabit doz burun spreyleri için yaş sınırı 12 yaş ve üzerinden 6 yaş ve üzerine indirildi. Reçeteyi alerji, kulak burun boğaz, iç hastalıkları, çocuk sağlığı ve hastalıkları ya da göğüs hastalıkları uzmanı yazıyor. Yayımından 5 iş günü sonra yürürlüğe girdi. Değişikliği Türk Eczacıları Birliği ve Kayseri Eczacı Odası da duyurdu.",
+    "kural": {
+      "kod": "AZELASTIN-BRANS",
+      "aciklama": "Azelastin ve flutikazon içeren spreyi ilgili uzman hekim yazmalı",
+      "tip": "UzmanHekimBransi",
+      "kapsamTipi": "Atc",
+      "kapsamDegeri": "R01AD58",
+      "kosul": {
+        "branslar": [
+          "alerji",
+          "kulak burun boğaz",
+          "iç hastalıkları",
+          "çocuk sağlığı",
+          "göğüs hastalıkları"
+        ]
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33355, 29.08.2026 (sadeleştirildi)"
+    }
+  },
+  {
+    "kaynakNo": "RG-33355-4",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33355,
+    "yayinTarihi": "2026-08-29",
+    "yururlukTarihi": "2026-09-05",
+    "ilkTaramada": false,
+    "baslik": "Dapagliflozin ve empagliflozin tip 2 diyabetle sınırlandı",
+    "neDegisti": "Bu şeker ilaçları için metindeki \"hastalarda\" ifadesi \"tip 2 diyabet hastalarında\" oldu. Ödeme koşulu tip 2 diyabetle sınırlandı.",
+    "kimiEtkiler": "Dapagliflozin ya da empagliflozin kullanan hastalar.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 29 Ağustos 2026 tarihli ve 33355 sayılı Resmî Gazete: SUT 4.2.38 maddesinin 6. fıkrasında SGLT2 grubu ilaçlar olan dapagliflozin ve empagliflozin için \"hastalarda\" ifadesi \"tip 2 diyabet hastalarında\" olarak değiştirildi. Metformin ya da sülfonilüre ile yeterli sonuç alınamamış olması koşulu sürüyor. Yayımından 5 iş günü sonra yürürlüğe girdi. Değişikliği Türk Eczacıları Birliği ve Kayseri Eczacı Odası da duyurdu.",
+    "kural": {
+      "kod": "SGLT2-TANI",
+      "aciklama": "Dapagliflozin ve empagliflozin raporunda tip 2 diyabet tanısı bulunmalı",
+      "tip": "TaniEndikasyonEslesmesi",
+      "kapsamTipi": "Atc",
+      "kapsamDegeri": "A10BK",
+      "kosul": {
+        "endikasyonGerekli": false,
+        "taniKodlari": [
+          "E11"
+        ]
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33355, 29.08.2026 (sadeleştirildi)"
+    }
+  },
+  {
+    "kaynakNo": "RG-33295-1",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33295,
+    "yayinTarihi": "2026-06-29",
+    "yururlukTarihi": "2026-07-07",
+    "ilkTaramada": false,
+    "baslik": "Febuksostatta kurul raporu yerine uzman hekim raporu yeterli",
+    "neDegisti": "Febuksostat için sağlık kurulu raporu istenmiyor, hematoloji ya da onkoloji uzmanının en fazla 3 aylık raporu yeterli. Reçeteyi bütün uzman hekimler yazabiliyor.",
+    "kimiEtkiler": "Kemoterapi alan ve tümör lizis riski olan hastalar.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 29 Haziran 2026 tarihli ve 33295 sayılı Resmî Gazete: SUT 4.2.52 maddesinde febuksostat için sağlık kurulu raporu yerine hematoloji ya da onkoloji uzman hekimlerinin düzenlediği uzman hekim raporu yeterli sayıldı. Rapor süresi en fazla 3 ay olarak kaldı. Reçeteyi önceden hematoloji uzmanı yazıyordu, artık tüm uzman hekimler yazabiliyor. Yayımından 5 iş günü sonra yürürlüğe girdi.",
+    "kural": {
+      "kod": "FEBUKSOSTAT-RAPOR",
+      "aciklama": "Febuksostat raporu en fazla 3 ay geçerli",
+      "tip": "RaporGecerlilikSuresi",
+      "kapsamTipi": "Atc",
+      "kapsamDegeri": "M04AA03",
+      "kosul": {
+        "enFazlaAy": 3
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33295, 29.06.2026 (sadeleştirildi)"
+    }
+  },
+  {
+    "kaynakNo": "RG-33088-1",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33088,
+    "yayinTarihi": "2025-11-25",
+    "yururlukTarihi": "2025-12-03",
+    "ilkTaramada": false,
+    "baslik": "Kan sulandırıcı iğnelerde başlangıç raporu 6 aya çıktı",
+    "neDegisti": "Düşük molekül ağırlıklı heparinlerde raporsuz reçete yolu kaldırıldı. Başlangıç raporunun süresi 3 aydan 6 aya, gebelikteki rapor süresi 9 aydan 10 aya çıktı.",
+    "kimiEtkiler": "Enoksaparin gibi kan sulandırıcı iğne kullanan hastalar.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 25 Kasım 2025 tarihli ve 33088 sayılı Resmî Gazete: SUT 4.2.7 maddesinde düşük molekül ağırlıklı heparinler için raporsuz reçete yolu kaldırıldı. Başlangıç raporunun süresi 3 aydan 6 aya, gebelikte rapor süresi 9 aydan 10 aya çıkarıldı. Yayımından 5 iş günü sonra yürürlüğe girdi. Değişikliği Antalya Eczacı Odası da duyurdu. Sonraki değişiklik: 12 Aralık 2026 tarihli ve 33458 sayılı Resmî Gazete ile kadın doğum uzmanlarına gebelik ve lohusalıkta toplam 12 hafta raporsuz yazma yolu açıldı.",
+    "kural": {
+      "kod": "DMAH-RAPOR",
+      "aciklama": "Düşük molekül ağırlıklı heparin uzman hekim raporuyla verilir",
+      "tip": "BelgeSarti",
+      "kapsamTipi": "Atc",
+      "kapsamDegeri": "B01AB",
+      "kosul": {
+        "belge": "uzman hekim raporu"
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33088, 25.11.2025 (sadeleştirildi)"
+    }
+  },
+  {
+    "kaynakNo": "RG-33088-2",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33088,
+    "yayinTarihi": "2025-11-25",
+    "yururlukTarihi": "2025-12-03",
+    "ilkTaramada": false,
+    "baslik": "Vortioksetinin ödendiği tanı değişti",
+    "neDegisti": "Vortioksetin artık majör depresif epizot tedavisinde ödeniyor. Önceki metinde orta ya da ağır depresif bozukluk yazıyordu.",
+    "kimiEtkiler": "Vortioksetin kullanan depresyon hastaları.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 25 Kasım 2025 tarihli ve 33088 sayılı Resmî Gazete: SUT 4.2.2 maddesinde vortioksetinin ödeme koşulu \"majör depresif epizotların tedavisi\" olarak değiştirildi. Önceki metinde orta veya ağır depresif bozukluk tanısı aranıyordu. Yayımından 5 iş günü sonra yürürlüğe girdi. Değişikliği Antalya Eczacı Odası da duyurdu.",
+    "kural": {
+      "kod": "VORTIOKSETIN-TANI",
+      "aciklama": "Vortioksetin raporunda depresyon tanısı bulunmalı",
+      "tip": "TaniEndikasyonEslesmesi",
+      "kapsamTipi": "Atc",
+      "kapsamDegeri": "N06AX26",
+      "kosul": {
+        "endikasyonGerekli": false,
+        "taniKodlari": [
+          "F32",
+          "F33"
+        ]
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33088, 25.11.2025 (sadeleştirildi)"
+    }
+  },
+  {
+    "kaynakNo": "RG-33088-3",
+    "tur": "ResmiGazete",
+    "resmiGazeteSayisi": 33088,
+    "yayinTarihi": "2025-11-25",
+    "yururlukTarihi": "2025-12-03",
+    "ilkTaramada": false,
+    "baslik": "Siklopiroks içeren şampuanı aile hekimi de yazabiliyor",
+    "neDegisti": "Siklopiroks içeren şampuanları önceden yalnızca dermatoloji uzmanı yazıyordu, artık aile hekimi de yazabiliyor. Sınır ayda 1 kutu; aile hekimi ara vermeden en fazla 3 ay yazabiliyor.",
+    "kimiEtkiler": "Mantar tedavisi için bu şampuanı kullanan hastalar.",
+    "asilMetin": "Geçmiş duyuru: Resmî Gazete'de yayımlanan değişikliğin kısaltılmış halidir. Bağlayıcı metin Resmî Gazete'dedir. 25 Kasım 2025 tarihli ve 33088 sayılı Resmî Gazete: Siklopiroksolamin içeren şampuanlarda reçete yetkisi dermatoloji uzmanlarının yanında aile hekimlerine de verildi. Ayda en fazla 1 kutu yazılabiliyor; aile hekimi reçetesinde süre ara vermeden en fazla 3 ay. Yayımından 5 iş günü sonra yürürlüğe girdi. Değişikliği Antalya Eczacı Odası da duyurdu.",
+    "kural": {
+      "kod": "SIKLOPIROKS-BRANS",
+      "aciklama": "Siklopiroks içeren şampuanı dermatoloji uzmanı ya da aile hekimi yazmalı",
+      "tip": "UzmanHekimBransi",
+      "kapsamTipi": "Atc",
+      "kapsamDegeri": "D01AE14",
+      "kosul": {
+        "branslar": [
+          "dermatoloji",
+          "deri ve zührevi",
+          "aile hekimliği"
+        ]
+      },
+      "sonuc": "Uyari",
+      "kaynak": "Örnek kural: Resmî Gazete 33088, 25.11.2025 (sadeleştirildi)"
+    }
+  }
+]

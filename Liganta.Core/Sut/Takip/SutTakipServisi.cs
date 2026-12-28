@@ -15,8 +15,9 @@ public sealed class SutTakipServisi : ISutTakipServisi
     private readonly IOturum _oturum;
     private readonly TimeProvider _saat;
     private readonly IDenetimKaydedici _denetim;
+    private readonly SutTaramaKilidi _kilit;
 
-    public SutTakipServisi(ISutDuyuruKaynagi kaynak, ISutTakipRepository depo, IYetkiDenetleyici yetki, IOturum oturum, TimeProvider saat, IDenetimKaydedici denetim)
+    public SutTakipServisi(ISutDuyuruKaynagi kaynak, ISutTakipRepository depo, IYetkiDenetleyici yetki, IOturum oturum, TimeProvider saat, IDenetimKaydedici denetim, SutTaramaKilidi? kilit = null)
     {
         ArgumentNullException.ThrowIfNull(kaynak);
         ArgumentNullException.ThrowIfNull(depo);
@@ -30,20 +31,50 @@ public sealed class SutTakipServisi : ISutTakipServisi
         _oturum = oturum;
         _saat = saat;
         _denetim = denetim;
+        _kilit = kilit ?? new SutTaramaKilidi();
     }
 
     private DateTime Simdi => TurkiyeSaati.SimdiUtc(_saat);
 
     private DateOnly Bugun => TurkiyeSaati.Bugun(_saat);
 
-    public async Task<SutTaramaSonucu> TaraAsync(CancellationToken iptal = default)
+    public Task<SutTaramaSonucu> TaraAsync(CancellationToken iptal = default) => TaraAsync(false, iptal);
+
+    public Task<SutTaramaSonucu> SimdiTaraAsync(CancellationToken iptal = default) => TaraAsync(true, iptal);
+
+    private async Task<SutTaramaSonucu> TaraAsync(bool siradakiniGetir, CancellationToken iptal)
     {
         _yetki.Gerektir(Yetki.SutTakibi);
-        var simdi = Simdi;
-        var taslaklar = await _kaynak.DuyurulariGetirAsync(Bugun, iptal);
+        await _kilit.AlAsync(iptal);
+        try
+        {
+            var simdi = Simdi;
+            var yeni = await YenileriEkleAsync(await _kaynak.DuyurulariGetirAsync(Bugun, iptal), int.MaxValue, simdi, iptal);
+            if (yeni == 0 && siradakiniGetir)
+            {
+                yeni = await YenileriEkleAsync(await _kaynak.SiradakileriGetirAsync(Bugun, iptal), 1, simdi, iptal);
+            }
+            if (yeni > 0)
+            {
+                await _depo.KaydetAsync(iptal);
+            }
+            return new SutTaramaSonucu(yeni, simdi, _kaynak.OrnekMi);
+        }
+        finally
+        {
+            _kilit.Birak();
+        }
+    }
+
+    private async Task<int> YenileriEkleAsync(IReadOnlyList<SutDuyuruTaslagi> taslaklar, int enFazla, DateTime simdi, CancellationToken iptal)
+    {
         var yeni = 0;
         foreach (var taslak in taslaklar)
         {
+            if (yeni == enFazla)
+            {
+                break;
+            }
             if (await _depo.KaynakNoVarMiAsync(taslak.KaynakNo, iptal))
             {
                 continue;
@@ -57,11 +88,7 @@ public sealed class SutTakipServisi : ISutTakipServisi
             await _depo.EkleAsync(new SutDuyurusu(taslak, kural.Id, onceki?.Id, simdi), kural, iptal);
             yeni++;
         }
-        if (yeni > 0)
-        {
-            await _depo.KaydetAsync(iptal);
-        }
-        return new SutTaramaSonucu(yeni, simdi, _kaynak.OrnekMi);
+        return yeni;
     }
 
     public async Task<SutTakipOzeti> OzetGetirAsync(CancellationToken iptal = default)
