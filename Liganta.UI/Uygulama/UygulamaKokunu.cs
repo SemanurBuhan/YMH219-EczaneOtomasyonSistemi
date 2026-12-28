@@ -134,7 +134,8 @@ public sealed class UygulamaKokunu : IDisposable
         hizmetler.AddScoped<ISutKuralRepository, SutKuralRepository>();
         hizmetler.AddSingleton<ISutKuralMotoru>(_ => new SutKuralMotoru());
         hizmetler.AddScoped<ISutKontrolServisi, SutKontrolServisi>();
-        hizmetler.AddSingleton<ISutDuyuruKaynagi, OrnekSutDuyuruKaynagi>();
+        hizmetler.AddSingleton<ISutDuyuruKaynagi>(_ => new GecmisSutDuyuruKaynagi());
+        hizmetler.AddSingleton<SutTaramaKilidi>();
         hizmetler.AddScoped<ISutTakipRepository, SutTakipRepository>();
         hizmetler.AddScoped<ISutTakipServisi, SutTakipServisi>();
         hizmetler.AddScoped<IKesintiRepository, KesintiRepository>();

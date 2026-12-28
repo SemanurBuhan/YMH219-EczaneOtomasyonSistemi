@@ -20,6 +20,8 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
 {
     public const string GuvenceNotu = "Onaylamadığınız hiçbir değişiklik reçete kontrolüne girmez. Her kural kaynağıyla ve geçerlilik tarihiyle saklanır; eski reçeteler eski kurala göre kontrol edilir.";
 
+    public const string KaynakAciklamasi = "Programa kaydedilmiş geçmiş SUT duyuruları taranır. Resmî Gazete ve SGK sitelerine henüz bağlanmıyor.";
+
     public const string YenidenInceleMetni = "Yeniden incele";
 
     private const int SagSutunGenisligi = 330;
@@ -86,7 +88,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         base.OnLoad(e);
         if (!DesignMode)
         {
-            _isler.Baslat(iptal => YukleAsync(_kararVerebilir, iptal), "sut-takibi-yukle");
+            _isler.Baslat(iptal => YukleAsync(_kararVerebilir ? _servis.TaraAsync : null, iptal), "sut-takibi-yukle");
         }
     }
 
@@ -136,10 +138,10 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         _baslik.Appearance.Font = new Font("Segoe UI Variable Display", 18F, FontStyle.Bold);
         _baslik.Appearance.Options.UseFont = true;
         _altBaslik.Text = _kararVerebilir
-            ? "Örnek duyuru kaynağı taranır: programla gelen örnek SGK duyuruları ve Resmî Gazete ilanları. Ekran açılınca ve Şimdi tara'ya basınca yeni duyurular gelir."
+            ? KaynakAciklamasi
             : "Yürürlükteki örnek kuralları ve kesinti önerilerini görürsünüz. Değişiklikleri eczacı onaylar.";
         _tara.Visible = _kararVerebilir;
-        _tara.Click += (_, _) => _isler.Baslat(iptal => YukleAsync(true, iptal), "sut-takibi-tara");
+        _tara.Click += (_, _) => _isler.Baslat(iptal => YukleAsync(_servis.SimdiTaraAsync, iptal), "sut-takibi-tara");
         _guvence.Text = GuvenceNotu;
         _sonBasligi.Text = "Son değişiklikler";
         _sonYok.Text = "Henüz karar verilmiş değişiklik yok.";
@@ -361,7 +363,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         }
     }
 
-    private async Task YukleAsync(bool tara, CancellationToken iptal)
+    private async Task YukleAsync(Func<CancellationToken, Task<SutTaramaSonucu>>? tara, CancellationToken iptal)
     {
         if (_mesgul)
         {
@@ -372,7 +374,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         {
             var (tarama, ozet, oneriler, kesintiSayisi) = await KilitliAsync(async () =>
             {
-                var sonuc = tara ? await _servis.TaraAsync(_isler.Iptal) : null;
+                var sonuc = tara is not null ? await tara(_isler.Iptal) : null;
                 var o = await _servis.OzetGetirAsync(_isler.Iptal);
                 var onerilerListesi = await _kesintiler.OnerileriGetirAsync(_isler.Iptal);
                 var kesintiler = await _kesintiler.SonKesintileriGetirAsync(_isler.Iptal);
@@ -385,7 +387,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
             Goster(ozet, oneriler, kesintiSayisi);
             if (tarama is not null)
             {
-                _altBaslik.Text = $"Örnek duyuru kaynağı taranır: programla gelen örnek SGK duyuruları ve Resmî Gazete ilanları. Son tarama bugün {TurkiyeSaati.Yerel(tarama.Zaman):HH:mm}.";
+                _altBaslik.Text = $"{KaynakAciklamasi} Son tarama {TurkiyeSaati.Yerel(tarama.Zaman):HH:mm}.";
                 MesajGoster(tarama.YeniSayisi == 0 ? "Yeni duyuru yok." : $"{tarama.YeniSayisi} yeni duyuru geldi. Onaylayana kadar hiçbiri reçete kontrolüne girmez.", tarama.YeniSayisi == 0 ? DurumRengi.Bilgi : DurumRengi.Uyari);
             }
         }
@@ -525,7 +527,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
                     MesgulAyarla(false);
                 }
             }
-            await YukleAsync(false, iptal);
+            await YukleAsync(null, iptal);
             if (hata is null)
             {
                 MesajGoster(basariMesaji, DurumRengi.Uygun);
@@ -626,7 +628,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
                 }
                 var girdi = pencere.Girdi;
                 await KilitliAsync(() => _kesintiler.KaydetAsync(girdi, _isler.Iptal));
-                await YukleAsync(false, iptal);
+                await YukleAsync(null, iptal);
                 var oneriVar = _kesintiKarti.Oneriler.Any(o => o.Kesintiler.Any(k => k.SgkGerekcesi == girdi.SgkGerekcesi));
                 MesajGoster(oneriVar ? "Kesinti kaydedildi. Bu gerekçe tekrar ettiği için kural önerisi çıktı." : "Kesinti kaydedildi.", DurumRengi.Uygun);
             }

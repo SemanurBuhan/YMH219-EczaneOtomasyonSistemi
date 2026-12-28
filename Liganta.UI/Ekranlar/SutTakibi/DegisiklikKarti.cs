@@ -7,7 +7,7 @@ namespace Liganta.UI.Ekranlar.SutTakibi;
 
 public sealed class DegisiklikKarti : SutKarti
 {
-    public const string OzetNotu = "Örnek duyuru. Özet programla birlikte gelir; onaylamadan önce asıl metni okuyarak doğrulayın.";
+    public const string OzetNotu = "Özet programla birlikte gelir; onaylamadan önce asıl metni okuyarak doğrulayın.";
 
     private readonly LabelControl _baslik = Etiket(boyut: 12F, stil: FontStyle.Bold);
     private readonly LabelControl _kaynak = Etiket();
@@ -32,11 +32,11 @@ public sealed class DegisiklikKarti : SutKarti
         var duyuru = degisiklik.Duyuru;
         Name = "DegisiklikKarti";
         _baslik.Text = duyuru.Baslik;
-        _kaynak.Text = $"{duyuru.KaynakAdi}, {SutKuralMetni.Tarih(duyuru.YayinTarihi)}";
+        _kaynak.Text = SutDuyuruMetni.KaynakSatiri(duyuru);
         _neDegisti.Text = "Ne değişti: " + duyuru.NeDegisti;
         _kimiEtkiler.Text = "Kimi etkiler: " + duyuru.KimiEtkiler;
         _neZaman.Text = $"Ne zaman: {SutKuralMetni.Tarih(duyuru.YururlukTarihi)} ve sonrasında karşılanan reçeteler.";
-        _not.Text = OzetNotu;
+        _not.Text = $"{SutDuyuruMetni.Etiket(duyuru)}. {OzetNotu}";
         _kural.Text = "Kurala dönüşmüş hali (örnek kural): " + SutKuralMetni.KuralaDonusmusHali(degisiklik.Taslak);
         _onayla.Click += (_, _) => OnayIstendi?.Invoke(this, EventArgs.Empty);
         _asilMetin.Click += (_, _) => AsilMetinIstendi?.Invoke(this, EventArgs.Empty);
