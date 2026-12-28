@@ -388,7 +388,8 @@ public partial class AnaPencere : DevExpress.XtraEditors.XtraForm, IUstCubukGoru
         [ProgramEkrani.ItsVeKarekod] = "İTS ve karekod",
         [ProgramEkrani.HastalarVeVeresiye] = "Hastalar ve veresiye",
         [ProgramEkrani.Raporlar] = "Raporlar",
-        [ProgramEkrani.Ayarlar] = "Ayarlar"
+        [ProgramEkrani.Ayarlar] = "Ayarlar",
+        [ProgramEkrani.SutTakibi] = EkranKatalogu.SutTakibiBasligi
     };
 
     public AsistanPaneli? AsistanPaneli => _asistan;

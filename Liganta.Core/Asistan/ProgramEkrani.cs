@@ -11,5 +11,6 @@ public enum ProgramEkrani
     HastalarVeVeresiye,
     Raporlar,
     Ayarlar,
-    ItsVeKarekod
+    ItsVeKarekod,
+    SutTakibi
 }

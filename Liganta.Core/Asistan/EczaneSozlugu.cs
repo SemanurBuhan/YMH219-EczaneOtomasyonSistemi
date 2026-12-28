@@ -52,18 +52,32 @@ public sealed record SozlukMaddesi
             var parcalar = anahtar.Split(' ');
             for (var i = 0; i + parcalar.Length <= kelimeler.Length; i++)
             {
-                var uyar = true;
-                for (var j = 0; j < parcalar.Length && uyar; j++)
-                {
-                    uyar = KelimeUyarMi(kelimeler[i + j], parcalar[j], j == parcalar.Length - 1);
-                }
-                if (uyar && (enKucuk < 0 || i < enKucuk))
+                if ((enKucuk < 0 || i < enKucuk) && AnahtarUyarMi(kelimeler, parcalar, i))
                 {
                     enKucuk = i;
                 }
             }
         }
         return enKucuk;
+    }
+
+    public bool TamamiMi(string duzMetin)
+    {
+        ArgumentNullException.ThrowIfNull(duzMetin);
+        var kelimeler = duzMetin.Split(' ');
+        return Anahtarlar.Select(a => a.Split(' ')).Any(p => p.Length == kelimeler.Length && AnahtarUyarMi(kelimeler, p, 0));
+    }
+
+    private static bool AnahtarUyarMi(string[] kelimeler, string[] parcalar, int bas)
+    {
+        for (var j = 0; j < parcalar.Length; j++)
+        {
+            if (!KelimeUyarMi(kelimeler[bas + j], parcalar[j], j == parcalar.Length - 1))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static bool KelimeUyarMi(string kelime, string parca, bool son)
@@ -82,6 +96,8 @@ public sealed record SozlukMaddesi
 
 public static class EczaneSozlugu
 {
+    public const string SutTerimi = "SUT (Sağlık Uygulama Tebliği)";
+
     public const string BilinmeyenTerimMetni = "Bu terim programın sözlüğünde yok.";
 
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
@@ -96,9 +112,9 @@ public static class EczaneSozlugu
 
     public static IReadOnlyList<SozlukMaddesi> Maddeler { get; } =
     [
-        new("SUT (Sağlık Uygulama Tebliği)",
+        new(SutTerimi,
             "SGK'nın hangi ilaç ve tedavinin hangi koşullarla (doz sınırı, rapor şartı, uzman hekim gibi) ödeneceğini belirleyen tebliğdir. Resmî Gazete'de yayımlanır ve sık sık değişir; eski tarihli reçete, kendi tarihindeki kurala göre denetlenir. Yayımlanan değişikliğe eczane uymak zorundadır; programda eczacı yalnızca programın hazırladığı kuralı onaylar ya da hatalı bulur. Programdaki SUT kuralları örnek kuraldır.",
-            ["sut", "saglik uygulama tebligi"], ProgramEkrani.ReceteKarsila, ["süt"]),
+            ["sut", "saglik uygulama tebligi"], ProgramEkrani.SutTakibi, ["süt"]),
         new("SGK (Sosyal Güvenlik Kurumu)",
             "Çalışanların, emeklilerin ve onların bakmakla yükümlü olduğu kişilerin sağlık giderlerini karşılayan kamu kurumudur. Eczane, SGK'lı hastanın reçete bedelinin kurum payını SGK'dan alır.",
             ["sgk", "sosyal guvenlik kurumu", "sosyal guvenlik"]),
@@ -198,13 +214,8 @@ public static class EczaneSozlugu
         return [];
     }
 
-    private static bool YalnizcaTerimMi(string duzMetin, IReadOnlyList<SozlukMaddesi> bulunanlar)
-    {
-        var kelimeSayisi = duzMetin.Split(' ').Length;
-        return bulunanlar.Count == 1
-            && bulunanlar[0].Anahtarlar.Any(a => a.Split(' ').Length == kelimeSayisi)
-            && bulunanlar[0].Konum(duzMetin, duzMetin) == 0;
-    }
+    private static bool YalnizcaTerimMi(string duzMetin, IReadOnlyList<SozlukMaddesi> bulunanlar) =>
+        bulunanlar.Count == 1 && bulunanlar[0].TamamiMi(duzMetin);
 
     public static AsistanYaniti Yanit(IReadOnlyList<SozlukMaddesi> maddeler)
     {

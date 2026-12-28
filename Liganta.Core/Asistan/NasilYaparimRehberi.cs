@@ -294,7 +294,7 @@ public static class NasilYaparimRehberi
             ]),
         new("sut-degisikligi", "SUT değişikliğini kurala geçirme",
             "Yayımlanan SUT değişikliği yürürlüktedir; SUT takibinde programın hazırladığı kuralı onaylar ya da kural hatalıysa bildirirsiniz.",
-            ProgramEkrani.HastalarVeVeresiye,
+            ProgramEkrani.SutTakibi,
             ["sut degisikligi", "sut duyurusu", "sut takib", "kurali onayla", "kural hatali", "yeniden incele", "resmi gazete"],
             [
                 "Soldaki menüden Hastalar ve kurum > SUT takibi'ni açın.",

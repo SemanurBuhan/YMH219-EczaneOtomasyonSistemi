@@ -44,6 +44,34 @@ public class EczaneSozluguTestleri
     public void Tanim_Sorusu_Olmayan_Ya_Da_Sozlukte_Olmayan_Eslesmez(string soru) =>
         Assert.Empty(EczaneSozlugu.Eslestir(soru));
 
+    [Theory]
+    [InlineData("sut güncellendi mi")]
+    [InlineData("sut değişti mi?")]
+    [InlineData("yeni sut var mı")]
+    [InlineData("its çalışıyor mu")]
+    [InlineData("medula açık mı")]
+    public void Terimle_Baslayan_Durum_Sorusu_Sozluk_Tanimi_Vermez(string soru) =>
+        Assert.Empty(EczaneSozlugu.Eslestir(soru));
+
+    [Theory]
+    [InlineData("sut")]
+    [InlineData("SUT ne demek")]
+    [InlineData("Sağlık Uygulama Tebliği")]
+    public void Sut_Tanimi_Aynen_Gelir_Ve_Sut_Takibini_Acar(string soru)
+    {
+        var madde = Assert.Single(EczaneSozlugu.Eslestir(soru));
+
+        Assert.Equal(EczaneSozlugu.SutTerimi, madde.Terim);
+        Assert.Equal(ProgramEkrani.SutTakibi, madde.Hedef);
+    }
+
+    [Theory]
+    [InlineData("ilaç takip sistemi")]
+    [InlineData("ilaç takip")]
+    [InlineData("its")]
+    public void Terimin_Kisa_Ve_Uzun_Adi_Tek_Basina_Tanim_Verir(string soru) =>
+        Assert.Equal("İTS (İlaç Takip Sistemi)", Assert.Single(EczaneSozlugu.Eslestir(soru)).Terim);
+
     [Fact]
     public void Birden_Cok_Terim_Gecerse_Hepsi_Siraya_Gore_Doner()
     {
