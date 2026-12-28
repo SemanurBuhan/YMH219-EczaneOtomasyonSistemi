@@ -77,7 +77,7 @@ Görüşmelerde en çok anlatılan sorunlar ve programdaki karşılıkları:
 | No | İstek | Durum |
 |---|---|---|
 | E01 | Reçete girilirken SUT'a uygunluk görünsün | yapıldı |
-| E02 | SUT değişiklikleri sürekli takip edilsin | yapıldı (örnek duyurularla) |
+| E02 | SUT değişiklikleri sürekli takip edilsin | yapıldı (geçmiş duyurularla) |
 | E03 | Kesinti gerekçeleri kaydedilsin | yapıldı |
 | E04 | Yapay zekâ karar vermesin | yapıldı |
 | E05 | İlaç ve besin etkileşimi, hastanın geçmişiyle birlikte kontrol edilsin | yapıldı |
@@ -107,7 +107,7 @@ Görüşmelerde en çok anlatılan sorunlar ve programdaki karşılıkları:
 - **Stok:** Ürün kartı, karekodla mal kabul, parti ve miad takibi, miadı yakın olanın önce satılması, sayım, sipariş önerisi, Excel ya da CSV dosyasından stok yükleme, fiyat listesi onayı.
 - **İTS ve karekod:** Stok karşılaştırma, kutu deaktivasyonu, bozuk karekod kaydı.
 - **Hastalar ve veresiye:** Düzenli kullanılan ilaçların bitiş takibi, kredi sınırı, tahsilat, hesap dökümü, izinli SMS hatırlatması.
-- **SUT takibi:** Değişikliklerin özeti, eczacı onayıyla yürürlüğe giren kural, kesinti kaydı ve kural önerisi.
+- **SUT takibi:** Yeni duyurunun asistanda haber verilmesi, değişikliklerin özeti, eczacı onayıyla yürürlüğe giren kural, kesinti kaydı ve kural önerisi.
 - **Raporlar:** Günlük satış özeti, en çok satanlar, açık veresiyeler, değiştirilemeyen kullanıcı işlem kaydı.
 - **Asistan:** Nasıl yapılır rehberi, kayıtlardan cevaplanan sorular, SUT uyarısının sade açıklaması.
 - **Kullanıcılar:** Eczacı, kalfa ve muhasebeci rolleri, yetki denetimi, hatalı girişte geçici kilit.
@@ -404,7 +404,7 @@ erDiagram
 ## Yapay zekâ asistanı
 
 1. Soru önce programdaki hazır rehberde aranır ([`NasilYaparimRehberi`](Liganta.Core/Asistan/NasilYaparimRehberi.cs)). "Nasıl yaparım" sorularının cevabı oradan gelir, internet gerekmez.
-2. Stok, satış, reçete ya da hasta sayısı sorulursa model yalnızca on hazır sorgudan birini seçer. Sayıyı veritabanı verir, model üretmez.
+2. Stok, satış, reçete ya da hasta sayısı sorulursa model yalnızca on iki hazır sorgudan birini seçer. Sayıyı veritabanı verir, model üretmez.
 3. SUT uyarısında kararı kural motoru verir, model yalnızca sade bir dille açıklar.
 4. Model SQL yazmaz ve veritabanına erişmez.
 5. Gönderilen metinden T.C. numarası, telefon ve kayıtlı hasta adı silinir ([`KisiselVeriMaskeleyici`](Liganta.Core/Asistan/KisiselVeriMaskeleyici.cs)).
@@ -422,7 +422,7 @@ erDiagram
 
 ## Testler
 
-1.920 otomatik test vardır. Bir kısmı sahte sınıflarla, bir kısmı gerçek PostgreSQL üzerinde çalışır.
+2.055 otomatik test vardır. Bir kısmı sahte sınıflarla, bir kısmı gerçek PostgreSQL üzerinde çalışır.
 
 ```bash
 dotnet test --filter "Kategori!=PostgreSql"
@@ -465,7 +465,8 @@ Her gönderimde [GitHub Actions](.github/workflows/derleme.yml) iki iş çalış
 ## Bilinen sınırlar
 
 - Dış sistemler simülatör olduğu için program gerçek bir eczanede henüz kullanılamaz.
-- SUT kuralları, duyurular ve etkileşim listesi örnektir.
+- SUT duyuruları, Resmî Gazete'de daha önce yayımlanmış 11 değişiklik ile bir örnek duyurudur; programa kayıtlıdır. Program Resmî Gazete ve SGK sitelerine henüz bağlanmıyor.
+- SUT kuralları ve etkileşim listesi örnektir.
 - Yalnızca 64 bit Windows'ta çalışır.
 - Kurulum dosyası imzalı değildir.
 - Otomatik karşılaştırma ve gönderimler yalnızca program açıkken çalışır.
