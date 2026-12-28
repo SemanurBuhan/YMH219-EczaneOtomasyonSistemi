@@ -141,11 +141,11 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
             ? KaynakAciklamasi
             : "Yürürlükteki örnek kuralları ve kesinti önerilerini görürsünüz. Değişiklikleri eczacı onaylar.";
         _tara.Visible = _kararVerebilir;
-        _tara.Click += (_, _) => _isler.Baslat(iptal => YukleAsync(_servis.SimdiTaraAsync, iptal), "sut-takibi-tara");
+        _tara.Click += (_, _) => _isler.Baslat(iptal => YukleAsync(_servis.SimdiTaraAsync, iptal, true), "sut-takibi-tara");
         _guvence.Text = GuvenceNotu;
         _sonBasligi.Text = "Son değişiklikler";
         _sonYok.Text = "Henüz karar verilmiş değişiklik yok.";
-        _bekleyenYok.Text = _kararVerebilir ? "Onayınızı bekleyen değişiklik yok. Yeni duyuru gelince burada görünür." : "Eczacının onayını bekleyen değişiklik yok.";
+        _bekleyenYok.Text = "Duyurular yükleniyor…";
 
         _tablo.MainView = _gorunum;
         _tablo.ViewCollection.Add(_gorunum);
@@ -363,7 +363,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         }
     }
 
-    private async Task YukleAsync(Func<CancellationToken, Task<SutTaramaSonucu>>? tara, CancellationToken iptal)
+    private async Task YukleAsync(Func<CancellationToken, Task<SutTaramaSonucu>>? tara, CancellationToken iptal, bool elleMi = false)
     {
         if (_mesgul)
         {
@@ -388,7 +388,14 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
             if (tarama is not null)
             {
                 _altBaslik.Text = $"{KaynakAciklamasi} Son tarama {TurkiyeSaati.Yerel(tarama.Zaman):HH:mm}.";
-                MesajGoster(tarama.YeniSayisi == 0 ? "Yeni duyuru yok." : $"{tarama.YeniSayisi} yeni duyuru geldi. Onaylayana kadar hiçbiri reçete kontrolüne girmez.", tarama.YeniSayisi == 0 ? DurumRengi.Bilgi : DurumRengi.Uyari);
+                if (tarama.YeniSayisi > 0)
+                {
+                    MesajGoster($"{tarama.YeniSayisi} yeni duyuru geldi. Onaylayana kadar hiçbiri reçete kontrolüne girmez.", DurumRengi.Uyari);
+                }
+                else if (elleMi)
+                {
+                    MesajGoster("Yeni duyuru yok.", DurumRengi.Bilgi);
+                }
             }
         }
         catch (OperationCanceledException)
@@ -396,6 +403,10 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
         }
         catch (Exception hata) when (!iptal.IsCancellationRequested)
         {
+            if (_ozet is null)
+            {
+                _bekleyenYok.Text = "Duyurular yüklenemedi.";
+            }
             HatayiGoster(hata);
         }
         finally
@@ -410,6 +421,7 @@ public sealed class SutTakibiEkrani : UserControl, IEnAzYukseklikBildiren
     private void Goster(SutTakipOzeti ozet, IReadOnlyList<KuralOnerisi> oneriler, int kesintiSayisi)
     {
         _ozet = ozet;
+        _bekleyenYok.Text = _kararVerebilir ? "Onayınızı bekleyen değişiklik yok. Yeni duyuru gelince burada görünür." : "Eczacının onayını bekleyen değişiklik yok.";
         SuspendLayout();
         try
         {
