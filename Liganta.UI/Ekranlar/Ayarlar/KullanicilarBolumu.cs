@@ -13,6 +13,7 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
     private IsTakipcisi? _isler;
     private KullanicilarSunucusu? _sunucu;
     private bool _yukleniyor;
+    private KullaniciSatiri? _yetkisiGosterilen;
 
     public KullanicilarBolumu()
         : this(null)
@@ -72,12 +73,13 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
         {
             return;
         }
+        _yetkisiGosterilen = satir;
         yetkiListesi.SuspendLayout();
-        foreach (Control eski in yetkiListesi.Controls)
+        foreach (var eski in yetkiListesi.Controls.Cast<Control>().ToList())
         {
             eski.Dispose();
         }
-        yetkiListesi.Controls.Clear();
+        yetkiNotu.Visible = satir is not null;
         if (satir is null)
         {
             yetkiBasligi.Text = "Bir kullanıcı seçin";
@@ -88,29 +90,38 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
             var yetkiler = RolYetkileri.Yetkileri(satir.Kayit.Rol);
             foreach (var yetki in Enum.GetValues<Yetki>())
             {
-                var kutu = new CheckEdit
-                {
-                    Text = RolYetkileri.YetkiAdi(yetki),
-                    Checked = yetkiler.Contains(yetki),
-                    Margin = new Padding(0, 0, Olcu.Ol(this, 12), Olcu.Ol(this, 4))
-                };
-                kutu.Properties.ReadOnly = true;
-                kutu.Properties.AllowFocused = false;
-                yetkiListesi.Controls.Add(kutu);
+                yetkiListesi.Controls.Add(YetkiSatiri(RolYetkileri.YetkiAdi(yetki), yetkiler.Contains(yetki)));
             }
         }
-        YetkiKutulariniBoyutla();
+        YetkiSatirlariniBoyutla();
         yetkiListesi.ResumeLayout(true);
     }
 
-    private void YetkiKutulariniBoyutla()
+    private LabelControl YetkiSatiri(string ad, bool var)
+    {
+        var palet = _tema?.Etkin ?? TemaPaleti.Aydinlik;
+        var etiket = new LabelControl
+        {
+            AutoSizeMode = LabelAutoSizeMode.None,
+            Text = var ? $"✓  {ad}" : $"–    {ad}",
+            AccessibleName = var ? $"{ad}: yetkisi var" : $"{ad}: yetkisi yok",
+            Margin = new Padding(0, 0, Olcu.Ol(this, 12), Olcu.Ol(this, 2))
+        };
+        etiket.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Center;
+        etiket.Appearance.Options.UseTextOptions = true;
+        etiket.Appearance.ForeColor = var ? palet.Durum(DurumRengi.Uygun).Yazi : SvgPaletiUretici.Karistir(palet.Yuzey, palet.IkincilMetin, 0.65);
+        etiket.Appearance.Options.UseForeColor = true;
+        return etiket;
+    }
+
+    private void YetkiSatirlariniBoyutla()
     {
         var kullanilabilir = yetkiListesi.ClientSize.Width - SystemInformation.VerticalScrollBarWidth;
-        var sutun = Math.Max(1, kullanilabilir / Olcu.Ol(this, 220));
+        var sutun = Math.Max(1, kullanilabilir / Olcu.Ol(this, 200));
         var genislik = Math.Max(Olcu.Ol(this, 120), kullanilabilir / sutun - Olcu.Ol(this, 12));
-        foreach (Control kutu in yetkiListesi.Controls)
+        foreach (Control satir in yetkiListesi.Controls)
         {
-            kutu.Width = genislik;
+            satir.Size = new Size(genislik, Olcu.SatirYuksekligi(Olcu.Yazi(satir)));
         }
     }
 
@@ -213,6 +224,12 @@ public partial class KullanicilarBolumu : UserControl, IKullanicilarGorunumu
         altBaslikEtiketi.Appearance.ForeColor = _tema.Etkin.IkincilMetin;
         altBaslikEtiketi.Appearance.Options.UseForeColor = true;
         yetkiListesi.BackColor = Color.Transparent;
+        yetkiNotu.Appearance.ForeColor = _tema.Etkin.IkincilMetin;
+        yetkiNotu.Appearance.Options.UseForeColor = true;
+        if (_yetkisiGosterilen is { } satir)
+        {
+            YetkileriGoster(satir);
+        }
     }
 
     private void SeciliSatirDegisti(object? gonderen, DevExpress.XtraGrid.Views.Base.FocusedRowChangedEventArgs e)

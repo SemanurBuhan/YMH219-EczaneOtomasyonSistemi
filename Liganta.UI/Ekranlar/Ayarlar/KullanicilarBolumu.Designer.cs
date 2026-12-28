@@ -22,6 +22,7 @@ partial class KullanicilarBolumu
         altPaneli = new DevExpress.XtraEditors.PanelControl();
         yetkiPaneli = new DevExpress.XtraEditors.PanelControl();
         yetkiBasligi = new DevExpress.XtraEditors.LabelControl();
+        yetkiNotu = new DevExpress.XtraEditors.LabelControl();
         yetkiListesi = new System.Windows.Forms.FlowLayoutPanel();
         dugmePaneli = new System.Windows.Forms.FlowLayoutPanel();
         sifirlaDugmesi = new DevExpress.XtraEditors.SimpleButton();
@@ -135,6 +136,7 @@ partial class KullanicilarBolumu
         altPaneli.Size = new System.Drawing.Size(900, 290);
         altPaneli.TabIndex = 3;
         yetkiPaneli.Controls.Add(yetkiListesi);
+        yetkiPaneli.Controls.Add(yetkiNotu);
         yetkiPaneli.Controls.Add(yetkiBasligi);
         yetkiPaneli.Dock = System.Windows.Forms.DockStyle.Fill;
         yetkiPaneli.Name = "yetkiPaneli";
@@ -147,10 +149,21 @@ partial class KullanicilarBolumu
         yetkiBasligi.Name = "yetkiBasligi";
         yetkiBasligi.Size = new System.Drawing.Size(600, 30);
         yetkiBasligi.TabIndex = 1;
+        yetkiNotu.Appearance.TextOptions.VAlignment = DevExpress.Utils.VertAlignment.Top;
+        yetkiNotu.Appearance.TextOptions.WordWrap = DevExpress.Utils.WordWrap.Wrap;
+        yetkiNotu.Appearance.Options.UseTextOptions = true;
+        yetkiNotu.AutoSizeMode = DevExpress.XtraEditors.LabelAutoSizeMode.Vertical;
+        yetkiNotu.Padding = new System.Windows.Forms.Padding(0, 0, 0, 8);
+        yetkiNotu.Dock = System.Windows.Forms.DockStyle.Top;
+        yetkiNotu.Name = "yetkiNotu";
+        yetkiNotu.Size = new System.Drawing.Size(600, 28);
+        yetkiNotu.TabIndex = 2;
+        yetkiNotu.Text = "Yetkiler role göre sabittir, buradan değiştirilmez.";
+        yetkiNotu.Visible = false;
         yetkiListesi.Dock = System.Windows.Forms.DockStyle.Fill;
         yetkiListesi.AutoScroll = true;
         yetkiListesi.FlowDirection = System.Windows.Forms.FlowDirection.LeftToRight;
-        yetkiListesi.Resize += (_, _) => YetkiKutulariniBoyutla();
+        yetkiListesi.Resize += (_, _) => YetkiSatirlariniBoyutla();
         yetkiListesi.Name = "yetkiListesi";
         yetkiListesi.TabIndex = 0;
         yetkiListesi.WrapContents = true;
@@ -214,6 +227,7 @@ partial class KullanicilarBolumu
     private DevExpress.XtraEditors.PanelControl altPaneli;
     private DevExpress.XtraEditors.PanelControl yetkiPaneli;
     private DevExpress.XtraEditors.LabelControl yetkiBasligi;
+    private DevExpress.XtraEditors.LabelControl yetkiNotu;
     private System.Windows.Forms.FlowLayoutPanel yetkiListesi;
     private System.Windows.Forms.FlowLayoutPanel dugmePaneli;
     private DevExpress.XtraEditors.SimpleButton sifirlaDugmesi;

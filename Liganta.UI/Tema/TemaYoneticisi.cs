@@ -48,6 +48,7 @@ public sealed class TemaYoneticisi : IDisposable
         skin.CustomSvgPalettes.Add(new SvgPaletteKey(0, TemaPaleti.Aydinlik.Ad), SvgPaletiUretici.Uret(TemaPaleti.Aydinlik));
         skin.CustomSvgPalettes.Add(new SvgPaletteKey(1, TemaPaleti.Karanlik.Ad), SvgPaletiUretici.Uret(TemaPaleti.Karanlik));
         Uygula();
+        OnayKutusuBicimi.Uygula();
         SystemEvents.UserPreferenceChanged += SistemTercihiDegisti;
     }
 
