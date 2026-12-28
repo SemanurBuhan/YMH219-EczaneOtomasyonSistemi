@@ -188,7 +188,7 @@ public class AsistanServisiTestleri
 
         var yanit = await Servis().AciklaAsync(istek);
 
-        Assert.Contains("\"Değer eksik\" etiketi, tahlil (laboratuvar) değerinin görünmediğini ya da sınıra uymadığını anlatır; ilacın dozuyla ilgisi yoktur.", _istemci.TumMetin, StringComparison.Ordinal);
+        Assert.Contains("\"Değer eksik\" etiketi, tahlil (laboratuvar) değerinin görünmediğini ya da sınıra uymadığını anlatır; ilacın dozuyla ilgisi yoktur, bu uyarıda dozdan söz etme.", _istemci.TumMetin, StringComparison.Ordinal);
         Assert.Contains("Neyin eksik olduğunu yalnızca gerekçe satırından al; gerekçede olmayan bir sorun yazma.", _istemci.TumMetin, StringComparison.Ordinal);
         Assert.Contains("Uyarı: Ultrox 20 mg: Değer eksik", yanit.Maddeler);
     }
