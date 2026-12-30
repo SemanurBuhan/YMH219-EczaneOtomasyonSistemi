@@ -9,6 +9,13 @@
 </p>
 
 <p align="center">
+  <b>Demo videosu</b>
+</p>
+
+https://github.com/user-attachments/assets/06aa0ce6-f108-4f7c-b38a-80f493a0462d
+
+
+<p align="center">
   <a href="https://github.com/SemanurBuhan/YMH219-EczaneOtomasyonSistemi/actions/workflows/derleme.yml"><img src="https://github.com/SemanurBuhan/YMH219-EczaneOtomasyonSistemi/actions/workflows/derleme.yml/badge.svg" alt="Derleme ve test durumu"></a>
   <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10">
   <img src="https://img.shields.io/badge/C%23-14-239120" alt="C# 14">
@@ -20,6 +27,8 @@
 <p align="center">
   <b>Proje raporu:</b> <a href="docs/rapor/NTP-Proje-Raporu-Semanur-Buhan.pdf">Liganta Eczane Otomasyon Sistemi (PDF)</a>
 </p>
+
+
 
 ![Ana sayfa](docs/gorseller/ana-sayfa.png)
 
